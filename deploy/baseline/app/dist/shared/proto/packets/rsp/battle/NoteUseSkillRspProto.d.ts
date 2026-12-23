@@ -1,3 +1,4 @@
+import { ClientProtocol } from '../../../../protocol/ClientProtocol';
 import { BaseProto } from '../../../base/BaseProto';
 import { AttackValueProto } from '../../../common/AttackValueProto';
 /**
@@ -7,8 +8,16 @@ import { AttackValueProto } from '../../../common/AttackValueProto';
 export declare class NoteUseSkillRspProto extends BaseProto {
     firstAttack: AttackValueProto;
     secondAttack: AttackValueProto;
+    fieldEffects: Array<{
+        id: number;
+        remainingRounds: number;
+    }>;
+    shieldSnapshots: Array<{
+        userId: number;
+        values: [number, number, number, number];
+    }>;
     constructor();
-    serialize(): Buffer;
+    serialize(protocol?: ClientProtocol): Buffer;
     setFirstAttack(attack: AttackValueProto): this;
     setSecondAttack(attack: AttackValueProto): this;
 }

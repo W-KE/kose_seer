@@ -1,3 +1,4 @@
+import { ClientProtocol } from '../../../../protocol/ClientProtocol';
 import { BaseProto } from '../../../base/BaseProto';
 import { SimplePetInfoProto } from '../../../common/SimplePetInfoProto';
 /**
@@ -12,7 +13,7 @@ export declare class NoteReadyToFightRspProto extends BaseProto {
     enemyNick: string;
     enemyPets: SimplePetInfoProto[];
     constructor();
-    serialize(): Buffer;
+    serialize(protocol?: ClientProtocol): Buffer;
     setPlayerInfo(userId: number, nick: string, pets: SimplePetInfoProto[]): this;
     setEnemyInfo(userId: number, nick: string, pets: SimplePetInfoProto[]): this;
 }

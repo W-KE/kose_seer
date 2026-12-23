@@ -19,7 +19,7 @@ export interface IPetListInfo {
  */
 export declare class PetRoomListRspProto extends BaseProto {
     petList: IPetListInfo[];
-    constructor();
+    constructor(command?: number);
     serialize(): Buffer;
     setPetList(petList: IPetListInfo[]): this;
 }

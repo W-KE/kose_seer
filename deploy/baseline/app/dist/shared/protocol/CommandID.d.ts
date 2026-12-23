@@ -360,6 +360,8 @@ export declare const CommandID: {
     readonly GET_CURRENT_GOLD_NIEOBEAN: 80007;
     readonly HEART: 80008;
     readonly SHINY_CONFIG_GET: 109001;
+    readonly REWARD_BOOST_USE: 109002;
+    readonly REWARD_BOOST_STATUS: 109003;
 };
 export type CommandIDType = typeof CommandID[keyof typeof CommandID];
 /**

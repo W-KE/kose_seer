@@ -89,6 +89,14 @@ export declare class ElementSystem {
      * @param defType 防守属性类型
      * @returns 克制倍率 (2.0=克制, 1.0=普通, 0.5=被克制, 0.0=无效)
      */
+    static GetSingleEffectiveness(atkType: number, defType: number): number;
+    /**
+     * 属性的组成：双属性拆成两个单属性，客户端221–226（王、混沌、神灵、轮回、虫、虚空）对应克制表的21–26
+     */
+    static Components(typeId: number): number[];
+    /**
+     * 克制倍率（单属性、双属性都适用，双属性按拆分公式）
+     */
     static GetEffectiveness(atkType: number, defType: number): number;
     /**
      * 单属性攻击双属性
@@ -156,6 +164,10 @@ export declare class ElementSystem {
      * @returns 是否获得本系加成
      */
     static HasSTAB(petType1: number, petType2: number | undefined, skillType1: number, skillType2: number | undefined): boolean;
+    /**
+     * 本系：技能属性与精灵属性相同；双属性精灵使用其中一个属性的单属性技能也算
+     */
+    static IsSameType(petType: number, skillType: number): boolean;
     /**
      * 获取STAB倍率
      *

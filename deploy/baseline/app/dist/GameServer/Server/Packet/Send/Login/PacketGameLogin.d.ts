@@ -1,3 +1,4 @@
+import { ClientProtocol } from '../../../../../shared/protocol/ClientProtocol';
 import { PacketBuilder } from '../../../../../shared/protocol/PacketBuilder';
 import { IPlayerInfo } from '../../../../../shared/models';
 import { LoginRspProto } from '../../../../../shared/proto';
@@ -14,7 +15,7 @@ export declare class PacketGameLogin {
      * @param player 玩家数据 (成功时需要)
      * @param sessionKey 会话标识
      */
-    Build(userID: number, result?: number, player?: IPlayerInfo, sessionKey?: string): Buffer;
+    Build(userID: number, result?: number, player?: IPlayerInfo, sessionKey?: string, protocol?: ClientProtocol): Buffer;
     /**
      * 构建游戏登录Proto（供Player.SendPacket使用）
      */

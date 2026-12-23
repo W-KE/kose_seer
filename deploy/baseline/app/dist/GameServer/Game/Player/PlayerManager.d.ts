@@ -9,6 +9,8 @@ import { ServerManager } from '../Server/ServerManager';
 export declare class PlayerManager {
     private static _instance;
     private _players;
+    private _removals;
+    private _creations;
     private _packetBuilder;
     private _serverManager?;
     private constructor();
@@ -24,6 +26,7 @@ export declare class PlayerManager {
      * 创建玩家实例
      */
     CreatePlayer(session: IClientSession, userID: number, nickname: string): Promise<PlayerInstance>;
+    private CreatePlayerOnce;
     /**
      * 获取玩家实例
      */
@@ -31,7 +34,8 @@ export declare class PlayerManager {
     /**
      * 移除玩家实例
      */
-    RemovePlayer(userID: number): Promise<void>;
+    RemovePlayer(userID: number, expectedPlayer?: PlayerInstance): Promise<void>;
+    private RemovePlayerOnce;
     /**
      * 获取在线玩家数量
      */

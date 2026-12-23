@@ -1,3 +1,4 @@
+import { ClientProtocol } from '../../../../protocol/ClientProtocol';
 import { BaseProto } from '../../../base/BaseProto';
 import { PetInfoProto } from '../../../common/PetInfoProto';
 /**
@@ -10,7 +11,7 @@ export declare class PetReleaseRspProto extends BaseProto {
     flag: number;
     petInfo: PetInfoProto | null;
     constructor();
-    serialize(): Buffer;
+    serialize(protocol?: ClientProtocol): Buffer;
     setHomeEnergy(homeEnergy: number): this;
     setFirstPetTime(firstPetTime: number): this;
     setFlag(flag: number): this;

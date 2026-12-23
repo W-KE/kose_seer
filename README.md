@@ -1,6 +1,6 @@
 # KOSE Server - 某童年游戏的怀旧服服务端TS实现版
 
-> 本 fork 的部署内容与修改方式见 [deploy/README.md](deploy/README.md)。下文是上游原始说明，其中的 npm 等命令需在 `deploy/baseline/app` 下执行；TS 源码已移除，`dev`/`build`/`test` 脚本不可用。
+> 本 fork 的部署内容与修改方式见 [deploy/README.md](deploy/README.md)。下文是上游原始说明，其中的 npm 等命令需在 `deploy/baseline/app` 下执行；服务端源码在 `deploy/baseline/app/src`，构建方式见 deploy/README.md。
 
 > 基于 TypeScript 的某童年游戏的怀旧服服务端赛尔号私服服务端，采用统一架构，所有功能集成在 GameServer 中
 

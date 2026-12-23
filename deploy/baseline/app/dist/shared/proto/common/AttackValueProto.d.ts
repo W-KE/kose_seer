@@ -1,3 +1,4 @@
+import { ClientProtocol } from '../../protocol/ClientProtocol';
 import { BaseProto } from '../base/BaseProto';
 /**
  * 攻击结果信息
@@ -39,7 +40,7 @@ export declare class AttackValueProto extends BaseProto {
     curShield: number;
     petType: number;
     constructor();
-    serialize(): Buffer;
+    serialize(protocol?: ClientProtocol): Buffer;
     setUserId(value: number): this;
     setSkillId(value: number): this;
     setAtkTimes(value: number): this;

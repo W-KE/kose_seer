@@ -21,6 +21,6 @@ export declare class TaskDataAccessor {
     /**
      * 保存 TaskData
      */
-    Save(data: TaskData): Promise<void>;
+    Save(data: TaskData, throwOnError?: boolean): Promise<void>;
 }
 //# sourceMappingURL=TaskDataAccessor.d.ts.map

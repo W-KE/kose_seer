@@ -15,6 +15,8 @@ export declare enum SessionType {
 export interface IClientSession {
     Socket: Socket;
     UserID: number;
+    /** Set only after a fully validated 1001 binds this connection to its player. */
+    AuthenticatedSessionKey?: string;
     Address: string;
     Player?: PlayerInstance;
     Crypto?: CryptoHandler;

@@ -1,3 +1,4 @@
+import { ClientProtocol } from '../../protocol/ClientProtocol';
 import { BaseProto } from '../base/BaseProto';
 /**
  * 精灵技能信息
@@ -15,6 +16,7 @@ export interface IPetEffect {
     status: number;
     leftCount: number;
     effectID: number;
+    args?: number[];
     arg1: number;
     arg2: number;
 }
@@ -51,7 +53,17 @@ export declare class PetInfoProto extends BaseProto {
     catchLevel: number;
     effects: IPetEffect[];
     skinID: number;
+    abilityType: number;
+    addMaxHP: number;
+    addMoreMaxHP: number;
+    addAttack: number;
+    addDefence: number;
+    addSA: number;
+    addSD: number;
+    addSpeed: number;
+    peteffect: number;
+    shiny: number;
     constructor();
-    serialize(): Buffer;
+    serialize(protocol?: ClientProtocol): Buffer;
 }
 //# sourceMappingURL=PetInfoProto.d.ts.map

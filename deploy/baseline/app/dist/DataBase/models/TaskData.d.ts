@@ -28,6 +28,7 @@ export interface ITaskInfo {
  */
 export interface ITaskBuffer {
     [index: number]: number;
+    xinBytes?: number[];
 }
 /**
  * 任务数据（对应数据库表 tasks）
@@ -85,6 +86,19 @@ export declare class TaskData extends BaseData {
      * 设置任务缓存值
      */
     SetTaskBufferValue(taskId: number, index: number, value: number): void;
+    /**
+     * 保存 XIN 客户端传来的原始任务缓存区。
+     *
+     * XIN 的 2204 请求以 taskId 后的整个 ByteArray 为缓存内容；不能把它
+     * 拆成 KOSE 旧路径中的 index/value。仍使用既有 JSON 列来持久化每个字节，
+     * 因而不需要数据库结构迁移。
+     */
+    SetTaskBufferBytes(taskId: number, bytes: Buffer): void;
+    /**
+     * 读取 XIN 原始任务缓存区。旧的五个 UInt32 缓存不具备逐字节语义，
+     * 因此不会被猜测性迁移到 XIN 格式。
+     */
+    GetTaskBufferBytes(taskId: number, length: number): Buffer;
     /**
      * 获取任务缓存值
      */

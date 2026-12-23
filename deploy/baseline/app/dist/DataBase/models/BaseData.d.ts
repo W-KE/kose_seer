@@ -11,6 +11,8 @@
  * 数据基类
  */
 export declare abstract class BaseData {
+    /** Subclasses may reject writes while an isolated state is being committed. */
+    protected assertCanMutate(): void;
     /** 用户ID（主键） - 子类必须初始化 */
     Uid: number;
     /** 保存定时器 */

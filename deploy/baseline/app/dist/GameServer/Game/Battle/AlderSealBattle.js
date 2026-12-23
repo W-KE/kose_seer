@@ -242,3 +242,4 @@ function HealAlder(battle) {
     if (boss.hp !== before)
         utils_1.Logger.Info(`[AlderSeal] 奥尔德回复${boss.hp - before}体力`);
 }
+//# sourceMappingURL=AlderSealBattle.js.map

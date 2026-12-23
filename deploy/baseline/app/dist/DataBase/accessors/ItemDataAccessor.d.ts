@@ -21,6 +21,6 @@ export declare class ItemDataAccessor {
     /**
      * 保存 ItemData
      */
-    Save(data: ItemData): Promise<void>;
+    Save(data: ItemData, throwOnError?: boolean): Promise<void>;
 }
 //# sourceMappingURL=ItemDataAccessor.d.ts.map

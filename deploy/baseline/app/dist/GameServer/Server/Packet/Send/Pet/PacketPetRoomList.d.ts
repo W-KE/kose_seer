@@ -1,11 +1,11 @@
 import { BaseProto } from '../../../../../shared/proto/base/BaseProto';
 import { IPetListInfo } from '../../../../../shared/proto/packets/rsp/pet/PetRoomListRspProto';
 /**
- * [CMD: 2324 PET_ROOM_LIST] 获取精灵仓库列表响应包
+ * KOSE简表：2303完整库存，2324基地展示名单，2323展示保存确认。
  */
 export declare class PacketPetRoomList extends BaseProto {
     private _data;
-    constructor(petList: IPetListInfo[]);
+    constructor(petList: IPetListInfo[], command?: number);
     serialize(): Buffer;
 }
 //# sourceMappingURL=PacketPetRoomList.d.ts.map

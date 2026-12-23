@@ -146,7 +146,6 @@ class ElementSystem {
         }
         return this.effectivenessCache?.[atkType]?.[defType] ?? 1.0;
     }
-
     /**
      * 属性的组成：双属性拆成两个单属性，客户端221–226（王、混沌、神灵、轮回、虫、虚空）对应克制表的21–26
      */
@@ -157,7 +156,6 @@ class ElementSystem {
             return [alias];
         return config?.dualTypes?.[typeId] || [typeId];
     }
-
     /**
      * 克制倍率（单属性、双属性都适用，双属性按拆分公式）
      */
@@ -304,7 +302,6 @@ class ElementSystem {
         }
         return false;
     }
-
     /**
      * 本系：技能属性与精灵属性相同；双属性精灵使用其中一个属性的单属性技能也算
      */

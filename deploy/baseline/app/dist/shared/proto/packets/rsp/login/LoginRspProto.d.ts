@@ -1,3 +1,5 @@
+import { ClientProtocol } from '../../../../protocol/ClientProtocol';
+import { PetInfoProto } from '../../../common/PetInfoProto';
 import { BaseProto } from '../../../base/BaseProto';
 /**
  * [CMD: LOGIN_IN (1001)] 游戏登录响应
@@ -131,14 +133,19 @@ export declare class LoginRspProto extends BaseProto {
     nonoNick: string;
     badge: number;
     taskList: number[];
-    petList: any[];
+    petList: PetInfoProto[];
     clothList: Array<{
         id: number;
         level: number;
     }>;
     curTitle: number;
     bossAchievement: boolean[];
+    bufferRecordArr: number[];
+    curKingStage: number;
+    maxKingStage: number;
+    maxKingHeroStage: number;
+    serverID: number;
     constructor();
-    serialize(): Buffer;
+    serialize(protocol?: ClientProtocol): Buffer;
 }
 //# sourceMappingURL=LoginRspProto.d.ts.map

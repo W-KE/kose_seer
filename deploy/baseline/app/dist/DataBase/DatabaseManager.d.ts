@@ -6,6 +6,13 @@ import { IDriver } from './drivers/IDriver';
 export declare class DatabaseManager {
     private static _instance;
     private _driver;
+    private operationTail;
+    private closing;
+    private shutdownPromise;
+    /** Serializes access to the driver, whose transaction connection is shared.
+     * Callbacks must use the supplied driver, not re-enter this manager. */
+    WithConnection<T>(callback: (driver: IDriver) => Promise<T>): Promise<T>;
+    private Enqueue;
     private constructor();
     /**
      * 获取单例实例
@@ -42,6 +49,6 @@ export declare class DatabaseManager {
      * 执行事务
      * @param callback 事务回调函数
      */
-    Transaction<T>(callback: () => Promise<T>): Promise<T>;
+    Transaction<T>(callback: (driver: IDriver) => Promise<T>): Promise<T>;
 }
 //# sourceMappingURL=DatabaseManager.d.ts.map

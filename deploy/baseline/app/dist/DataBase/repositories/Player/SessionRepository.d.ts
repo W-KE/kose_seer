@@ -33,7 +33,7 @@ export declare class SessionRepository extends BaseRepository<ISessionRow> {
     /**
      * 验证会话
      */
-    ValidateSession(sessionKey: string): Promise<ISessionInfo | null>;
+    ValidateSession(sessionKey: string, accountId: number): Promise<ISessionInfo | null>;
     /**
      * 更新在线状态
      */

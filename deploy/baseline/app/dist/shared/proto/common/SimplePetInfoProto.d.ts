@@ -1,3 +1,4 @@
+import { ClientProtocol } from '../../protocol/ClientProtocol';
 import { BaseProto } from '../base/BaseProto';
 /**
  * 简单精灵信息
@@ -17,8 +18,9 @@ export declare class SimplePetInfoProto extends BaseProto {
     catchRect: number;
     catchLevel: number;
     skinID: number;
+    shiny: number;
     constructor();
-    serialize(): Buffer;
+    serialize(protocol?: ClientProtocol): Buffer;
     setPetId(value: number): this;
     setLevel(value: number): this;
     setHP(hp: number, maxHp: number): this;
@@ -30,5 +32,6 @@ export declare class SimplePetInfoProto extends BaseProto {
     setCatchMap(value: number): this;
     setCatchLevel(value: number): this;
     setSkinID(value: number): this;
+    setShiny(value: number): this;
 }
 //# sourceMappingURL=SimplePetInfoProto.d.ts.map

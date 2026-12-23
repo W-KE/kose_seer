@@ -69,7 +69,7 @@ function build(platform) {
 
   // 2. TypeScript 编译
   step('编译 TypeScript', () => {
-    run('npx tsc', ROOT);
+    run('npm run build', ROOT);
   });
 
   // 3. 构建 Web GM 前端

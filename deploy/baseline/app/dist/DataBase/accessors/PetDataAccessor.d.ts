@@ -21,6 +21,6 @@ export declare class PetDataAccessor {
     /**
      * 保存 PetData
      */
-    Save(data: PetData): Promise<void>;
+    Save(data: PetData, throwOnError?: boolean): Promise<void>;
 }
 //# sourceMappingURL=PetDataAccessor.d.ts.map

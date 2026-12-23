@@ -17,3 +17,4 @@ function applyRandomIndividualValues(pet, roll = rollIndividualValue) {
     pet.dvSpeed = dv;
     PetCalculator_1.PetCalculator.UpdatePetStats(pet);
 }
+//# sourceMappingURL=RandomDv.js.map

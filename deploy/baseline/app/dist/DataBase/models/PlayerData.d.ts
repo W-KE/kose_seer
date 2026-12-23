@@ -5,6 +5,11 @@
  * 特性：使用 Proxy 实现属性修改时自动保存到数据库
  */
 import { IPlayerInfo } from '../../shared/models/PlayerModel';
+/** Holds wallet fields stable until a transaction publishes its committed balances. */
+export interface BalanceRewardGate {
+    publish: (coins: number, gold: number, experience: number) => void;
+    release: () => void;
+}
 /**
  * 玩家数据（对应数据库表 players）
  *
@@ -15,6 +20,24 @@ import { IPlayerInfo } from '../../shared/models/PlayerModel';
  * - 提供静态方法 GetPlayerByUid 便捷访问
  */
 export declare class PlayerData implements IPlayerInfo {
+    private _expAllocation;
+    private _publishingExp;
+    private _balanceReward;
+    private _currencyOperations;
+    private _currencyWait;
+    private _currencyDone;
+    WaitForCurrencyOperations(): Promise<void>;
+    /** Covers DB-first currency writes until their cache publication finishes. */
+    BeginCurrencyOperation(): (() => void) | null;
+    /** Reuses the pool/save gate; inventories are reserved by the caller first. */
+    BeginBalanceReward(): BalanceRewardGate;
+    HasExpAllocation(): boolean;
+    WaitForExpAllocation(): Promise<void>;
+    /** Hold the pool field stable without blocking unrelated player dirty fields. */
+    BeginExpAllocation(): {
+        publish: (balance: number) => void;
+        release: () => void;
+    };
     userID: number;
     regTime: number;
     nick: string;

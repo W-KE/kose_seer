@@ -13,14 +13,6 @@ export interface IItemInfo {
     count: number;
     expireTime: number;
 }
-/**
- * 物品数据（对应数据库表 items）
- *
- * 架构说明：
- * - 继承 BaseData，自动获得深度 Proxy 自动保存功能
- * - 通过 DatabaseHelper 统一管理加载和保存
- * - 提供静态方法 GetItemDataByUid 便捷访问
- */
 export declare class ItemData extends BaseData {
     /** 用户ID（主键） */
     Uid: number;
@@ -46,6 +38,15 @@ export declare class ItemData extends BaseData {
     /**
      * 添加物品
      */
+    HasPendingReward(): boolean;
+    WaitForReward(): Promise<void>;
+    /** Ordinary async inventory operations may overlap as before, but exclude a staged reward. */
+    BeginMutation(): (() => void) | null;
+    /** Battle drops wait outside the connection queue, including for task 87 or ordinary inventory writes. */
+    AcquireReward(): Promise<() => void>;
+    /** Caller owns AcquireReward. Publish only a committed drop; queued autosaves then see that state. */
+    CommitDrop(itemId: number, count: number): Promise<void>;
+    ReserveReward(): () => void;
     AddItem(itemId: number, count: number, expireTime?: number): void;
     /**
      * 移除物品

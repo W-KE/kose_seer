@@ -166,6 +166,7 @@ export interface IItem {
     DecreMonLv?: number;
     DualEffectTimes?: number;
     TrinalEffectTimes?: number;
+    DualEvTimes?: number;
     AutoBtlTimes?: number;
     EnergyAbsorbTimes?: number;
     NewSeIdx?: number;
@@ -179,6 +180,9 @@ export interface IItem {
     Hide?: number;
     hideNum?: number;
     Sort?: number;
+    RewardBoostKind?: string;
+    RewardMultiplier?: number;
+    RewardDurationSeconds?: number;
 }
 /**
  * 技能效果配置接口

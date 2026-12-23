@@ -1,3 +1,4 @@
+import { ClientProtocol } from '../../../../protocol/ClientProtocol';
 import { BaseProto } from '../../../base/BaseProto';
 import { PetInfoProto } from '../../../common/PetInfoProto';
 /**
@@ -6,7 +7,7 @@ import { PetInfoProto } from '../../../common/PetInfoProto';
 export declare class GetPetInfoRspProto extends BaseProto {
     petInfo: PetInfoProto | null;
     constructor();
-    serialize(): Buffer;
+    serialize(protocol?: ClientProtocol): Buffer;
     setPetInfo(petInfo: PetInfoProto): this;
 }
 //# sourceMappingURL=GetPetInfoRspProto.d.ts.map

@@ -1,3 +1,4 @@
+import { ClientProtocol } from '../../../../../shared/protocol/ClientProtocol';
 import { BaseProto } from '../../../../../shared/proto/base/BaseProto';
 import { PetInfoProto } from '../../../../../shared/proto/common/PetInfoProto';
 /**
@@ -6,7 +7,7 @@ import { PetInfoProto } from '../../../../../shared/proto/common/PetInfoProto';
  */
 export declare class PacketGetPetInfo extends BaseProto {
     private _data;
-    constructor(petInfo?: PetInfoProto, result?: number);
+    constructor(petInfo?: PetInfoProto, result?: number, protocol?: ClientProtocol);
     serialize(): Buffer;
 }
 //# sourceMappingURL=PacketGetPetInfo.d.ts.map
