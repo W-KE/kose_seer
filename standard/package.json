@@ -1,0 +1,13 @@
+{
+  "name": "seer-standard-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "赛尔号 Flash 标准版单人服务端（独立于怀旧版）",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/main.cjs",
+    "data": "node tools/export-data.cjs",
+    "test": "node --test test/*.test.cjs"
+  },
+  "dependencies": { "@ruffle-rs/ruffle": "0.7.1", "ws": "8.18.3" }
+}

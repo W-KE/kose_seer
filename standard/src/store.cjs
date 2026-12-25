@@ -1,0 +1,18 @@
+'use strict';
+const fs = require('node:fs'), path = require('node:path'), P = require('./pets.cjs'), { save, userId } = require('./config.cjs');
+const now = () => Math.floor(Date.now() / 1000);
+/** 单人存档：一个米米号一个 JSON 文件，先写临时文件再替换，避免写到一半损坏。 */
+class Store {
+  constructor(dir = save) { this.dir = dir; this.players = new Map(); }
+  file(id) { return path.join(this.dir, `${id}.json`); }
+  get(id = userId) {
+    if (this.players.has(id)) return this.players.get(id);
+    const f = this.file(id), p = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : this.fresh(id); p.bits ??= {}; p.reserve ??= [];
+    this.players.set(id, p); return p;
+  }
+  fresh(id) { const t = now(); return { id, nick: '赛尔', regTime: t, coins: 10000, color: 0x3399ff, map: 1, x: 496, y: 304, clothes: [], items: { 300001: 20 }, forever: {}, bits: {}, tasks: {}, lastCatchTime: t, bag: [P.create(1, 5, t)], reserve: [], storage: [] }; }
+  /** 每只精灵用捕捉时间作唯一编号，同一秒内也不能重复。 */
+  nextCatchTime(p) { return p.lastCatchTime = Math.max(now(), p.lastCatchTime + 1); }
+  save(p) { fs.mkdirSync(this.dir, { recursive: true }); const f = this.file(p.id); fs.writeFileSync(f + '.tmp', JSON.stringify(p, null, 1)); fs.renameSync(f + '.tmp', f); }
+}
+module.exports = { Store, now };

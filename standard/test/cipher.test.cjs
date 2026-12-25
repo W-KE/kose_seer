@@ -1,0 +1,5 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert'), { randomBytes } = require('node:crypto'), { encrypt, decrypt, sessionKey, DEFAULT_KEY } = require('../src/cipher.cjs'), { pack, Splitter } = require('../src/packet.cjs');
+test('加密后能还原', () => { for (const key of [DEFAULT_KEY, sessionKey(123456, 100001)]) for (let n = 1; n < 400; n++) { const p = randomBytes(n); assert.deepEqual(decrypt(encrypt(p, key), key), p); } });
+test('拆包：密文、分段到达', () => { const s = new Splitter(), got = []; s.key = DEFAULT_KEY; const data = Buffer.concat([pack(1001, 7, 0, Buffer.from('abc'), DEFAULT_KEY), pack(2001, 7, 0, Buffer.alloc(0), DEFAULT_KEY)]); for (const b of data) s.push(Buffer.from([b]), p => got.push(p)); assert.deepEqual(got.map(p => [p.cmd, p.userId, p.body.toString()]), [[1001, 7, 'abc'], [2001, 7, '']]); });
+test('拆包：登录程序的明文', () => { const s = new Splitter(), got = []; s.push(pack(105, 7, 0, Buffer.from('x'), null), p => got.push(p)); assert.equal(got[0].cmd, 105); assert.equal(s.plain, true); });
