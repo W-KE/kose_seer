@@ -1,5 +1,5 @@
 'use strict';
-const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
+const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Materials = require('./materials.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
 const { sessionKey } = require('./cipher.cjs'), wild = require('../data/wild-pets.json').maps;
 /** 告知最新赛尔豆数，客户端自己弹“获得多少” */
 const CHANGE_COINS = 11187;
@@ -45,6 +45,9 @@ const H = {
   },
   /** 把钻石商品的中间物品换成实物：中间物品，数量。 */
   45775(s, r) { const mid = r.u32(), n = r.u32(), item = Shop.exchange(s.player, mid, n); if (!item) return s.error(45775, Shop.GONE); s.changed(); s.reply(45775, zero(4)); s.reply(8004, L.award([[item, n]])); },
+  /** 通用兑换：兑换编号（2904 再加数量）。目前只有商城的 100 级升级秘药用到，其余仍按未实现处理。 */
+  2901: (s, r) => s.exchange(2901, r.u32(), 1),
+  2904: (s, r) => s.exchange(2904, r.u32(), r.u32()),
   /** 购物车：查看 / 放入（数量，每件：商品、数量）/ 改数量（方式 1 移除、2 改为，商品，数量）/ 结账。 */
   45115: s => new Writer().list(Object.entries(s.player.cart), (w, [id, n]) => w.u32(+id, n)).done(),
   45113(s, r) { const n = r.u32(); if (n > 20) return s.error(45113, Shop.BAD_COUNT); const list = Array.from({ length: n }, () => [r.u32(), r.u32()]), code = Shop.addToCart(s.player, list); if (code) return s.error(45113, code); s.changed(); return zero(4); },
@@ -86,6 +89,19 @@ const H = {
   47136: s => s.healAll(),
   2308(s, r) { const t = r.u32(), i = s.player.bag.findIndex(p => p.catchTime === t); if (i > 0) { s.player.bag.unshift(...s.player.bag.splice(i, 1)); s.changed(); } return u32(t); },
   2310(s, r) { const t = r.u32(), p = s.player.bag.find(x => x.catchTime === t); if (p) { P.heal(p); s.changed(); } return u32(t); },
+  /** 升级秘药：道具，捕捉时间。客户端随后自己重新读取精灵资料。 */
+  2377(s, r) { const id = r.u32(), code = s.useTonic(id, r.u32(), Tonics.levelUp); return code ? s.error(2377, code) : zero(4); },
+  /** 能量珠：捕捉时间，道具。 */
+  2610(s, r) { const t = r.u32(), id = r.u32(), code = s.useTonic(id, t, Tonics.feed); if (code) return s.error(2610, code); const b = Tonics.beads[id]; return new Writer().u32(t).u16(b.eid).u8(b.times).done(); },
+  /** 精灵进化仓：捕捉时间，第几个分支。客户端等到属性更新包才播放进化动画。 */
+  2314(s, r) { const pet = s.ownPet(r.u32()), code = s.battle || !pet ? P.EVOLVE.CANNOT : P.evolve(pet, r.u32(), s.player.items); if (code) return s.error(2314, code); s.changed(); s.reply(2314, zero(4)); s.reply(2508, L.updateProp([pet])); },
+  /** 固定了形态的精灵：捕捉时间，形态。 */
+  9112: s => new Writer().list(s.allPets().filter(p => p.form), (w, p) => w.u32(p.catchTime, p.form)).done(),
+  /** 固定形态（形态编号）或还原（0）。 */
+  9113(s, r) { const pet = s.ownPet(r.u32()), form = r.u32(), code = s.battle || !pet ? Tonics.CANNOT : Forms.set(pet, form, s.player.items); if (code) return s.error(9113, code); s.changed(); return u32(pet.catchTime, form, form ? 1 : 0); },
+  /* —— 采集：只认官方采集表里的编号，其他每日领取仍按未实现处理 —— */
+  2701(s, r) { const type = r.u32(); return Materials.mines[type] ? u32(Materials.mined(s.player, type)) : s.unknown(2701, type); },
+  2702(s, r) { const type = r.u32(), m = Materials.mines[type]; if (!m) return s.unknown(2702, type); const code = Materials.mine(s.player, type); if (code) return s.error(2702, code); s.changed(); return u32(0, 1, m.item, 1); },
   /* —— 对战 —— */
   2408(s, r) { const w = s.wild[r.u32()]; if (!w || s.battle || !s.player.bag.some(p => p.hp > 0)) return s.error(2408, 11001); s.wildIndex = s.wild.indexOf(w); s.beginBattle(P.create(w.id, w.level, 0), 3); return null; },
   2404(s) { if (s.battle) s.reply(2504, L.start(s.battle)); },
@@ -128,8 +144,20 @@ class Session {
   /** 大于 1000 的结果码会让客户端弹出对应的官方提示。 */
   error(cmd, code) { this.reply(cmd, zero(0), code); }
   changed() { this.store.save(this.player); }
-  ownPet(t) { return [...this.player.bag, ...this.player.reserve, ...this.player.storage].find(p => p.catchTime === t); }
+  allPets() { return [...this.player.bag, ...this.player.reserve, ...this.player.storage]; }
+  ownPet(t) { return this.allPets().find(p => p.catchTime === t); }
+  /** 命令实现了，但这个编号没有：记日志，回空包。 */
+  unknown(cmd, id) { this.log('未实现', cmd, `编号 ${id}`); return EMPTY; }
   healAll() { [...this.player.bag, ...this.player.reserve].forEach(P.heal); this.changed(); return zero(0); }
+  /** 对一只精灵使用道具，成功才扣；返回 0 或结果码。 */
+  useTonic(item, catchTime, effect) {
+    const pet = this.ownPet(catchTime); if (this.battle || !pet || !this.player.items[item]) return Tonics.CANNOT;
+    const code = effect(pet, item); if (code) return code; this.player.items[item]--; this.changed(); return 0;
+  }
+  exchange(cmd, id, n) {
+    const mid = Shop.EXCHANGES[id]; if (!mid) return this.unknown(cmd, id);
+    const item = Shop.exchange(this.player, mid, n); if (!item) return this.error(cmd, Shop.GONE); this.changed(); return u32(0, 0, 0, 0, 0, 1, item, n, 0);
+  }
   itemList() { return Object.entries(this.player.items).filter(([, n]) => n > 0).map(([id, n]) => [+id, n]); }
   /** 客户端自己管理的开关（看过引导等），只存 1。 */
   setBit(id, v) { if (v) this.player.bits[id] = 1; else delete this.player.bits[id]; this.changed(); }
@@ -146,10 +174,10 @@ class Session {
   }
   /** 先发经验和升级，再发结束包；客户端结算界面依赖这个顺序。 */
   endBattle(winner, reason, reward) {
-    const b = this.battle, p = this.player; this.battle = null; if (b.missing.size) this.log('未生效的技能效果', [...b.missing].join(','), '');
-    if (reward) { const p = b.me.pet, r = P.gainExp(p, b.reward()); this.reply(2508, L.updateProp([p])); if (r.learned.length) this.reply(2507, L.updateSkill([{ pet: p, learned: r.learned }])); }
-    if (winner && this.wildIndex >= 0) this.wild[this.wildIndex] = null; this.wildIndex = -1; if (reward) Shop.reward(p, b.foe.pet.level); this.changed(); this.reply(2506, L.fightOver(b, winner, reason));
-    if (reward) this.reply(CHANGE_COINS, u32(p.coins));
+    const b = this.battle, p = this.player; this.battle = null; b.me.used.forEach(Tonics.spend); if (b.missing.size) this.log('未生效的技能效果', [...b.missing].join(','), '');
+    if (reward) { const p = b.me.pet; P.gainEv(p, b.foe.pet.id); const r = P.gainExp(p, b.reward()); this.reply(2508, L.updateProp([p])); if (r.learned.length) this.reply(2507, L.updateSkill([{ pet: p, learned: r.learned }])); }
+    if (winner && this.wildIndex >= 0) this.wild[this.wildIndex] = null; this.wildIndex = -1; const loot = reward ? Materials.drop(p, b.foe.pet.id) : 0; if (reward) Shop.reward(p, b.foe.pet.level); this.changed(); this.reply(2506, L.fightOver(b, winner, reason));
+    if (reward) { this.reply(CHANGE_COINS, u32(p.coins)); if (loot) this.reply(8004, L.award([[loot, 1]])); }
   }
 }
 module.exports = { Session, handlers: H };

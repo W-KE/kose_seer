@@ -1,17 +1,19 @@
 'use strict';
 /** 各数据包的字段顺序，按官方 RobotCoreDLL 的读取代码逐项对应；注释写的是客户端类名。 */
-const { Writer } = require('./bytes.cjs'), P = require('./pets.cjs');
+const { Writer } = require('./bytes.cjs'), P = require('./pets.cjs'), Tonics = require('./tonics.cjs');
 const now = () => Math.floor(Date.now() / 1000);
 const markBuff = w => w.u8(0), siteBuff = w => w.u16(0).u8(0);
 /** PetResistanceInfo */
 const resistance = w => w.zero(14 * 4);
+/** PetEffectInfo：物品、状态 2（道具效果）、剩余次数、效果编号、8 个参数。参数的低字节在前。 */
+function bead(w, b) { const { icon, eid, args } = Tonics.beads[b.item]; w.u32(icon).u8(2, b.left).u16(eid); for (let i = 0; i < 8; i++) { const v = args[i] || 0; w.u8(v & 255, v >> 8); } }
 /** PetInfo(data, true, true, true) */
 function pet(w, p) {
 // 客户端各面板一律用“nextLvExp − exp”算升级所需，所以 exp 是本级内的经验，不是累计值；lvExp 没有面板使用，填本级起点
   const s = P.statsOf(p), base = P.expAt(p.level), next = p.level >= P.MAX_LEVEL ? 0 : P.expAt(p.level + 1) - base;
   w.u32(p.id).text('', 16).u32(0, p.dv, p.nature, 0, p.level, Math.max(0, p.exp - base), base, next, p.hp, s[0], s[1], s[2], s[3], s[4], s[5], ...p.ev, 0);
   for (let i = 0; i < 5; i++) { const m = p.moves[i]; w.u32(m?.id || 0, m?.pp || 0); }
-  w.u32(p.catchTime, p.map || 0, 0, p.level, 0, 0, 0, 0).u16(0); resistance(w);
+  w.u32(p.catchTime, p.map || 0, 0, p.level, 0, 0, 0, 0).u16(p.beads?.length || 0); for (const b of p.beads || []) bead(w, b); resistance(w);
   w.u32(0, 0, 0, 0, 0); for (const v of s) w.u32(v, v, v); return w.u32(p.hp, p.hp, p.hp);
 }
 /** UserInfo.setForLoginInfo，末尾附会话种子 */

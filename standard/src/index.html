@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>赛尔号 标准版（本地）</title>
 <style>html,body{margin:0;height:100%;background:#001;overflow:hidden}#game,ruffle-player{display:block;width:100%;height:100%}</style>
 <div id="game"></div>
-<script>
+<script>{{loaderFix}}</script><script>
 // 官方客户端会调用的页面函数
 window.get_sid = () => '{{sid}}';
 window.set_sid = () => {};

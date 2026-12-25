@@ -3,7 +3,7 @@
  * 单打对战。伤害公式沿用经典赛尔号；附加效果在 effects.cjs，还没做的效果会记入 missing，不会假装生效。
  * 双方各为 { userId, pets, pet, stats, stages, status 各异常剩余回合, eff 回合类效果 }；电脑一方 userId 为 0。
  */
-const P = require('./pets.cjs'), { EFFECTS, S, CONTROL, WEAKEN, STATUS_COUNT, FIRE } = require('./effects.cjs');
+const P = require('./pets.cjs'), Tonics = require('./tonics.cjs'), { EFFECTS, S, CONTROL, WEAKEN, STATUS_COUNT, FIRE } = require('./effects.cjs');
 const stageRate = n => n >= 0 ? (2 + n) / 2 : 2 / (2 - n);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 class Battle {
@@ -11,10 +11,11 @@ class Battle {
     this.random = random; this.missing = new Set(); this.round = 0; this.over = null;
     this.me = this.side(userId, bag, Math.max(0, bag.findIndex(p => p.hp > 0))); this.foe = this.side(0, [enemy], 0);
   }
-  side(userId, pets, index) { const s = { userId, pets, taken: 0, loss: 0, gain: 0 }; this.send(s, pets[index]); return s; }
+  side(userId, pets, index) { const s = { userId, pets, used: new Set(), taken: 0, loss: 0, gain: 0 }; this.send(s, pets[index]); return s; }
   /** 换上场：能力变化、异常和回合类效果都清空，再结算上一只留下的效果（59、67）。 */
   send(side, pet) {
-    Object.assign(side, { pet, stats: P.statsOf(pet), stages: [0, 0, 0, 0, 0, 0], status: Array(STATUS_COUNT).fill(0), eff: {}, streak: null });
+    Object.assign(side, { pet, stats: P.statsOf(pet), stages: [0, 0, 0, 0, 0, 0], status: Array(STATUS_COUNT).fill(0), eff: {}, streak: null, bead: Tonics.bonus(pet) }); side.used.add(pet);
+    side.bead.stats.forEach((n, i) => { side.stats[i] += n; });
     if (side.gift) { for (const i of side.gift) this.shift(side, i, 1); side.gift = null; }
     if (side.maxCut) { side.stats[0] = Math.max(1, side.stats[0] - Math.floor(side.stats[0] / side.maxCut)); pet.hp = Math.min(pet.hp, side.stats[0]); side.maxCut = 0; }
   }
@@ -96,11 +97,11 @@ class Battle {
     out.times = c.times; out.rate = P.typeRate(m.type, this.typeOf(foe));
     if (c.power > 0) {
       const a = special ? 3 : 1, d = special ? 4 : 2, atk = (self.eff.copyAttack ? foe : self).stats[a] * stageRate(self.stages[special ? 2 : 0]), def = (E.copyDefence ? self : foe).stats[d] * stageRate(foe.stages[special ? 3 : 1]);
-      out.crit = !!self.eff.sureCrit || this.random() < (m.crit + c.crit + (self.eff.crit ? 1 : 0)) / 16;
+      out.crit = !!self.eff.sureCrit || this.random() < (m.crit + c.crit + (self.eff.crit ? 1 : 0) + self.bead.crit) / 16;
       let power = c.power; for (const e of Object.values(self.eff)) if (e.rate && e.type === m.type) power *= e.rate;
       if (self.status[S.BURN] && !c.ignoreBurn) power /= 2;
       const same = m.type === this.typeOf(self) ? 1.5 : 1; let v = ((self.pet.level * .4 + 2) * power * atk / def / 50 + 2) * same * out.rate * (out.crit ? 2 : 1) * c.mult * (self.eff.attackRate?.rate ?? 1);
-      v *= E.foeRate?.rate ?? 1; if (E[special ? 'specialGuard' : 'physicalGuard']) v /= 2; if (E.fireGuard && m.type === FIRE) v /= 2;
+      v *= (E.foeRate?.rate ?? 1) * (1 - Math.max(self.bead.calm, foe.bead.calm) / 100) * (1 - foe.bead.guard / 100); if (E[special ? 'specialGuard' : 'physicalGuard']) v /= 2; if (E.fireGuard && m.type === FIRE) v /= 2;
       for (let i = 0; i < c.times; i++) value += out.rate === 0 ? 0 : Math.max(1, Math.floor(v * (217 + Math.floor(this.random() * 39)) / 255));
     }
     if (out.rate !== 0) value += c.flat; if (c.exact) value = c.exact;

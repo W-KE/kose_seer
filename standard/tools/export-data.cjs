@@ -84,8 +84,28 @@ function exportShop(all) {
   const items = all.find(v => v[0]?.itemObj), goods = all.find(v => v[0]?.productID); if (!items || !goods) throw new Error('主程序里没有找到物品表或商品表');
   const info = new Map(items.map(v => [+v.id, v.itemObj])), prop = id => id > 300000 && id < 301000, coins = {}, max = {}, diamonds = {};
   for (const [id, o] of info) if (prop(id)) { max[id] = +o.Max || 999; if (+o.Price > 0 && +o.Price < 999999999) coins[id] = +o.Price; }
-  for (const g of goods) { const id = +g.itemID, o = info.get(id); if (prop(id)) diamonds[g.productID] = { item: id, price: g.price }; else if (o?.ExchangeType === '1' && prop(+o.ExchangeOutId)) diamonds[g.productID] = { item: +o.ExchangeOutId, mid: id, price: g.price }; }
+  for (const g of goods) { if (!(g.price > 0)) continue; const id = +g.itemID, o = info.get(id); if (prop(id)) diamonds[g.productID] = { item: id, price: g.price }; else if (o?.ExchangeType === '1' && prop(+o.ExchangeOutId)) diamonds[g.productID] = { item: +o.ExchangeOutId, mid: id, price: g.price }; else if (+o?.ExchangeId > 0 && prop(+o.TargetId)) diamonds[g.productID] = { item: +o.TargetId, mid: id, price: g.price, exchange: +o.ExchangeId }; }
   return { coins, diamonds, max };
+}
+/** 精灵进化仓的分支：进化编号（精灵表的 EvolvFlag）→ [{ to, item, count }]，不要材料的 item 为 0。 */
+const exportEvolutions = () => Object.fromEntries([...xml('RobotCoreDLL/EvolveXMLInfo.xml').matchAll(/<Evolve\s([^>]*)>([\s\S]*?)<\/Evolve>/g)].map(m => [attributes(m[1]).ID, [...m[2].matchAll(/<Branch\s([^>]*)>/g)].map(b => { const a = attributes(b[1]); return { to: +a.MonTo, item: +a.EvolvItem || 0, count: +a.EvolvItemCount || 0 }; })]));
+/** 采集点：采集编号 → { map, item, limit 每日次数 }；官方表只写了矿产名字，编号按名字在能源物资里找。 */
+function exportMines(all) {
+  const ids = {}, mines = {}; for (const { id, itemObj: o } of all.find(v => v[0]?.itemObj)) if (id >= 400001 && id < 400100) ids[o.Name] ??= +id;
+  for (const m of xml('RobotCoreDLL/EnergyCollectXMLInfo.xml').matchAll(/<energy\s([^>]*)>/g)) { const a = attributes(m[1]); if (!ids[a.name]) throw new Error('物品表里没有这种矿产：' + a.name); mines[a.type] = { map: +a.mapID, item: ids[a.name], limit: +a.collectCnt }; }
+  return mines;
+}
+/** 升级秘药与能量珠。限定某种精灵的专属道具不收；能力种类以官方说明文字为准，因为最早几种珠子的参数与说明对不上。 */
+function exportTonics(all) {
+  const STATS = ['', '攻击', '防御', '特攻', '特防', '速度'], KINDS = [26, 30, 47, 203], effects = {}, levels = {}, beads = {};
+  for (const m of xml('RobotCoreDLL/PetEffectXMLInfo.xml').matchAll(/<NewSeIdx\s([^>]*)>/g)) { const a = attributes(m[1]); effects[a.Idx] = a; }
+  for (const { id, itemObj: o } of all.find(v => v[0]?.itemObj)) {
+    if (o.LimitPetClass) continue; if (+o.IncreMonLv > 0) levels[id] = { add: +o.IncreMonLv }; else if (+o.IncreMonLvTo > 0) levels[id] = { to: +o.IncreMonLvTo };
+    const e = effects[o.NewSeIdx]; if (!e || e.Stat !== '2' || !KINDS.includes(+e.Eid)) continue;
+    const bead = { icon: +e.ItemId, times: +e.Times, eid: +e.Eid, args: e.Args.trim().split(/\s+/).map(Number) };
+    if (bead.eid === 26) { bead.stat = STATS.findIndex(n => n && e.Des.includes('精灵' + n)); if (bead.stat < 1) throw new Error('看不懂的能量珠：' + e.Des); } beads[id] = bead;
+  }
+  return { levels, beads };
 }
 const exportNatures = () => [...xml('RobotCoreDLL/NatureXMLInfo.xml').matchAll(/<item\s([^>]*)>/g)].map(m => attributes(m[1])).reduce((o, a) => (o[a.id] = [1, +a.m_attack, +a.m_defence, +a.m_SA, +a.m_SD, +a.m_speed], o), {});
 /** 只有刷新点位和地图入口坐标；哪张图出什么精灵官方只存在服务端。 */
@@ -97,7 +117,7 @@ function exportMaps() {
 function run() {
   fs.mkdirSync(generated, { recursive: true }); const all = [...tables()], moves = exportMoves(all), pets = exportPets();
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
-  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), items: exportItems(), shop: exportShop(all), natures: exportNatures(), maps: exportMaps() })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
+  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), natures: exportNatures(), maps: exportMaps() })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }
 module.exports = { run }; if (require.main === module) run();

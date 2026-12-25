@@ -1,7 +1,7 @@
 'use strict';
 /** 单进程服务：官方客户端文件（只读归档）+ 网页入口 + WebSocket 游戏连接。只监听本机。 */
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), { WebSocketServer } = require('ws');
-const config = require('./config.cjs'), { Splitter, pack } = require('./packet.cjs'), { DEFAULT_KEY } = require('./cipher.cjs');
+const config = require('./config.cjs'), { Splitter, pack } = require('./packet.cjs'), { DEFAULT_KEY } = require('./cipher.cjs'), { cancelRepeats } = require('./loader-fix.cjs');
 if (!fs.existsSync(path.join(config.client, 'Client.swf'))) { console.error(`找不到标准版客户端归档：${config.client}\n用环境变量 SEER_STANDARD_DIR 指定位置。`); process.exit(1); }
 if (!fs.existsSync(path.join(config.generated, 'maps.json'))) require('../tools/export-data.cjs').run();
 const { Session } = require('./game.cjs'), { Store } = require('./store.cjs');
@@ -14,7 +14,7 @@ function serverXml(origin) {
     .replace(/<(Email|DirSer|Visitor|SubServer) ip="[^"]*" port="[^"]*"/g, `<$1 ip="${config.gameHost}" port="${config.gamePort}"`);
 }
 /** 登录程序拿到会话号后会跳过账号密码页：米米号 4 字节 + 会话 16 字节。 */
-const page = () => fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('{{sid}}', config.userId.toString(16).padStart(8, '0') + '0'.repeat(31) + '1').replace('{{uid}}', config.userId).replace('{{host}}', config.gameHost).replace('{{port}}', config.gamePort);
+const page = () => fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('{{loaderFix}}', () => `(${cancelRepeats})(window)`).replace('{{sid}}', config.userId.toString(16).padStart(8, '0') + '0'.repeat(31) + '1').replace('{{uid}}', config.userId).replace('{{host}}', config.gameHost).replace('{{port}}', config.gamePort);
 const server = http.createServer((q, s) => {
   const send = (code, type, body) => { s.writeHead(code, { 'Content-Type': type, 'Content-Security-Policy': CSP, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' }); s.end(q.method === 'HEAD' ? undefined : body); };
   let p; try { p = decodeURIComponent(new URL(q.url, 'http://x').pathname); } catch { return send(400, MIME['.txt'], ''); }
