@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+# 标准版服务端。镜像里没有官方客户端（约 38 GB），运行时把归档目录只读挂载到 /archive。
+FROM node:22-bookworm-slim AS deps
+WORKDIR /seer
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+
+FROM node:22-bookworm-slim
+# 开源中文字体（Apache 2.0），界面里的通用字体用它
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-droid-fallback && rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production TZ=Asia/Shanghai HOST=0.0.0.0 PORT=18770 \
+    SEER_STANDARD_DIR=/archive SEER_STANDARD_SAVE=/data \
+    SEER_STANDARD_FONT=/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf SEER_STANDARD_FONT_NAME="Droid Sans Fallback"
+WORKDIR /seer
+COPY --from=deps /seer/node_modules node_modules
+COPY package.json ./
+COPY src src
+COPY tools tools
+COPY data data
+EXPOSE 18770
+VOLUME ["/data"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:18770/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+CMD ["node", "src/main.cjs"]

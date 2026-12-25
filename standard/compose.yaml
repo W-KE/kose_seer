@@ -1,0 +1,10 @@
+services:
+  seer-standard:
+    image: ghcr.io/w-ke/kose_seer:standard
+    container_name: seer-standard
+    restart: unless-stopped
+    ports:
+      - 18770:18770 # 没有登录和密码，只在家里的局域网用，不要映射到公网
+    volumes:
+      - ./data:/data # 存档，请备份
+      - ./seer-standard:/archive:ro # 官方客户端归档，约 38GB，需要自己复制过来

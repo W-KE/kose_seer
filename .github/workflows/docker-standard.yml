@@ -1,0 +1,45 @@
+name: Docker 镜像（标准版）
+on:
+  push:
+    branches: [epic/standard]
+    paths: ['standard/**', .github/workflows/docker-standard.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: docker-standard-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: 构建
+        uses: docker/build-push-action@v6
+        with:
+          context: standard
+          load: true
+          tags: seer-standard:test
+          cache-from: type=gha,scope=standard
+          cache-to: type=gha,mode=max,scope=standard
+      # 官方客户端不在仓库里，这里跑不了整个游戏，只检查不依赖它的部分
+      - name: 检查
+        run: |
+          docker run --rm -v "$PWD/standard/test:/seer/test:ro" seer-standard:test node --test test/files.test.cjs test/order-fix.test.cjs test/loader-fix.test.cjs
+          docker run --rm seer-standard:test node -e "const c=require('./src/config.cjs'),fs=require('fs');fs.accessSync(c.font);fs.accessSync(require.resolve('@ruffle-rs/ruffle'));if(c.host!=='0.0.0.0'||c.save!=='/data')process.exit(1);if(!fs.readFileSync(c.font).includes(Buffer.from(c.fontName,'utf16le').swap16()))throw Error('字体名对不上')"
+          test "$(docker run --rm seer-standard:test ls /seer)" = "$(printf 'data\nnode_modules\npackage.json\nsrc\ntools')"
+          docker run --rm seer-standard:test > out.txt 2>&1 && exit 1; cat out.txt; grep -q 找不到标准版客户端归档 out.txt
+      - name: 登录 ghcr.io
+        if: github.ref == 'refs/heads/epic/standard'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - name: 发布
+        if: github.ref == 'refs/heads/epic/standard'
+        run: |
+          image=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr 'A-Z' 'a-z')
+          for tag in standard "standard-${GITHUB_SHA::7}"; do docker tag seer-standard:test "$image:$tag" && docker push "$image:$tag"; done

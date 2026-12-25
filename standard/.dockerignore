@@ -1,0 +1,7 @@
+# 只放行镜像要用的文件，存档和导出的官方数据不进镜像
+*
+!package.json
+!package-lock.json
+!src
+!tools
+!data
