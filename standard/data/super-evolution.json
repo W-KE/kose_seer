@@ -1,0 +1,6 @@
+{
+  "source": "官方超进化表（SuperEvoXMLInfo.xml）里有 8 条的目标填的是占位精灵，真正的目标由官方服务端决定。targets 按客户端面板和图鉴里的编号改正：127 见 TsarZahnFernandezSuperEvolutionMainPanel 的 NEWLPETID；108、109 见 DarkKaMiuSiMainPanel；135、136 见 SevilleDragonSoulPossessedMainPanel；125 与同一只精灵的 124 相同（见 MuseEvoPanel）；118、119 只有图鉴文字“凯兮觉醒之后的形态”作依据。",
+  "targets": { "108": 2499, "109": 2499, "118": 2521, "119": 2521, "125": 2527, "127": 2533, "135": 2547, "136": 2547 },
+  "custom": "以下数值是本项目自定的，官方材料来自早已结束的活动。stone 是官方道具超进化原石，stones 是没有可用官方材料的超进化要用几颗；boss 是战胜一次 BOSS 得几颗，wild 是战胜野生精灵得 1 颗的概率；wins 是大约战胜几次 BOSS 凑齐一种官方材料。",
+  "stone": 1700671, "stones": 12, "limit": 99, "boss": 4, "wild": 0.1, "wins": 3
+}

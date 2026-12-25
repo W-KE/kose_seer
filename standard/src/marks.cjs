@@ -159,4 +159,4 @@ function book(pet) {
 }
 /** 战利品：泰坦之灵和 1 级宝石。官方来自各种活动，这里自定。 */
 function spoils(p, level, boss, random = Math.random) { const got = [[TITAN, level * (boss ? 200 : 20)]]; if (boss) got.push([one(FIRST, random), 2], [SOUL, 5]); for (const [id, n] of got) gain(p, id, n); return got; }
-module.exports = { CANNOT, marks, gems, info, isMark, BAG, FORGE, STORE, TITAN, CRYSTAL, SOUL, LIT, TABLE, FIRST, SECOND, add, settle, find, free, list, gradeOf, pointsAt, upgradeCost, strengthen, bind: bindMove, wear, off, openCommon, refresh, inlay, merge, refine, smash, smelt, recast, resolve, synthesize, forge, pick, sell, query, write, counts, book, spoils };
+module.exports = { CANNOT, marks, gems, info, isMark, BAG, FORGE, STORE, TITAN, CRYSTAL, SOUL, LIT, TABLE, FIRST, SECOND, add, settle, find, free, list, gradeOf, pointsAt, upgradeCost, strengthen, bind: bindMove, fits, wear, off, openCommon, refresh, inlay, merge, refine, smash, smelt, recast, resolve, synthesize, forge, pick, sell, query, write, counts, book, spoils };
