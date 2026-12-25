@@ -9,14 +9,14 @@
 
 ## Docker 部署
 
-把仓库根目录的 `compose.yaml` 复制到服务器（Dockge 直接粘贴），启动即可。镜像由 GitHub Actions 在 `main` 更新后自动构建，通过启动检查才会发布到 `ghcr.io/w-ke/kose_seer`，标签是 `latest` 和提交号前 7 位。
+把仓库根目录的 `compose.yaml` 复制到服务器（Dockge 直接粘贴），启动即可。镜像由 GitHub Actions 在 `main` 更新后自动构建，通过启动检查才会发布到 `ghcr.io/w-ke/kose_seer`，怀旧版的标签是 `ce` 和 `ce-提交号前 7 位`，`latest` 与 `ce` 始终是同一个镜像。`standard` 留给标准版，从它自己的分支发布。
 
 - 存档在 `./data`，更新前先备份；素材缓存在 `./assets`，可以删，会重新下载。
 - 第一次启动时，日志里会打印一个邀请码。以后用 `docker exec seer invite` 生成，7 天内有效，只能用一次。
 - 管理后台在 18761 端口，用游戏账号登录。先运行 `docker exec seer gm-admin 邮箱` 设为管理员，加 `--remove` 撤销。不想要后台就设环境变量 `GM_ENABLED: "false"`。
 - 访问 GitHub 慢时，用环境变量 `ASSET_BASE` 换素材镜像，例如 `https://镜像地址/hex3f/Reseer`，文件仍会校验。
 - 在后台改的游戏配置写在容器里，更新镜像后会还原；要长期保留就改仓库里的配置。
-- 退回旧版：把 `latest` 换成旧提交号，并恢复更新前备份的 `data`。
+- 退回旧版：把 `ce` 换成 `ce-提交号`（最早的 `3ef9241`、`b4c2111` 没有前缀），并恢复更新前备份的 `data`。
 - 自己构建：在仓库根目录运行 `docker build -t seer .`。
 
 ## 本地运行

@@ -1,6 +1,6 @@
 services:
   seer:
-    image: ghcr.io/w-ke/kose_seer:latest
+    image: ghcr.io/w-ke/kose_seer:ce
     container_name: seer
     restart: unless-stopped
     ports:

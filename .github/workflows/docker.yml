@@ -1,4 +1,4 @@
-name: Docker 镜像
+name: Docker 镜像（怀旧版）
 on:
   push:
     branches: [main]
@@ -52,4 +52,4 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           image=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr 'A-Z' 'a-z')
-          for tag in latest "${GITHUB_SHA::7}"; do docker tag seer:test "$image:$tag" && docker push "$image:$tag"; done
+          for tag in ce latest "ce-${GITHUB_SHA::7}"; do docker tag seer:test "$image:$tag" && docker push "$image:$tag"; done
