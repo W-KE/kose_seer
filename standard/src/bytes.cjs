@@ -20,6 +20,8 @@ class Reader {
   u16() { if (this.left < 2) { this.p = this.b.length; return 0; } const v = this.b.readUInt16BE(this.p); this.p += 2; return v; }
   u8() { return this.left ? this.b[this.p++] : 0; }
   text(n) { const s = this.b.toString('utf8', this.p, this.p += Math.min(n, this.left)); const z = s.indexOf('\0'); return z < 0 ? s : s.slice(0, z); }
+  /** 剩下的原始字节。 */
+  bytes() { const b = this.b.subarray(this.p); this.p = this.b.length; return b; }
   /** 剩下的全部按 u32 读出。 */
   rest() { const a = []; while (this.left >= 4) a.push(this.u32()); return a; }
 }

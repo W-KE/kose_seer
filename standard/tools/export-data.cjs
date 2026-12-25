@@ -128,6 +128,41 @@ function exportCare(all) {
 }
 /** 精元：道具 → { pet 孵出的精灵, level, time 秒 }。 */
 const exportEssences = all => Object.fromEntries(all.find(v => v[0]?.itemObj).filter(v => +v.itemObj.BreedMonID).map(({ id, itemObj: o }) => [id, { pet: +o.BreedMonID, level: +o.BreedMonLv || 1, time: +o.BreedTime || 0 }]));
+/** 任务名、类型（0 普通，1 每日，2 可重复），以及“任务档案”里写明的奖励。奖励是给人看的文字，按道具名对回编号；对不上的（成就预告之类）忽略。 */
+function exportTasks(all) {
+  const ids = new Map(), plain = s => s.replace(/[•·\s]/g, ''); for (const { id, itemObj: o } of all.find(v => v[0]?.itemObj)) if (o.Name && !ids.has(plain(o.Name))) ids.set(plain(o.Name), id);
+  const alias = { 赛尔豆: 1, 经验值: 3, 积累经验: 3, '1万经验券': 400065 }, find = n => alias[n] ?? ids.get(n), out = {};
+  for (const m of xml('RobotCoreDLL/TasksXMLInfo.xml').matchAll(/<task\s([^>]*)>/g)) { const a = attributes(m[1]); if (a.ID) out[a.ID] = { name: a.name, type: +a.type || 0 }; }
+  for (const f of ['TasksRecordConfig_xmlClass0223', 'TasksRecordConfig']) for (const m of xml(`RobotAppDLL/${f}.xml`).matchAll(/<task\s([^>]*)>/g)) {
+    const a = attributes(m[1]), rewards = []; let level = 0; if (!out[a.id] || !a.outPut) continue;
+    for (const part of a.outPut.split('|')) {
+      const t = plain(part).replace(/^基地家具[：:]/, ''); if (t === '背包中精灵等级+1') { level = 1; continue; }
+      const [, n1, name1] = /^(\d+)(赛尔豆|经验值|积累经验)$/.exec(t) || [], [, name2, n2] = /^(.+?)[xX×*](\d+)$/.exec(t) || [], id = find(name1 || name2 || t); if (id) rewards.push([id, +(n1 || n2 || 1)]);
+    }
+    if (rewards.length || level) Object.assign(out[a.id], { rewards, ...(level && { level }) });
+  }
+  return out;
+}
+/** 奖励写法“种类_编号_数量”，分号隔开：种类 1 道具，2 刻印，8 头像框，10 称号。 */
+const prizes = s => (s || '').split(';').map(v => v.trim().split('_').map(Number)).filter(v => v[1]);
+const json = f => JSON.parse(fs.readFileSync(path.join(archive, 'client', f), 'utf8').replace(/^\uFEFF/, '')).data;
+/** 主线。chapters：旧式章节（全是对话），gift / flag 是客户端读进度用的计数编号；lines：2025 年起的新式章节。每集首通奖励按顺序排，gifts 是看满几集可领的奖励。 */
+function exportStory() {
+  const chapters = {}, lines = {};
+  for (const [, head, body] of xml('RobotCoreDLL/AdventureStoryXMLInfo_chapterXMLClass.xml').matchAll(/<Chapter\s([^>]*)>([\s\S]*?)<\/Chapter>/g)) {
+    const a = attributes(head), rows = tag => [...body.matchAll(new RegExp(`<${tag}\\s([^>]*)>`, 'g'))].map(m => attributes(m[1]));
+    chapters[a.ID] = { title: a.Title, gift: +a.ChapterRewardFlagID, flag: +a.StoryRewardFlagID, stories: rows('PassStoryReward').filter(r => r.isFuture !== '1').map(r => ({ after: +r.PreUnlockStoryID, prizes: prizes(r.rewardinfo) })), gifts: rows('PassChapterReward').map(r => ({ need: +r.NeedPassStoryNum, prizes: prizes(r.rewardinfo) })) };
+  }
+  const dir = 'resource/appRes/update/MainStoryLine/Config/'; for (const c of json(dir + 'chapter.json')) lines[c.id] = { title: c.chaptername, after: c.needchapter, stories: [], gifts: [] };
+  for (const p of json(dir + 'chapterpoint.json').sort((a, b) => a.order - b.order)) lines[p.chapterid].stories.push({ prizes: prizes(p.item) });
+  for (const p of json(dir + 'chapterreward.json').sort((a, b) => a.order - b.order)) if (p.open) lines[p.chapterid].gifts[p.order - 1] = { need: p.param, prizes: prizes(p.item) };
+  return { chapters, lines };
+}
+/** 钻石任务：每日、每周任务（kind 是统计什么，points 活跃度）和活跃度奖励。 */
+function exportDaily() {
+  const rows = f => [...xml(`RobotCoreDLL/DiamondTask2022XMLInfo_${f}.xml`).matchAll(/<item\s([^>]*)>/g)].map(m => attributes(m[1]));
+  return { goals: rows('dailyTaskXMLClass').map(a => ({ id: +a.id, title: a.title, period: +a.time, kind: +a.tasktype, need: +a.value, points: prizes(a.rewardinfo)[0][2] })), gifts: rows('GiftxmlClass').map(a => ({ period: +a.type, need: +a.activity, prizes: prizes(a.rewardinfo), diamonds: +a.diamond })) };
+}
 const exportNatures = () => [...xml('RobotCoreDLL/NatureXMLInfo.xml').matchAll(/<item\s([^>]*)>/g)].map(m => attributes(m[1])).reduce((o, a) => (o[a.id] = [1, +a.m_attack, +a.m_defence, +a.m_SA, +a.m_SD, +a.m_speed], o), {});
 /** 只有刷新点位和地图入口坐标；哪张图出什么精灵官方只存在服务端。 */
 function exportMaps() {
@@ -138,7 +173,7 @@ function exportMaps() {
 function run() {
   fs.mkdirSync(generated, { recursive: true }); const all = [...tables()], moves = exportMoves(all), pets = exportPets();
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
-  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps: exportMaps() })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
+  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps: exportMaps(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily() })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }
 module.exports = { run }; if (require.main === module) run();

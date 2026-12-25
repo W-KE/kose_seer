@@ -1,0 +1,5 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert'), { bucket, buckets, orderedKeys, reorder, FILES } = require('../src/order-fix.cjs');
+test('推算的遍历顺序与实际在 Ruffle 里看到的一致', () => { assert.equal(buckets(74), 128); assert.deepEqual([...Array(10).keys()].map(i => i + 65).sort((a, b) => bucket(a, 128) - bucket(b, 128)).map(k => k - 64), [2, 10, 3, 4, 5, 6, 7, 8, 1, 9]); });
+test('新编号从小到大，桶号也从小到大，不重复', () => { const k = orderedKeys(74); assert.equal(new Set(k).size, 74); for (let i = 1; i < 74; i++) assert.ok(k[i] > k[i - 1] && bucket(k[i], 128) > bucket(k[i - 1], 128)); });
+test('只换编号和排列，别的内容不动', () => { const src = [{ id: 1, chapterid: 2, order: 1, name: '乙' }, { id: 2, chapterid: 1, order: 1, name: '甲' }], out = JSON.parse(reorder('\uFEFF' + JSON.stringify({ data: src }))).data; assert.deepEqual(out.map(p => p.name), ['甲', '乙']); assert.ok(out[0].id < out[1].id); assert.ok(FILES.test('/resource/appRes/update/MainStoryLine/Config/chapterpoint.json')); assert.ok(!FILES.test('/resource/appRes/update/MainStoryLine/Config/chapter.json')); });

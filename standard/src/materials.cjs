@@ -16,4 +16,4 @@ function mine(p, type) {
 }
 /** 打赢野生精灵后的掉落，返回得到的道具编号，没有则为 0。 */
 function drop(p, foe, random = Math.random) { const d = drops[foe]; if (!d || random() >= d[1]) return 0; give(p, d[0], 1); return d[0]; }
-module.exports = { mines, drops, LIMIT, mined, mine, drop };
+module.exports = { today, mines, drops, LIMIT, mined, mine, drop };

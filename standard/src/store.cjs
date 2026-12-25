@@ -11,7 +11,7 @@ class Store {
   file(id) { return path.join(this.dir, `${id}.json`); }
   get(id = userId) {
     if (this.players.has(id)) return this.players.get(id);
-    const f = this.file(id), p = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : this.fresh(id); p.bits ??= {}; for (const b of GUIDE_DONE) p.bits[b] ??= 1; p.reserve ??= []; p.diamonds ??= 0; p.cart ??= {}; if (!p.potions) { p.potions = 1; for (const [i, n] of Object.entries(POTIONS)) p.items[i] = (p.items[i] || 0) + n; }
+    const f = this.file(id), p = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : this.fresh(id); p.bits ??= {}; for (const b of GUIDE_DONE) p.bits[b] ??= 1; p.reserve ??= []; p.diamonds ??= 0; p.cart ??= {}; p.steps ??= {}; p.story ??= {}; p.owed ??= {}; p.expPool ??= 0; if (!p.potions) { p.potions = 1; for (const [i, n] of Object.entries(POTIONS)) p.items[i] = (p.items[i] || 0) + n; }
     this.players.set(id, p); return p;
   }
   fresh(id) { const t = now(); return { id, nick: '赛尔', regTime: t, coins: 10000, color: 0x3399ff, map: 1, x: 496, y: 304, clothes: [], items: { 300001: 20 }, forever: {}, bits: {}, tasks: {}, lastCatchTime: t, bag: [P.create(1, 5, t)], reserve: [], storage: [] }; }

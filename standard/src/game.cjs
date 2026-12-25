@@ -1,9 +1,9 @@
 'use strict';
-const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Care = require('./care.cjs'), Bosses = require('./bosses.cjs'), Hatch = require('./hatch.cjs'), Clothes = require('./clothes.cjs'), Materials = require('./materials.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
+const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Care = require('./care.cjs'), Bosses = require('./bosses.cjs'), Hatch = require('./hatch.cjs'), Clothes = require('./clothes.cjs'), Rewards = require('./rewards.cjs'), Tasks = require('./tasks.cjs'), Story = require('./story.cjs'), Daily = require('./daily.cjs'), Home = require('./home.cjs'), Materials = require('./materials.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
 const { sessionKey } = require('./cipher.cjs'), wild = require('../data/wild-pets.json').maps;
 /** 告知最新赛尔豆数，客户端自己弹“获得多少” */
 const CHANGE_COINS = 11187;
-const EMPTY = Buffer.alloc(4096), SPOTS = 9, zero = n => Buffer.alloc(n), u32 = (...v) => new Writer().u32(...v).done();
+const { KIND } = Daily, EMPTY = Buffer.alloc(4096), SPOTS = 9, zero = n => Buffer.alloc(n), u32 = (...v) => new Writer().u32(...v).done();
 /**
  * 每个处理函数收到 (会话, 读取器)，返回 Buffer 作为同号回包，返回 undefined 表示已自行回复或不需要回复。
  * 没有实现的命令回一段全 0 的包体，客户端会读成“数量 0 / 空”，同时记到日志里。
@@ -14,17 +14,28 @@ const H = {
   106: () => new Writer().list([1], (w, id) => w.u32(id, 1).text(config.gameHost, 16).u16(config.gamePort).u32(0)).done(),
   109: () => u32(0), 111: () => u32(0),
   /* —— 进入游戏 —— */
-  1001(s) { s.newWild(); const seed = randomInt(1, 0x7fffffff); s.player.lastLogin = now(); s.reply(1001, L.login(s.player, seed)); s.key = sessionKey(seed, s.player.id); },
+  1001(s) { s.newWild(); const seed = randomInt(1, 0x7fffffff); s.player.lastLogin = now(); Daily.record(s.player, KIND.LOGIN); s.changed(); s.reply(1001, L.login(s.player, seed)); s.key = sessionKey(seed, s.player.id); },
   1002: () => u32(now(), 0),
   2051: s => L.simple(s.player), 2052: s => L.more(s.player),
   1020: () => null, 1022: () => null, 2441: (s, r) => u32(s.player.id, r.u32()),
   2001(s, r) {
-    const type = r.u32(), map = r.u32(), x = r.u32(), y = r.u32(), p = s.player; if (type === 0 && P.maps[map]) { p.map = map; s.newWild(); }
+    const type = r.u32(), map = r.u32(), x = r.u32(), y = r.u32(), p = s.player; s.home = false; if (type === 0 && P.maps[map]) { p.map = map; s.newWild(); }
     p.x = x || P.maps[map]?.x || 480; p.y = y || P.maps[map]?.y || 300; s.changed();
     return L.person(new Writer(), p, map, p.x, p.y).done();
   },
   2002: s => u32(s.player.id),
-  2003(s) { s.reply(2003, L.person(new Writer().u32(1), s.player, s.player.map, s.player.x, s.player.y).done()); s.showWild(); },
+  2003(s) { s.reply(2003, L.person(new Writer().u32(1), s.player, s.home ? s.player.id : s.player.map, s.player.x, s.player.y).done()); s.showWild(); },
+  /** 进自己的小屋（“基地”按钮）：出战精灵，类型，屋主，坐标。客户端等的是“进地图”回包，地图号就是屋主的米米号。存档仍记着外面的地图；出门（10003）后客户端会自己再发 2001。 */
+  10001(s, r) {
+    r.u32(); r.u32(); const owner = r.u32(), x = r.u32(), y = r.u32(), p = s.player; if (owner !== p.id) return EMPTY;
+    s.home = true; s.reply(10001, EMPTY); s.reply(2001, L.person(new Writer(), p, owner, x || 480, y || 300).done());
+  },
+  10003: () => EMPTY,
+  /** 小屋里摆的家具：屋主，房间，家具 */
+  10006: s => new Writer().u32(s.player.id, 0).list(Home.placed(s.player), (w, v) => w.u32(...v)).done(),
+  10007: s => new Writer().list(Home.owned(s.player), (w, v) => w.u32(...v)).done(),
+  /** 保存摆放：房间，件数，每件 5 个数 */
+  10008(s, r) { r.u32(); const n = r.u32(), v = r.rest(), list = []; for (let i = 0; i < n && (i + 1) * 5 <= v.length; i++) list.push(v.slice(i * 5, i * 5 + 5)); Home.arrange(s.player, list); s.changed(); return EMPTY; },
   2101(s, r) { const kind = r.u32(), x = r.u32(), y = r.u32(); s.player.x = x; s.player.y = y; return new Writer().u32(kind, s.player.id, x, y, 0, 0).done(); },
   /** 头部射击：道具，类型，落点。原样发回，客户端据此播放并判断打中了什么。 */
   2104(s, r) { const item = r.u32(), type = r.u32(), x = r.u32(), y = r.u32(); return u32(s.player.id, item, type, x, y); },
@@ -110,7 +121,7 @@ const H = {
   /** 已提升的体力上限，满 20。 */
   4525: (s, r) => u32(s.ownPet(r.u32())?.hpUp || 0),
   /** 精灵进化仓：捕捉时间，第几个分支。客户端等到属性更新包才播放进化动画。 */
-  2314(s, r) { const pet = s.ownPet(r.u32()), code = s.battle || !pet ? P.EVOLVE.CANNOT : P.evolve(pet, r.u32(), s.player.items); if (code) return s.error(2314, code); s.changed(); s.reply(2314, zero(4)); s.reply(2508, L.updateProp([pet])); },
+  2314(s, r) { const pet = s.ownPet(r.u32()), code = s.battle || !pet ? P.EVOLVE.CANNOT : P.evolve(pet, r.u32(), s.player.items); if (code) return s.error(2314, code); Daily.record(s.player, KIND.CARE); s.changed(); s.reply(2314, zero(4)); s.reply(2508, L.updateProp([pet])); },
   /** 固定了形态的精灵：捕捉时间，形态。 */
   9112: s => new Writer().list(s.allPets().filter(p => p.form), (w, p) => w.u32(p.catchTime, p.form)).done(),
   /** 固定形态（形态编号）或还原（0）。 */
@@ -118,10 +129,34 @@ const H = {
   /* —— 精元孵化仓，四个位置，规则见 hatch.cjs —— */
   42400: s => L.hatchery(Hatch.view(s.player)),
   2315(s, r) { const item = r.u32(), code = Hatch.put(s.player, item, r.u32()); if (code) return s.error(2315, code); s.changed(); return zero(4); },
-  2316(s, r) { r.u32(); const { code, pet } = Hatch.take(s.player, r.u32(), () => s.store.nextCatchTime(s.player)); if (code) return s.error(2316, code); s.changed(); s.reply(2316, zero(4)); s.reply(8004, L.award([], pet)); },
+  2316(s, r) { r.u32(); const { code, pet } = Hatch.take(s.player, r.u32(), () => s.store.nextCatchTime(s.player)); if (code) return s.error(2316, code); Daily.record(s.player, KIND.PET); s.changed(); s.reply(2316, zero(4)); s.reply(8004, L.award([], pet)); },
   /** 取出还没孵好的：种类（1 精元，另外两种没做），道具，位置。 */
   42403(s, r) { const kind = r.u32(); r.u32(); if (kind !== 1) return s.unknown(42403, kind); const code = Hatch.cancel(s.player, r.u32()); if (code) return s.error(42403, code); s.changed(); return zero(4); },
   2344: s => s.error(2344, Hatch.NO_BOOST),
+  /* —— 经典任务，规则见 tasks.cjs；后一组编号是每日任务，用法相同 —— */
+  2201: (s, r) => s.task(2201, Tasks.accept, r.u32()), 2231: (s, r) => s.task(2231, Tasks.accept, r.u32()),
+  2204: (s, r) => s.task(2204, Tasks.progress, r.u32(), r.bytes()), 2235: (s, r) => s.task(2235, Tasks.progress, r.u32(), r.bytes()),
+  2205: (s, r) => s.task(2205, Tasks.quit, r.u32()), 2232: (s, r) => s.task(2232, Tasks.quit, r.u32()),
+  2203: (s, r) => s.taskSteps(r.u32()), 2234: (s, r) => s.taskSteps(r.u32()),
+  2202: (s, r) => s.finishTask(2202, r.u32()), 2233: (s, r) => s.finishTask(2233, r.u32()),
+  /* —— 主线剧情，规则见 story.cjs —— */
+  /** 旧式章节：领集数奖励 / 看完一集，都是章节、第几个。 */
+  41430: (s, r) => s.prize(41430, Story.gift(s.player, r.u32(), r.u32())), 41431: (s, r) => s.prize(41431, Story.watch(s.player, r.u32(), r.u32())),
+  /** 新式章节：全部进度 / 看完一集 / 领集数奖励。 */
+  45844: s => new Writer().list(Story.progress(s.player), (w, v) => w.u32(...v)).done(),
+  45845: (s, r) => s.prize(45845, Story.advance(s.player, r.u32(), r.u32())), 45846: (s, r) => s.prize(45846, Story.lineGift(s.player, r.u32(), r.u32())),
+  /* —— 钻石任务，规则见 daily.cjs。种类 1 每日，2 每周，3 找回昨天的奖励（没做，回“都已领取”） —— */
+  41410(s, r) { const kind = r.u32(); Daily.record(s.player, KIND.LOGIN); return kind === 3 ? u32(0, 63, 0, 0) : L.goals(Daily.view(s.player, kind)); },
+  41411(s, r) { const kind = r.u32(), code = Daily.finish(s.player, kind, r.u32()); if (code) return s.error(41411, code); s.changed(); return zero(4); },
+  /** 每周奖励的编号从 101 起。 */
+  41412(s, r) { const kind = r.u32(), i = r.u32(); return s.prize(41412, Daily.gift(s.player, kind, i > 100 ? i - 100 : i)); },
+  /* —— 经验分配器 —— */
+  2319: s => u32(s.player.expPool),
+  9274(s, r) { const p = s.ownPet(r.u32()); return p ? u32(...Rewards.steps(p)) : zero(16); },
+  /** 兑换经验券：券，张数。客户端提示“X 点积累经验已存入” */
+  2338(s, r) { const id = r.u32(), n = r.u32(), exp = Rewards.exchange(s.player, id, n); if (!exp) return s.error(2338, Story.LOCKED); s.changed(); return u32(exp); },
+  /** 分配：捕捉时间，经验。回剩余的积累经验。 */
+  2318(s, r) { const p = s.ownPet(r.u32()), n = r.u32(); if (!p || s.battle) return s.error(2318, 11004); const got = Rewards.feed(s.player, p, n); s.changed(); s.grown([[p, got]]); return u32(s.player.expPool); },
   /* —— 采集：只认官方采集表里的编号，其他每日领取仍按未实现处理 —— */
   2701(s, r) { const type = r.u32(); return Materials.mines[type] ? u32(Materials.mined(s.player, type)) : s.unknown(2701, type); },
   2702(s, r) { const type = r.u32(), m = Materials.mines[type]; if (!m) return s.unknown(2702, type); const code = Materials.mine(s.player, type); if (code) return s.error(2702, code); s.changed(); return u32(0, 1, m.item, 1); },
@@ -142,7 +177,7 @@ const H = {
   2409(s, r) {
     const b = s.battle, item = r.u32(); if (!b) return null; const ball = Shop.BALLS[item]; if (!ball || !s.player.items[item]) return s.error(2409, 11003); if (!b.boss) s.player.items[item]--;
     if (b.boss || !b.tryCatch(ball)) { s.reply(2409, u32(0, 0)); s.settle(b.turn(0)); return; }
-    const p = b.foe.pet; p.catchTime = s.store.nextCatchTime(s.player); p.map = s.player.map; (s.player.bag.length < 6 ? s.player.bag : s.player.storage).push(p);
+    const p = b.foe.pet; p.catchTime = s.store.nextCatchTime(s.player); p.map = s.player.map; (s.player.bag.length < 6 ? s.player.bag : s.player.storage).push(p); Daily.record(s.player, KIND.PET);
     s.reply(2409, u32(p.catchTime, p.id)); s.endBattle(s.player.id, 0, false);
   },
   2410(s) { if (!s.battle) return null; s.reply(2410, zero(0)); s.endBattle(0, 1, false); },
@@ -178,9 +213,22 @@ class Session {
   /** 对一只精灵使用道具，成功才扣；返回 0 或结果码。 */
   useTonic(item, catchTime, effect) {
     const pet = this.ownPet(catchTime); if (this.battle || !pet || !this.player.items[item]) return Tonics.CANNOT;
-    const code = effect(pet, item); if (code) return code; this.player.items[item]--; this.changed(); return 0;
+    const code = effect(pet, item); if (code) return code; this.player.items[item]--; Daily.record(this.player, KIND.CARE); this.changed(); return 0;
   }
   care(cmd, catchTime, item) { const code = this.useTonic(item, catchTime, (p, i) => Care.use(p, i)); return code ? this.error(cmd, code) : zero(4); }
+  task(cmd, act, id, ...more) { const code = act(this.player, id, ...more); if (code) return this.error(cmd, code); this.changed(); return u32(id); }
+  taskSteps(id) { return Buffer.concat([u32(id, 0), Tasks.steps(this.player, id)]); }
+  /** 客户端按回包逐个弹出奖励；精灵先进仓库，客户端会自己移进背包。 */
+  finishTask(cmd, id) {
+    const t = Tasks.complete(this.player, id); if (t.code) return this.error(cmd, t.code); const list = Rewards.give(this.player, t.rewards); let pet;
+    if (t.pet) { pet = P.create(t.pet, 1, this.store.nextCatchTime(this.player)); this.player.storage.push(pet); Daily.record(this.player, KIND.PET); }
+    const up = t.level ? this.player.bag.filter(p => p.level < P.MAX_LEVEL).map(p => [p, P.gainExp(p, P.expAt(p.level + 1) - p.exp)]) : [];
+    this.changed(); if (up.length) this.grown(up); return L.taskDone(id, list, pet);
+  }
+  /** 发配置表里的奖励并弹提示。 */
+  prize(cmd, { code, prizes }) { if (code) return this.error(cmd, code); const list = Rewards.givePrizes(this.player, prizes); this.changed(); this.reply(cmd, zero(4)); if (list.length) this.reply(8004, L.award(list)); }
+  /** 通知客户端精灵升级了、学会了什么。 */
+  grown(list) { this.reply(2508, L.updateProp(list.map(v => v[0]))); const learned = list.filter(v => v[1].learned.length).map(([pet, r]) => ({ pet, learned: r.learned })); if (learned.length) this.reply(2507, L.updateSkill(learned)); }
   exchange(cmd, id, n) {
     const mid = Shop.EXCHANGES[id]; if (!mid) return this.unknown(cmd, id);
     const item = Shop.exchange(this.player, mid, n); if (!item) return this.error(cmd, Shop.GONE); this.changed(); return u32(0, 0, 0, 0, 0, 1, item, n, 0);
@@ -193,10 +241,16 @@ class Session {
     const total = table.reduce((n, e) => n + e[3], 0), free = [...Array(Math.min(SPOTS, spots)).keys()];
     for (let n = 0; n < 4 && free.length; n++) { let v = Math.random() * total; const e = table.find(x => (v -= x[3]) < 0) || table[0]; this.wild[free.splice(randomInt(free.length), 1)[0]] = { id: e[0], level: randomInt(e[1], e[2] + 1) }; }
   }
-  showWild() { this.reply(2004, u32(...Array.from({ length: SPOTS }, (_, i) => this.wild[i]?.id || 0))); }
+  /** 小屋里也要发一份全空的，否则客户端会把上一张地图的野生精灵留在屋里。 */
+  showWild() { this.reply(2004, u32(...Array.from({ length: SPOTS }, (_, i) => !this.home && this.wild[i]?.id || 0))); }
   challenge(cmd, region) {
-    const boss = Bosses.find(this.player.map, region); if (!boss) this.log('未实现', cmd, `地图 ${this.player.map} 的 BOSS 编号 ${region}`); if (!boss) return this.error(cmd, Bosses.NONE);
+    const boss = Bosses.find(this.player.map, region) || this.taskBoss(region); if (!boss) this.log('未实现', cmd, `地图 ${this.player.map} 的 BOSS 编号 ${region}`); if (!boss) return this.error(cmd, Bosses.NONE);
     if (this.battle || !this.player.bag.some(p => p.hp > 0)) return this.error(cmd, 11001); this.beginBattle(Bosses.create(boss), 3, boss); return null;
+  }
+  /** 任务里的剧情战斗。官方等级只在服务端，这里与首发精灵同级（最低 10）；捉不到，没有额外奖励。 */
+  taskBoss(region) {
+    const pet = Tasks.battle(this.player, this.player.map, region); if (!pet) return null; const level = Math.max(10, this.player.bag[0].level), p = P.create(pet, level, 0, { dv: 15, nature: 0 });
+    return { pet, level, hp: P.statsOf(p)[0], moves: p.moves.map(m => m.id), rules: {}, coins: 0, exp: Math.floor((P.pets[pet].exp || 50) * level / 7) };
   }
   beginBattle(enemy, mode, boss) { this.battle = new Battle({ userId: this.player.id, bag: this.player.bag, enemy, boss }); this.reply(2503, L.ready(this.battle, this.player, mode)); }
   settle(acts) {
@@ -207,6 +261,7 @@ class Session {
   endBattle(winner, reason, reward) {
     const b = this.battle, p = this.player; this.battle = null; b.me.used.forEach(Tonics.spend); if (b.missing.size) this.log('未生效的技能效果', [...b.missing].join(','), '');
     if (reward) { const p = b.me.pet; P.gainEv(p, b.foe.pet.id); const r = P.gainExp(p, b.reward()); this.reply(2508, L.updateProp([p])); if (r.learned.length) this.reply(2507, L.updateSkill([{ pet: p, learned: r.learned }])); }
+    if (reward) Daily.record(this.player, KIND.WIN);
     if (winner && this.wildIndex >= 0) this.wild[this.wildIndex] = null; this.wildIndex = -1; const loot = [];
     if (reward && b.boss) { p.coins += b.boss.coins; const first = Bosses.beaten(p, b.boss); if (first) this.reply(41048, u32(b.boss.task, Bosses.COMPLETE)); if (first && b.boss.essence) loot.push([b.boss.essence, 1]); }
     else if (reward) { const item = Materials.drop(p, b.foe.pet.id); if (item) loot.push([item, 1]); Shop.reward(p, b.foe.pet.level); }

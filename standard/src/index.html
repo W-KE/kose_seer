@@ -16,7 +16,7 @@ window.reload = () => location.reload();
 window.RufflePlayer = { config: { publicPath: '/ruffle/', deviceFontRenderer: 'embedded', scale: 'showAll', forceScale: true, autoplay: 'on', unmuteOverlay: 'hidden', allowScriptAccess: true, logLevel: 'warn', maxExecutionDuration: 120, openUrlMode: 'deny',
   // 官方界面大量使用通用字体 _sans：canvas 模式不认它（中文全空白），所以用 embedded 模式加一个中文字体文件
   fontSources: ['/font'],
-  defaultFonts: { sans: ['SimHei'], serif: ['SimHei'], typewriter: ['SimHei'] },
+  defaultFonts: { sans: ['{{font}}'], serif: ['{{font}}'], typewriter: ['{{font}}'] },
   socketProxy: [{ host: '{{host}}', port: Number('{{port}}'), proxyUrl: location.origin.replace(/^http/, 'ws') + '/socket' }] } };
 window.addEventListener('load', async () => { const p = window.RufflePlayer.newest().createPlayer(); document.getElementById('game').appendChild(p); await p.ruffle().load({ url: '/Client.swf', base: location.origin + '/' }); });
 </script><script src="/ruffle/ruffle.js"></script></html>

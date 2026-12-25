@@ -1,6 +1,7 @@
 'use strict';
 /** 各数据包的字段顺序，按官方 RobotCoreDLL 的读取代码逐项对应；注释写的是客户端类名。 */
 const { Writer } = require('./bytes.cjs'), P = require('./pets.cjs'), Tonics = require('./tonics.cjs'), { traits } = require('./traits.cjs');
+const { states } = require('./tasks.cjs');
 const now = () => Math.floor(Date.now() / 1000);
 const markBuff = w => w.u8(0), siteBuff = w => w.u16(0).u8(0);
 /** PetResistanceInfo */
@@ -24,7 +25,7 @@ function login(player, seed) {
   w.u32(1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0).zero(80 + 300 + 7 + 23 + 200);
   w.u32(0, 0, 0, 0, 0, Math.max(...all.map(p => p.level)), all.length).zero(9 * 4).zero(14 * 4).u8(0).zero(12 * 4).u32(0);
   w.u32(2, 0, 0).zero(7 * 4).u32(0, 0, 0, 0).text('', 16).u32(0).zero(8 * 4).zero(3 * 4 + 20);
-  const tasks = Buffer.alloc(1000); for (const [id, state] of Object.entries(player.tasks)) { const i = id - 1; tasks[i >> 2] |= state << (i & 3) * 2; } w.raw(tasks);
+  const tasks = Buffer.alloc(1000); for (const [id, state] of Object.entries(states(player))) { const i = id - 1; tasks[i >> 2] |= state << (i & 3) * 2; } w.raw(tasks);
   w.list(player.bag, pet).list(player.reserve, pet).list(player.clothes, (o, c) => o.u32(c, 1)).zero(11 * 4).zero(9 * 4);
   return w.u32(seed).done();
 }
@@ -95,4 +96,8 @@ const cared = p => { const s = P.statsOf(p); return new Writer().u32(p.catchTime
 const updateSkill = list => new Writer().list(list, (w, { pet: p, learned }) => { const on = learned.filter(l => l.active), off = learned.filter(l => !l.active); w.u32(p.catchTime, on.length, off.length, ...[...on, ...off].map(l => l.id)); }).done();
 /** AllSvrListInfo / ServerInfo */
 const servers = (host, port) => new Writer().u32(1, 0, 0, 2).list([{ id: 1 }], (w, s) => w.u32(s.id, 1).text(host, 16).u16(port).u32(0)).zero(64).done();
-module.exports = { pet, login, person, simple, more, ready, start, useSkill, usedItem, fightOver, change, cared, updateProp, updateSkill, placed, items, award, hatchery, servers };
+/** NoviceFinishInfo：完成任务得到的精灵和道具。 */
+const taskDone = (id, list, pet) => new Writer().u32(id, pet?.id || 0, pet?.catchTime || 0).list(list, (w, [item, n]) => w.u32(item, n)).done();
+/** 钻石任务面板：活跃度，已领奖励，0，各目标 */
+const goals = v => new Writer().u32(v.points, v.gifts, 0).list(v.goals, (w, g) => w.u32(...g)).done();
+module.exports = { taskDone, goals, pet, login, person, simple, more, ready, start, useSkill, usedItem, fightOver, change, cared, updateProp, updateSkill, placed, items, award, hatchery, servers };
