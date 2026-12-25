@@ -1,0 +1,92 @@
+'use strict';
+/**
+ * 技能附加效果。编号、参数含义取自官方 effectInfo.xml 与 RobotCoreDLL 的 Effect_N；异常状态说明取自 EffectDesXmlInfo.xml。
+ * power 在算伤害前执行，用来改威力、倍率；after 在命中后执行。没列在这里的效果会记入 Battle.missing。
+ *
+ * c = { b 对战, self, foe, id 技能编号, m 技能, first 是否先出手, power, mult, flat 附加固定伤害, crit 致命一击加成(1/16), damage 实际伤害 }
+ */
+const P = require('./pets.cjs');
+/** 异常状态编号，与客户端 AttackValue.status 的下标一致。 */
+const S = { PARALYSIS: 0, POISON: 1, BURN: 2, LEECHING: 3, LEECHED: 4, FROSTBITE: 5, FEAR: 6, FATIGUE: 7, SLEEP: 8 };
+const CONTROL = [S.PARALYSIS, S.FEAR, S.FATIGUE, S.SLEEP], WEAKEN = [S.POISON, S.BURN, S.FROSTBITE], STATUS_COUNT = 31;
+const GRASS = 1, FIRE = 3, ELECTRIC = 5, MALE = 1, FEMALE = 2;
+const max = s => s.stats[0], gender = s => P.pets[s.pet.id].gender, has = (s, i) => s.status[i] > 0;
+/** 对“之后”的出手生效，本回合不算。 */
+const next = n => n + 1;
+/** 对对手的出手生效：先出手包含本回合，后出手从下回合起算。 */
+const during = (c, n) => c.first ? n : n + 1;
+const status = i => ({ after: (c, [p]) => { if (c.b.roll(p)) c.b.inflict(c.foe, i); } });
+/** 受到物理攻击时让攻击方陷入异常。 */
+const thorns = i => ({ after: (c, [n, p]) => { c.self.eff['thorns' + i] = { turns: during(c, n), status: i, chance: p }; } });
+const guard = (key, value = () => ({})) => ({ after: (c, a) => { c.self.eff[key] = { turns: during(c, a[0]), ...value(a) }; } });
+const buff = (key, value = () => ({})) => ({ after: (c, a) => { c.self.eff[key] = { turns: next(a[0]), ...value(a) }; } });
+const double = when => ({ power: (c, a) => { if (when(c, a)) c.power *= 2; } });
+const EFFECTS = {
+  1: { after: c => c.b.heal(c.self, c.damage / 2) },
+  2: double(c => c.foe.pet.hp * 2 < max(c.foe)),
+  3: { after: c => { c.self.stages = c.self.stages.map(v => Math.max(0, v)); } },
+  4: { after: (c, [i, p, n]) => { if (c.b.roll(p)) c.b.shift(c.self, i, n); } },
+  5: { after: (c, [i, p, n]) => { if (c.b.roll(p)) c.b.shift(c.foe, i, n); } },
+  6: { after: (c, [n]) => c.b.lose(c.self, c.damage / n) },
+  7: { power: c => { const d = c.foe.pet.hp - c.self.pet.hp; if (d > 0) c.exact = d; else c.fail = true; } },
+  8: { power: c => { c.spare = true; } },
+  9: { power: (c, [step, top]) => { c.power = Math.min(top, c.power + step * c.streak); } },
+  10: status(S.PARALYSIS), 11: status(S.POISON), 12: status(S.BURN), 14: status(S.FROSTBITE), 15: status(S.FEAR), 16: status(S.SLEEP),
+  13: { after: (c, [n]) => { if (!c.b.typeParts(c.foe).includes(GRASS) && c.b.inflict(c.foe, S.LEECHED, n)) c.self.status[S.LEECHING] = n; } },
+  20: { after: (c, [p, n]) => { if (c.b.roll(p)) c.b.inflict(c.self, S.FATIGUE, n); } },
+  21: { after: (c, [a, b, n]) => { c.self.eff.reflect = { turns: during(c, c.b.between(a, b)), part: n }; } },
+  22: { after: (c, [p, n]) => { if (c.b.roll(p)) c.b.inflict(c.foe, S.FATIGUE, n); } },
+  28: { after: (c, [n]) => c.b.lose(c.foe, max(c.foe) / n) },
+  29: { power: (c, [n]) => { c.flat += n; } },
+  30: double(c => !c.first),
+  31: { power: (c, [a, b]) => { c.times = c.b.between(a, b); } },
+  32: buff('crit'),
+  33: { after: c => { c.foe.stages = c.foe.stages.map(v => Math.min(0, v)); } },
+  34: { power: (c, [n]) => { if (c.self.taken) c.flat += c.self.taken * n; else c.fail = true; } },
+  35: { power: c => { c.power = Math.min(200, c.power + 20 * c.foe.stages.reduce((s, v) => s + Math.max(0, v), 0)); } },
+  37: { power: (c, [n, k]) => { if (c.self.pet.hp * n < max(c.self)) c.power *= k; } },
+  38: { after: (c, [n]) => { c.foe.stats[0] = Math.max(1, max(c.foe) - n); c.foe.pet.hp = Math.min(c.foe.pet.hp, max(c.foe)); } },
+  39: { after: (c, [p, n]) => { if (c.b.roll(p)) for (const m of c.foe.pet.moves) m.pp = Math.max(0, m.pp - n); } },
+  40: double(c => c.first),
+  41: { after: (c, [a, b]) => { c.self.eff.fireGuard = { turns: during(c, c.b.between(a, b)) }; } },
+  42: { after: (c, [a, b]) => { c.self.eff['type' + ELECTRIC] = { turns: next(c.b.between(a, b)), type: ELECTRIC, rate: 2 }; } },
+  43: { after: (c, [n]) => c.b.heal(c.self, max(c.self) / n) },
+  44: guard('specialGuard'), 50: guard('physicalGuard'), 45: guard('copyDefence'), 51: buff('copyAttack'),
+  46: { after: (c, [n]) => { c.self.eff.block = { count: n }; } },
+  47: guard('noDrop'), 48: guard('noStatus'),
+  49: { after: (c, [n]) => { c.self.eff.shield = { hp: n }; } },
+  52: guard('firstStrike'), 53: buff('attackRate', a => ({ rate: a[1] })), 54: guard('foeRate', a => ({ rate: 1 / a[1] })),
+  56: { after: (c, [n]) => { c.self.eff.type = { turns: during(c, n), type: c.b.typeOf(c.foe) }; } },
+  57: { after: (c, [n, k]) => { c.self.eff.regenPart = { turns: n, part: k }; } },
+  58: buff('sureCrit'),
+  59: { after: (c, stats) => { c.b.lose(c.self, c.self.pet.hp); c.self.gift = stats; } },
+  60: { after: (c, [n, k]) => { c.foe.eff.bleed = { turns: n, amount: k }; } },
+  61: { power: c => { c.power = c.b.between(50, 150); } },
+  63: { after: c => { c.self.stages.forEach((v, i) => { if (v < 0) { c.b.shift(c.foe, i, v); c.self.stages[i] = 0; } }); } },
+  64: { power: c => { if (WEAKEN.some(i => has(c.self, i))) { c.power *= 2; c.ignoreBurn = true; } } },
+  65: { after: (c, [n, type, rate]) => { c.self.eff['type' + type] = { turns: next(n), type, rate }; } },
+  66: { after: (c, [n]) => { if (c.foe.pet.hp <= 0) c.b.heal(c.self, max(c.self) / n); } },
+  67: { after: (c, [n]) => { if (c.foe.pet.hp <= 0) c.foe.maxCut = n; } },
+  68: guard('endure'),
+  76: { after: (c, [p, n, k]) => { if (c.b.roll(p)) c.foe.eff.bleed = { turns: n, amount: k }; } },
+  77: { after: (c, [n, k]) => { c.self.eff.regen = { turns: n, amount: k }; } },
+  81: buff('sureHit'),
+  82: { power: c => { const g = gender(c.foe); if (g === MALE) c.mult *= 2; else if (g === FEMALE) c.mult /= 2; } },
+  83: { after: c => { const g = gender(c.self); if (g === MALE) c.self.eff.haste = { turns: next(2) }; else if (g === FEMALE) c.self.eff.sureCrit = { turns: next(2) }; } },
+  84: thorns(S.PARALYSIS), 92: thorns(S.FROSTBITE), 108: thorns(S.BURN), 146: thorns(S.POISON),
+  88: { power: (c, [p, k]) => { if (c.b.roll(p)) c.mult *= k; } },
+  89: { after: (c, [n, k]) => { c.self.eff.lifesteal = { turns: n, part: k }; } },
+  93: { power: (c, [p, n]) => { if (c.b.roll(p)) c.flat += n; } },
+  95: { power: (c, [n]) => { if (has(c.foe, S.SLEEP)) c.crit += n; } },
+  96: double(c => has(c.foe, S.BURN)), 102: double(c => has(c.foe, S.PARALYSIS)),
+  105: { after: (c, [n]) => c.b.heal(c.self, c.damage / n) },
+  129: double((c, [g]) => gender(c.foe) === g),
+  130: { power: (c, [g, n]) => { if (gender(c.foe) === g) c.flat += n; } },
+  131: { after: (c, [g]) => { if (c.first && gender(c.foe) === g) c.self.eff.immune = { turns: 1 }; } },
+  133: { power: (c, [n]) => { if (has(c.foe, S.BURN)) c.flat += n; } },
+  145: { after: (c, [n]) => { if (has(c.foe, S.POISON)) c.b.heal(c.self, max(c.self) / n); } },
+  /** 只在组队对战里有意义，单打的回复由同一技能的 43 负责。 */
+  201: {},
+  402: { power: (c, [n]) => { if (!c.first) c.flat += n; } },
+};
+module.exports = { EFFECTS, S, CONTROL, WEAKEN, STATUS_COUNT, FIRE };

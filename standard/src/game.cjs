@@ -72,6 +72,12 @@ const H = {
   2404(s) { if (s.battle) s.reply(2504, L.start(s.battle)); },
   2405(s, r) { if (!s.battle) return null; const acts = s.battle.turn(r.u32()); s.reply(2405, zero(0)); if (acts) s.settle(acts); },
   2407(s, r) { const b = s.battle; if (!b) return null; const dead = b.me.pet.hp <= 0; if (!b.switchTo(r.u32())) return s.error(2407, 11002); s.reply(2407, L.change(b.me)); if (!dead) s.settle(b.turn(0)); },
+  /** 对战道具：捕捉时间，道具，0。用掉自己这一回合。 */
+  2406(s, r) {
+    r.u32(); const b = s.battle, id = r.u32(), item = P.items[id]; if (!b) return null; if (!item || !s.player.items[id]) return s.error(2406, 11003);
+    const healed = b.useItem(item); if (healed === null) return s.error(2406, 11002);
+    s.player.items[id]--; s.reply(2406, L.usedItem(b, id, healed)); s.settle(b.turn(0));
+  },
   2409(s, r) {
     const b = s.battle, item = r.u32(); if (!b) return null; const ball = BALLS[item]; if (!ball || !s.player.items[item]) return s.error(2409, 11003); s.player.items[item]--;
     if (!b.tryCatch(ball)) { s.reply(2409, u32(0, 0)); s.settle(b.turn(0)); return; }

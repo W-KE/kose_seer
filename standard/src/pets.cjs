@@ -1,7 +1,7 @@
 'use strict';
 const path = require('node:path'), { generated } = require('./config.cjs');
 const load = n => require(path.join(generated, n + '.json'));
-const pets = load('pets'), moves = load('moves'), natures = load('natures'), types = load('types'), effects = load('effects'), maps = load('maps');
+const pets = load('pets'), moves = load('moves'), natures = load('natures'), types = load('types'), effects = load('effects'), maps = load('maps'), items = load('items');
 const MAX_LEVEL = 100, STATS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
 /** 官方各成长类型的经验曲线只在服务端，这里统一用等级³。 */
 const expAt = level => level ** 3;
@@ -34,4 +34,4 @@ function typeRate(attack, defend) {
   for (const x of a) for (const y of d) sum += types.chart[types.names[x]?.en]?.[types.names[y]?.en] ?? 1;
   return sum / (a.length * d.length);
 }
-module.exports = { pets, moves, natures, types, effects, maps, STATS, MAX_LEVEL, expAt, levelAt, statsOf, create, heal, gainExp, typeRate, defaultMoves };
+module.exports = { pets, moves, natures, types, effects, maps, items, STATS, MAX_LEVEL, expAt, levelAt, statsOf, create, heal, gainExp, typeRate, defaultMoves };

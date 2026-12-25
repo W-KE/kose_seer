@@ -1,13 +1,15 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), P = require('./pets.cjs'), { save, userId } = require('./config.cjs');
 const now = () => Math.floor(Date.now() / 1000);
+/** 商店还没做，每个存档先送一次对战药剂：体力、活力，和各种异常的解除药剂。 */
+const POTIONS = { 300011: 20, 300012: 10, 300016: 10, 300017: 5, 300610: 3, 300611: 3, 300612: 3, 300613: 3, 300614: 3, 300615: 3, 300616: 3 };
 /** 单人存档：一个米米号一个 JSON 文件，先写临时文件再替换，避免写到一半损坏。 */
 class Store {
   constructor(dir = save) { this.dir = dir; this.players = new Map(); }
   file(id) { return path.join(this.dir, `${id}.json`); }
   get(id = userId) {
     if (this.players.has(id)) return this.players.get(id);
-    const f = this.file(id), p = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : this.fresh(id); p.bits ??= {}; p.reserve ??= [];
+    const f = this.file(id), p = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : this.fresh(id); p.bits ??= {}; p.reserve ??= []; if (!p.potions) { p.potions = 1; for (const [i, n] of Object.entries(POTIONS)) p.items[i] = (p.items[i] || 0) + n; }
     this.players.set(id, p); return p;
   }
   fresh(id) { const t = now(); return { id, nick: '赛尔', regTime: t, coins: 10000, color: 0x3399ff, map: 1, x: 496, y: 304, clothes: [], items: { 300001: 20 }, forever: {}, bits: {}, tasks: {}, lastCatchTime: t, bag: [P.create(1, 5, t)], reserve: [], storage: [] }; }

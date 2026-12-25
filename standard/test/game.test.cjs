@@ -35,6 +35,11 @@ test('开战包带上场下精灵的血量', t => {
   const body = call(2404)[0].body, at = 8 + 4 + 4 + 16 + 20 + 14 * 4 + 4; assert.deepEqual([0, 4, 8].map(i => body.readUInt32BE(at + i)), [1, 77, 5]);
 });
 test('对战道具面板列出胶囊', t => { const { s, call } = setup(t); s.player.items = { 300001: 3 }; const b = call(45792)[0].body; assert.deepEqual([b.readUInt32BE(0), b.readUInt32BE(4), b.readUInt32BE(8)], [1, 300001, 3]); });
+test('对战药剂：回血、扣数量、对手照常行动', t => {
+  const { s, call } = setup(t), p = s.player.bag[0]; s.wild = [{ id: 10, level: 2 }]; call(2408, 0); p.hp = 1; const n = s.player.items[300011], sent = call(2406, p.catchTime, 300011, 0);
+  assert.deepEqual(sent.map(m => m.cmd), [2406, 2505]); assert.equal(s.player.items[300011], n - 1); const b = sent[0].body, healed = b.readUInt32BE(12); assert.ok(healed > 0); assert.equal(b.readUInt32BE(8), 1 + healed); assert.equal(b.readUInt32BE(16), 0); assert.equal(s.battle.round, 1);
+  s.player.items[300011] = 0; assert.ok(call(2406, p.catchTime, 300011, 0)[0].result > 1000);
+});
 test('没有胶囊不能捕捉，也不消耗回合', t => { const { s, call } = setup(t); s.wild = [{ id: 10, level: 3 }]; call(2408, 0); const [m] = call(2409, 300006); assert.ok(m.result > 1000); assert.equal(s.battle.round, 0); });
 test('引导等开关会保存', t => { const { s, call } = setup(t); call(42019, 23626, 1); assert.deepEqual([...call(42023, 2, 23626, 5)[0].body], [0, 0, 0, 2, 1, 0]); });
 test('逃跑后可以再次开战', t => { const { s, call } = setup(t); s.wild = [{ id: 10, level: 3 }]; call(2408, 0); call(2410); assert.equal(s.battle, null); assert.equal(call(2408, 0)[0].cmd, 2503); });

@@ -1,53 +1,121 @@
 'use strict';
 /**
- * 单打对战。伤害公式沿用经典赛尔号；目前支持的附加效果见 EFFECTS，其余效果会记入 missing，不会假装生效。
- * 双方各为 { userId, pets, active, stages }；电脑一方 userId 为 0。
+ * 单打对战。伤害公式沿用经典赛尔号；附加效果在 effects.cjs，还没做的效果会记入 missing，不会假装生效。
+ * 双方各为 { userId, pets, pet, stats, stages, status 各异常剩余回合, eff 回合类效果 }；电脑一方 userId 为 0。
  */
-const P = require('./pets.cjs');
+const P = require('./pets.cjs'), { EFFECTS, S, CONTROL, WEAKEN, STATUS_COUNT, FIRE } = require('./effects.cjs');
 const stageRate = n => n >= 0 ? (2 + n) / 2 : 2 / (2 - n);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/** 编号含义取自官方 effectInfo.xml。 */
-const EFFECTS = {
-  1: ({ self, damage, out }) => { const v = Math.min(Math.floor(damage / 2), self.stats[0] - self.pet.hp); self.pet.hp += v; out.gain += v; },
-  4: ({ self, args, hit, roll }) => { if (hit && roll(args[1])) shift(self, args[0], args[2]); },
-  5: ({ foe, args, hit, roll }) => { if (hit && roll(args[1])) shift(foe, args[0], args[2]); },
-};
-function shift(side, stat, n) { if (stat >= 0 && stat < 6) side.stages[stat] = clamp(side.stages[stat] + n, -6, 6); }
 class Battle {
   constructor({ userId, bag, enemy, random = Math.random }) {
     this.random = random; this.missing = new Set(); this.round = 0; this.over = null;
     this.me = this.side(userId, bag, Math.max(0, bag.findIndex(p => p.hp > 0))); this.foe = this.side(0, [enemy], 0);
   }
-  side(userId, pets, index) { const s = { userId, pets, stages: [0, 0, 0, 0, 0, 0] }; this.send(s, pets[index]); return s; }
-  send(side, pet) { side.pet = pet; side.stats = P.statsOf(pet); side.stages = [0, 0, 0, 0, 0, 0]; }
-  switchTo(catchTime) { const pet = this.me.pets.find(p => p.catchTime === catchTime); if (!pet || pet.hp <= 0 || pet === this.me.pet) return null; this.send(this.me, pet); return pet; }
-  /** 我方技能不可用（没学过或 PP 为 0）时返回 null，不消耗回合。 */
+  side(userId, pets, index) { const s = { userId, pets, taken: 0, loss: 0, gain: 0 }; this.send(s, pets[index]); return s; }
+  /** 换上场：能力变化、异常和回合类效果都清空，再结算上一只留下的效果（59、67）。 */
+  send(side, pet) {
+    Object.assign(side, { pet, stats: P.statsOf(pet), stages: [0, 0, 0, 0, 0, 0], status: Array(STATUS_COUNT).fill(0), eff: {}, streak: null });
+    if (side.gift) { for (const i of side.gift) this.shift(side, i, 1); side.gift = null; }
+    if (side.maxCut) { side.stats[0] = Math.max(1, side.stats[0] - Math.floor(side.stats[0] / side.maxCut)); pet.hp = Math.min(pet.hp, side.stats[0]); side.maxCut = 0; }
+  }
+  switchTo(catchTime) {
+    const pet = this.me.pets.find(p => p.catchTime === catchTime); if (!pet || pet.hp <= 0 || pet === this.me.pet) return null;
+    this.send(this.me, pet); this.foe.status[S.LEECHING] = 0; return pet;
+  }
+  /** 对战道具，只能用在场上的精灵；返回实际回复的体力。之后由调用方结算对手的这一回合。 */
+  useItem(item) {
+    const s = this.me, before = s.pet.hp; if (this.over || before <= 0) return null;
+    if (item.hp) s.pet.hp = Math.min(s.stats[0], before + item.hp);
+    if (item.pp) for (const m of s.pet.moves) m.pp = Math.min(P.moves[m.id].pp, m.pp + item.pp);
+    for (const i of item.cure || []) s.status[i] = 0;
+    return s.pet.hp - before;
+  }
+
+  /* —— 供效果调用 —— */
+  roll(percent) { return this.random() * 100 < percent; }
+  between(a, b) { return a + Math.floor(this.random() * (b - a + 1)); }
+  shift(side, stat, n) { if (stat >= 0 && stat < 6 && !(n < 0 && side.eff.noDrop)) side.stages[stat] = clamp(side.stages[stat] + n, -6, 6); }
+  heal(side, amount) { const v = Math.min(Math.floor(amount), side.stats[0] - side.pet.hp); if (v > 0 && side.pet.hp > 0) { side.pet.hp += v; side.gain += v; } }
+  /** 不经过防御的体力损失（反伤、中毒等），显示在这只精灵自己的结算里。 */
+  lose(side, amount) { const v = Math.min(Math.floor(amount), side.pet.hp); if (v > 0) { side.pet.hp -= v; side.loss += v; } }
+  /** 官方没写明回合数的异常按 1~3 回合。控制类异常若对方本回合已经行动过，从下回合起算。 */
+  inflict(side, i, turns = this.between(1, 3)) {
+    if (side.pet.hp <= 0 || side.eff.noStatus || i !== S.LEECHED && [...CONTROL, ...WEAKEN].some(x => side.status[x] > 0)) return false;
+    side.status[i] = turns + (CONTROL.includes(i) && side.acted ? 1 : 0); return true;
+  }
+  typeOf(side) { return side.eff.type?.type ?? P.pets[side.pet.id].type; }
+  typeParts(side) { return P.types.names[this.typeOf(side)]?.parts || []; }
+
+  /** 我方技能不可用（没学过或 PP 为 0）时返回 null，不消耗回合。moveId 为 0 表示这回合用在了换精灵、道具或捕捉上。 */
   turn(moveId) {
     if (this.over || this.me.pet.hp <= 0) return null; let mine = null;
     if (moveId) { mine = this.me.pet.moves.find(m => m.id === moveId && m.pp > 0); if (!mine) return null; }
     const usable = this.foe.pet.moves.filter(m => m.pp > 0), theirs = usable[Math.floor(this.random() * usable.length)] || null;
-    const speed = s => s.stats[5] * stageRate(s.stages[4]), order = [[this.me, this.foe, mine], [this.foe, this.me, theirs]], pr = m => m ? P.moves[m.id].priority : -99;
-    const d = pr(mine) - pr(theirs) || speed(this.me) - speed(this.foe); if (d < 0 || d === 0 && this.random() < .5) order.reverse();
-    this.round++; const acts = order.map(([a, b, m]) => this.act(a, b, m));
-    acts.forEach((a, i) => { a.remain = order[i][0].pet.hp; }); // 每条结算都带行动结束后的最新体力
+    const speed = s => s.stats[5] * stageRate(s.stages[4]), order = [[this.me, this.foe, mine], [this.foe, this.me, theirs]], pr = (s, m) => m ? P.moves[m.id].priority + (s.eff.haste ? 100 : 0) : -99;
+    const d = pr(this.me, mine) - pr(this.foe, theirs) || speed(this.me) - speed(this.foe); if (d < 0 || d === 0 && this.random() < .5) order.reverse();
+    this.round++; for (const [s] of order) Object.assign(s, { taken: 0, loss: 0, gain: 0, acted: false });
+    const acts = order.map(([a, b, m], i) => { a.acted = true; return this.act(a, b, m, i === 0); });
+    this.endRound(order.map(o => o[0]));
+    for (const a of acts) Object.assign(a, { remain: a.side.pet.hp, gain: a.side.gain, loss: a.side.loss }); // 每条结算都带整个回合结束后的体力
     if (this.foe.pet.hp <= 0) this.over = 'win'; else if (!this.me.pets.some(p => p.hp > 0)) this.over = 'lose';
     return acts;
   }
-  act(self, foe, slot) {
-    const out = { side: self, move: 0, damage: 0, gain: 0, crit: false, rate: 1, hit: false };
-    if (!slot || self.pet.hp <= 0 || foe.pet.hp <= 0) return out;
-    const m = P.moves[slot.id]; slot.pp--; out.move = slot.id;
-    out.hit = m.mustHit || m.category === 4 || this.random() * 100 < m.accuracy * stageRate(self.stages[5]);
-    if (out.hit && m.category !== 4 && m.power > 0) {
-      const special = m.category === 2, atk = self.stats[special ? 3 : 1] * stageRate(self.stages[special ? 2 : 0]), def = foe.stats[special ? 4 : 2] * stageRate(foe.stages[special ? 3 : 1]);
-      out.rate = P.typeRate(m.type, P.pets[foe.pet.id].type); out.crit = this.random() < m.crit / 16;
-      const same = m.type === P.pets[self.pet.id].type ? 1.5 : 1, base = (self.pet.level * .4 + 2) * m.power * atk / def / 50 + 2;
-      const value = out.rate === 0 ? 0 : Math.max(1, Math.floor(base * same * out.rate * (out.crit ? 2 : 1) * (217 + Math.floor(this.random() * 39)) / 255));
-      out.damage = Math.min(value, foe.pet.hp); foe.pet.hp -= out.damage;
+  endRound(sides) {
+    if (sides.every(s => s.pet.hp > 0)) for (const s of sides) {
+      const other = s === this.me ? this.foe : this.me, part = s.stats[0] / 8;
+      for (const i of WEAKEN) if (s.status[i]) this.lose(s, part);
+      if (s.status[S.LEECHED]) { const before = s.pet.hp; this.lose(s, part); this.heal(other, before - s.pet.hp); }
+      if (s.eff.bleed) this.lose(s, s.eff.bleed.amount);
     }
-    let p = 0; for (const id of m.effects) { const n = P.effects[id]?.args ?? 0, args = m.args.slice(p, p + n); p += n; const run = EFFECTS[id]; if (run) run({ self, foe, args, hit: out.hit, damage: out.damage, out, roll: v => this.random() * 100 < v }); else this.missing.add(id); }
+    for (const s of sides) {
+      s.status = s.status.map(n => Math.max(0, n - 1));
+      for (const [k, e] of Object.entries(s.eff)) if (e.turns !== undefined && --e.turns <= 0) delete s.eff[k];
+    }
+  }
+  act(self, foe, slot, first) {
+    const out = { side: self, move: 0, damage: 0, crit: false, rate: 1, hit: false, times: 1 };
+    if (!slot || slot.pp <= 0 || self.pet.hp <= 0 || foe.pet.hp <= 0 || CONTROL.some(i => self.status[i] > 0)) return out;
+    const m = P.moves[slot.id], attack = m.category !== 4; slot.pp--; out.move = slot.id;
+    const c = { b: this, self, foe, id: slot.id, m, first, power: m.power, mult: 1, flat: 0, crit: 0, times: 1, damage: 0, streak: self.streak?.id === slot.id ? self.streak.count : 0 };
+    // 命中率 100 的属性技能不受命中等级影响
+    const sure = attack ? self.eff.sureHit : m.accuracy >= 100; out.hit = m.mustHit || !(foe.eff.firstStrike && !first) && (!!sure || this.roll(m.accuracy * stageRate(self.stages[5])));
+    let p = 0; const list = m.effects.map(id => { const n = P.effects[id]?.args ?? 0, args = m.args.slice(p, p + n); p += n; if (!EFFECTS[id]) this.missing.add(id); return [EFFECTS[id] || {}, args]; });
+    if (out.hit) for (const [e, args] of list) e.power?.(c, args);
+    if (c.fail) out.hit = false;
+    if (!out.hit) { self.streak = null; return out; }
+    self.streak = { id: slot.id, count: c.streak + 1 };
+    if (attack) this.strike(c, out);
+    for (const [e, args] of list) e.after?.(c, args);
+    if (self.eff.regenPart) this.heal(self, self.stats[0] / self.eff.regenPart.part);
+    if (self.eff.regen) this.heal(self, self.eff.regen.amount);
     return out;
   }
+  /** 攻击技能：算伤害，经过对方的各种防护，再触发受击效果。 */
+  strike(c, out) {
+    const { self, foe, m } = c, special = m.category === 2, E = foe.eff, base = P.pets[self.pet.id]; let value = 0;
+    out.times = c.times; out.rate = P.typeRate(m.type, this.typeOf(foe));
+    if (c.power > 0) {
+      const a = special ? 3 : 1, d = special ? 4 : 2, atk = (self.eff.copyAttack ? foe : self).stats[a] * stageRate(self.stages[special ? 2 : 0]), def = (E.copyDefence ? self : foe).stats[d] * stageRate(foe.stages[special ? 3 : 1]);
+      out.crit = !!self.eff.sureCrit || this.random() < (m.crit + c.crit + (self.eff.crit ? 1 : 0)) / 16;
+      let power = c.power; for (const e of Object.values(self.eff)) if (e.rate && e.type === m.type) power *= e.rate;
+      if (self.status[S.BURN] && !c.ignoreBurn) power /= 2;
+      const same = m.type === this.typeOf(self) ? 1.5 : 1; let v = ((self.pet.level * .4 + 2) * power * atk / def / 50 + 2) * same * out.rate * (out.crit ? 2 : 1) * c.mult * (self.eff.attackRate?.rate ?? 1);
+      v *= E.foeRate?.rate ?? 1; if (E[special ? 'specialGuard' : 'physicalGuard']) v /= 2; if (E.fireGuard && m.type === FIRE) v /= 2;
+      for (let i = 0; i < c.times; i++) value += out.rate === 0 ? 0 : Math.max(1, Math.floor(v * (217 + Math.floor(this.random() * 39)) / 255));
+    }
+    if (out.rate !== 0) value += c.flat; if (c.exact) value = c.exact;
+    if (E.immune) value = 0;
+    if (value > 0 && E.block) { value = 0; if (--E.block.count <= 0) delete E.block; }
+    if (value > 0 && E.shield) { const n = Math.min(value, E.shield.hp); value -= n; if ((E.shield.hp -= n) <= 0) delete E.shield; }
+    if (value >= foe.pet.hp && (E.endure || c.spare)) value = foe.pet.hp - 1;
+    value = Math.min(value, foe.pet.hp); foe.pet.hp -= value; foe.taken += value; out.damage = c.damage = value;
+    if (value <= 0) return;
+    foe.status[S.SLEEP] = 0;
+    if (self.eff.lifesteal) this.heal(self, value / self.eff.lifesteal.part);
+    if (E.reflect) this.lose(self, value / E.reflect.part);
+    if (!special) for (const e of Object.values(E)) if (e.chance !== undefined && this.roll(e.chance)) this.inflict(self, e.status);
+  }
+
   /** 经典捕捉公式；胶囊倍率由调用方给出。 */
   tryCatch(ball) { const p = this.foe.pet, max = this.foe.stats[0], rate = P.pets[p.id].catchRate; return rate > 0 && this.random() * 255 < (3 * max - 2 * p.hp) * rate * ball / (3 * max); }
   reward() { const e = this.foe.pet; return Math.max(1, Math.floor((P.pets[e.id].exp || 50) * e.level / 7)); }

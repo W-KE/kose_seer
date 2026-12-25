@@ -67,7 +67,14 @@ function exportTypes() {
   for (const m of xml('RobotCoreDLL/TypeXMLInfo.xml').matchAll(/<Relation\s([^>]*)>([\s\S]*?)<\/Relation>/g)) chart[attributes(m[1]).type] = Object.fromEntries([...m[2].matchAll(/<Opponent\s([^>]*)>/g)].map(x => { const a = attributes(x[1]); return [a.type, +a.multiple]; }));
   return { names, chart };
 }
-const exportEffects = () => Object.fromEntries([...xml('prexml/effectInfo.xml').matchAll(/<Effect\s([^>]*)>/g)].map(m => { const a = attributes(m[1]); return [a.id, { args: +a.argsNum || 0, info: a.info }]; }));
+/** 说明表里没登记、只在主程序 Effect_N 里写了参数个数的效果；漏掉会让同一技能后面的参数错位。 */
+const EXTRA_EFFECTS = { 21: 3, 31: 2, 41: 2, 42: 2, 174: 5 };
+const exportEffects = () => Object.fromEntries([...Object.entries(EXTRA_EFFECTS).map(([id, args]) => [id, { args, info: '' }]), ...[...xml('prexml/effectInfo.xml').matchAll(/<Effect\s([^>]*)>/g)].map(m => { const a = attributes(m[1]); return [a.id, { args: +a.argsNum || 0, info: a.info }]; })]);
+/** 对战里能用的药剂：回复体力、回复技能次数、解除异常。300705 只对一只特定精灵有效，不收。 */
+function exportItems() {
+  const items = {}; for (const m of xml('RobotCoreDLL/ItemFilterXMLInfo.xml').matchAll(/<Item\s([^>]*)>/g)) { const a = attributes(m[1]); if (a.ID !== '300705' && (a.HP || a.PP || a.RemoveMonStat !== undefined)) items[a.ID] = { name: a.Name, hp: +a.HP || 0, pp: +a.PP || 0, ...(a.RemoveMonStat !== undefined && { cure: [+a.RemoveMonStat] }) }; }
+  return items;
+}
 const exportNatures = () => [...xml('RobotCoreDLL/NatureXMLInfo.xml').matchAll(/<item\s([^>]*)>/g)].map(m => attributes(m[1])).reduce((o, a) => (o[a.id] = [1, +a.m_attack, +a.m_defence, +a.m_SA, +a.m_SD, +a.m_speed], o), {});
 /** 只有刷新点位和地图入口坐标；哪张图出什么精灵官方只存在服务端。 */
 function exportMaps() {
@@ -78,7 +85,7 @@ function exportMaps() {
 function run() {
   fs.mkdirSync(generated, { recursive: true }); const moves = exportMoves(), pets = exportPets();
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
-  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), natures: exportNatures(), maps: exportMaps() })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
+  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), items: exportItems(), natures: exportNatures(), maps: exportMaps() })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }
 module.exports = { run }; if (require.main === module) run();

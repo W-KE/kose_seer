@@ -55,17 +55,19 @@ function fighter(w, s) {
   return w.u32(0).zero(5 * 4).u32(0).zero(5 * 4);
 }
 const start = battle => { const w = new Writer().u32(0, 1); fighter(w, battle.me); fighter(w, battle.foe); return w.done(); };
-/** AttackValue。lostHP 是对手受到的伤害；其后的 realHurtHp 是出招方自己的回合末损失（中毒等），目前恒为 0 */
+/** AttackValue。lostHP 是对手受到的伤害；其后的 realHurtHp 是出招方自己这回合的损失（反伤、中毒等）。status 每字节是一种异常的剩余回合，下标见 effects.cjs。 */
 function attack(w, a, foe) {
   // 能力变化图标：类型 1，编号从 1 开始，参数以 6 为不变
   const p = a.side.pet, stages = a.side.stages.map((v, i) => [i, v]).filter(([, v]) => v);
-  w.u32(a.side.userId, a.move, 0, 0, a.rate > 1 ? 3 : a.rate < 1 ? 2 : 0, a.hit ? 1 : 0, a.damage, 0, a.gain, a.remain, a.side.stats[0], 0, 0);
-  w.list(p.moves, (o, m) => o.u32(m.id, m.pp)).u32(a.crit ? 1 : 0).u8(0).u32(0);
+  w.u32(a.side.userId, a.move, 0, 0, a.rate > 1 ? 3 : a.rate < 1 ? 2 : 0, a.hit ? a.times : 0, a.damage, a.loss, a.gain, a.remain, a.side.stats[0], 0, 0);
+  w.list(p.moves, (o, m) => o.u32(m.id, m.pp)).u32(a.crit ? 1 : 0).u8(a.side.status.length, ...a.side.status).u32(0);
   w.list(stages, (o, [i, v]) => o.u32(1, i + 1, v + 6)).u32(0, 0, 0).u32(0); bench(w, a.side);
   w.u32(0, a.side.stats[0], foe.stats[0], 0).u32(0); siteBuff(w); siteBuff(w); markBuff(w);
   return w.u32(0).zero(5 * 4).u32(0).zero(4 * 4).u32(Math.round(a.rate * 100), 0).zero(5 * 4);
 }
 const useSkill = acts => { const w = new Writer(); attack(w, acts[0], acts[1].side); attack(w, acts[1], acts[0].side); return w.done(); };
+/** UsePetItemInfo；回合数必须等于已结算的回合数，否则客户端会推迟到下回合才显示。 */
+const usedItem = (battle, item, healed) => new Writer().u32(battle.me.userId, item, battle.me.pet.hp, healed, battle.round).done();
 /** FightOverInfo */
 const fightOver = (battle, winner, reason) => new Writer().u8(0).u32(reason, winner, 0).zero(6 * 4).u32(0, 0, battle.me.stats[0], 0, battle.round).done();
 /** ChangePetInfo */
@@ -84,4 +86,4 @@ const updateProp = pets => new Writer().u32(0, 0).list(pets, (w, p) => { const s
 const updateSkill = list => new Writer().list(list, (w, { pet: p, learned }) => { const on = learned.filter(l => l.active), off = learned.filter(l => !l.active); w.u32(p.catchTime, on.length, off.length, ...[...on, ...off].map(l => l.id)); }).done();
 /** AllSvrListInfo / ServerInfo */
 const servers = (host, port) => new Writer().u32(1, 0, 0, 2).list([{ id: 1 }], (w, s) => w.u32(s.id, 1).text(host, 16).u16(port).u32(0)).zero(64).done();
-module.exports = { pet, login, person, simple, more, ready, start, useSkill, fightOver, change, updateProp, updateSkill, placed, items, servers };
+module.exports = { pet, login, person, simple, more, ready, start, useSkill, usedItem, fightOver, change, updateProp, updateSkill, placed, items, servers };
