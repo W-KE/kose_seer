@@ -41,7 +41,7 @@ test('旧式主线：按顺序看，首通一次，集数奖励按看过的集�
   const out = call(41431, 2, 1); assert.deepEqual(reward(out), [3, 1, 100000, TITAN, 100000, 400063, 3]); assert.equal(p.coins, coins + 100000); assert.equal(call(41431, 2, 1)[0].result, S.TAKEN); call(41431, 2, 2);
   assert.deepEqual(reward(call(41430, 2, 1)), [1, 300065, 2]); assert.equal(call(41430, 2, 1)[0].result, S.TAKEN); assert.deepEqual(nums(call(46046, 2, c.flag, c.gift)[0].body), [2, 3, 1]);
 });
-test('称号、刻印奖励先记账，不丢', t => { const { p, call } = setup(t); for (let i = 1; i <= 16; i++) assert.equal(call(41431, 2, i)[0].result, 0); const out = call(41430, 2, 8); assert.deepEqual(out.map(m => m.cmd), [41430]); assert.deepEqual(p.owed, { '10_154': 1 }); });
+test('称号奖励按剧情进度登记为成就', t => { const { p, call } = setup(t); for (let i = 1; i <= 16; i++) assert.equal(call(41431, 2, i)[0].result, 0); const out = call(41430, 2, 8); assert.deepEqual(out.map(m => m.cmd), [41430, 3451]); assert.deepEqual([p.owed, p.achieved[154]], [{}, [out[1].body.readUInt32BE(8)]]); });
 test('新式主线：进度与客户端的格式一致，前置章节看完才能看下一章', t => {
   const { p, call } = setup(t); assert.equal(call(45845, 1001, 2)[0].result, S.LOCKED); for (let i = 1; i <= 3; i++) assert.equal(call(45845, 1001, i)[0].result, 0); assert.equal(call(45845, 1001, 3)[0].result, S.TAKEN);
   assert.equal(call(45846, 1001, 2)[0].result, S.LOCKED); assert.deepEqual(reward(call(45846, 1001, 1)), [1, 300063, 2]); assert.deepEqual(nums(call(45844)[0].body).slice(0, 6), [8, 1001, 1, 3, 7, 0]);

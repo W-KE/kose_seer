@@ -1,14 +1,19 @@
 'use strict';
 const path = require('node:path'), { generated } = require('./config.cjs');
 const load = n => require(path.join(generated, n + '.json'));
-const pets = load('pets'), moves = load('moves'), natures = load('natures'), types = load('types'), effects = load('effects'), maps = load('maps'), items = load('items'), evolutions = load('evolutions');
+const pets = load('pets'), moves = load('moves'), natures = load('natures'), types = load('types'), effects = load('effects'), maps = load('maps'), items = load('items'), wild = load('wild'), evolutions = load('evolutions');
 const MAX_LEVEL = 100, STATS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
 /** 官方各成长类型的经验曲线只在服务端，这里统一用等级³。 */
 const expAt = level => level ** 3;
 const levelAt = exp => { let l = 1; while (l < MAX_LEVEL && expAt(l + 1) <= exp) l++; return l; };
+const NONE = [0, 0, 0, 0, 0, 0];
+/** 魂印里直接加能力的，算进能力值；其余的在 souls.cjs。 */
+const GIFT = [15, 10, 10, 10, 10, 10], GIFTS = { 2488: GIFT, 2489: GIFT, 2510: GIFT, 2525: GIFT, 2754: [250, 0, 0, 0, 0, 0], 2417: [40, 25, 0, 0, 0, 11], 2384: [15, 12, 5, 0, 5, 5] };
+/** 技能次数上限；三种技能刻印会增加（效果 111）。 */
+const maxPp = (pet, id) => moves[id].pp + (pet.mk?.pp?.[id] || 0);
 function statsOf(pet) {
-  const base = pets[pet.id].base, nature = natures[pet.nature] || natures[0];
-  return base.map((b, i) => { const v = Math.floor((b * 2 + pet.dv + pet.ev[i] / 4) * pet.level / 100); return i === 0 ? v + pet.level + 10 + (pet.hpUp || 0) : Math.max(1, Math.floor((v + 5) * nature[i])); });
+  const base = pets[pet.id].base, nature = natures[pet.nature] || natures[0], plus = pet.mk?.stats || NONE, gift = GIFTS[pet.id] || NONE; // 刻印
+  return base.map((b, i) => { const v = Math.floor((b * 2 + pet.dv + pet.ev[i] / 4) * pet.level / 100); return (i === 0 ? v + pet.level + 10 + (pet.hpUp || 0) : Math.max(1, Math.floor((v + 5) * nature[i]))) + plus[i] + gift[i]; });
 }
 /** 当前等级能学的技能里取最近学会的 4 个；一个都还学不会时给最早的那个，免得没有技能可用。 */
 function defaultMoves(id, level) { const all = [...pets[id].moves].sort((a, b) => a[1] - b[1]), known = [...new Set(all.filter(([, l]) => l <= level).map(([m]) => m))].slice(-4); return known.length ? known : all.slice(0, 1).map(([m]) => m); }
@@ -18,7 +23,13 @@ function create(id, level, catchTime, extra = {}) {
   if (!pet.moves.length) pet.moves = defaultMoves(id, level).map(m => ({ id: m, pp: moves[m].pp }));
   pet.hp = statsOf(pet)[0]; return pet;
 }
-function heal(pet) { pet.hp = statsOf(pet)[0]; for (const m of pet.moves) m.pp = moves[m.id].pp; }
+/** 全部可用的技能，含第五技能。 */
+const movesOf = pet => pet.fifth ? [...pet.moves, pet.fifth] : pet.moves;
+/** 已经学会的第五技能，第一个是初始的。 */
+const fifths = pet => (pets[pet.id].fifth || []).filter(([id, l]) => l <= pet.level && moves[id]).map(([id]) => id);
+/** 官方表里第五技能写着学习等级，所以到级就学会；进化、重置后现在的不适用了就换成初始的。 */
+function learnFifth(pet) { const all = fifths(pet); if (all.includes(pet.fifth?.id)) return; if (all.length) pet.fifth = { id: all[0], pp: moves[all[0]].pp }; else delete pet.fifth; }
+function heal(pet) { pet.hp = statsOf(pet)[0]; for (const m of movesOf(pet)) m.pp = maxPp(pet, m.id); }
 /** 改动精灵后，体力上限涨多少，当前体力就跟着涨多少；倒下的不会因此复活。 */
 function keepHp(pet, change) { const before = statsOf(pet)[0], out = change(); if (pet.hp > 0) pet.hp = Math.max(1, pet.hp + statsOf(pet)[0] - before); return out; }
 /** 到级自动进化；evolveFlag 不为 0 的要去实验室的精灵进化仓（客户端只对它们提示去进化仓）。 */
@@ -52,4 +63,4 @@ function typeRate(attack, defend) {
   for (const x of a) for (const y of d) sum += types.chart[types.names[x]?.en]?.[types.names[y]?.en] ?? 1;
   return sum / (a.length * d.length);
 }
-module.exports = { pets, moves, natures, types, effects, maps, items, STATS, MAX_LEVEL, expAt, levelAt, statsOf, create, heal, keepHp, MAX_EV, MAX_EV_SUM, gainExp, gainEv, evolve, EVOLVE, evolutions, typeRate, defaultMoves };
+module.exports = { pets, moves, natures, types, effects, maps, wild, items, STATS, MAX_LEVEL, expAt, levelAt, statsOf, maxPp, movesOf, fifths, learnFifth, create, heal, keepHp, MAX_EV, MAX_EV_SUM, gainExp, gainEv, evolve, EVOLVE, evolutions, typeRate, defaultMoves };

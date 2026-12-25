@@ -57,8 +57,25 @@ function exportPets() {
     pets[a.ID] = { name: a.DefName, type: +a.Type, growth: +a.GrowthType, base: ['HP', 'Atk', 'Def', 'SpAtk', 'SpDef', 'Spd'].map(k => +a[k] || 1), exp: +a.YieldingExp || 0, ev: numbers(a.YieldingEV), catchRate: +a.CatchRate || 0,
       from: +a.EvolvesFrom || 0, to: +a.EvolvesTo || 0, evolveLevel: +a.EvolvingLv || 0, evolveFlag: +a.EvolvFlag || 0, gender: +a.Gender || 0, ...(a.IsFuseMon === '1' && { fused: true }), moves: [...learn.matchAll(/<Move\s([^>]*)>/g)].map(y => { const z = attrs(y[1]); return [+z.ID, +z.LearningLv]; }) };
   }
+  /** 第五技能：[技能, 学会的等级]，第一个是初始的，后面是额外的。客户端认不出（会当成普通技能丢掉）的不收。 */
+  const hidden = {}; for (const m of xml('RobotCoreDLL/SkillXMLInfo_hideXmlClass.xml').matchAll(/<item\s([^>]*)>/g)) { const a = attrs(m[1]); (hidden[a.petId] ??= []).push(+a.moveId); }
+  for (const m of x.matchAll(/<Monster\s([^>]*?)>([\s\S]*?)<\/Monster>/g)) {
+    const id = attrs(m[1]).ID, p = pets[id], list = tag => [...(m[2].match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))?.[1] || '').matchAll(/<Move\s([^>]*)>/g)].map(y => { const z = attrs(y[1]); return [+z.ID, +z.LearningLv]; });
+    const first = list('ExtraMoves').filter(([v]) => hidden[p.to || id]?.includes(v)); if (first.length) p.fifth = [...first, ...list('SpExtraMoves')];
+  }
   return pets;
 }
+/** 技能石：石头本身，以及每块石头两种类别、有无特效的全部技能。编号规则见 src/stones.cjs。 */
+function exportStones(moves, items) {
+  const out = {};
+  for (const m of xml('RobotCoreDLL/SkillXMLInfo_skillStoneClass.xml').matchAll(/<MoveStone\s([^>]*)>([\s\S]*?)<\/MoveStone>/g)) {
+    const a = attributes(m[1]), extra = [...m[2].matchAll(/<MoveEffect\s([^>]*)>/g)].map(x => attributes(x[1])), id = +a.ID; out[a.ItemID] = { id, rank: +a.Rank, need: items[a.ItemID], chance: extra.map(e => +e.EffectProb) };
+    for (const kind of [1, 2]) for (const e of [{ ID: 0 }, ...extra]) moves[kind * 100000 + e.ID * 1000 + id] = { name: a.Name, category: kind, type: +a.Type, power: +a.Power, pp: +a.MaxPP, accuracy: +a.Accuracy, mustHit: false, crit: 1, priority: 0, effects: numbers(e.SideEffect), args: numbers(e.SideEffectArg) };
+  }
+  return out;
+}
+/** 各级技能石要求的精灵等级。 */
+function stoneLevels() { const out = {}; for (const m of xml('Login2015/ClothXMLInfo.xml').matchAll(/<Item\s([^>]*MoveStoneID=[^>]*)>/g)) { const a = attributes(m[1]); out[a.ID] = +a.NeedLv || 1; } return out; }
 const xml = f => fs.readFileSync(path.join(archive, 'data', f), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
 const attributes = s => Object.fromEntries([...s.matchAll(/([\w.]+)\s*=\s*"([^"]*)"/g)].map(m => [m[1], m[2]]));
 /** 官方属性克制表；双属性按客户端 getRelations 的规则取平均。 */
@@ -77,15 +94,18 @@ function exportItems() {
   return items;
 }
 /**
- * 商店：赛尔豆价格与持有上限取自物品表，钻石商品取自商品表，只收 300001~300999 的精灵道具。
+ * 商店：赛尔豆价格与持有上限取自物品表，钻石商品取自商品表，只收 300001~300999 的精灵道具、服装和小屋家具。基地商店（房型、家具）有自己的价目表 rooms。
  * 多数钻石商品买到的是“中间物品”，客户端随后再用 45775 换成实物（mid → item）。
  */
 function exportShop(all) {
   const items = all.find(v => v[0]?.itemObj), goods = all.find(v => v[0]?.productID); if (!items || !goods) throw new Error('主程序里没有找到物品表或商品表');
-  const info = new Map(items.map(v => [+v.id, v.itemObj])), prop = id => id > 300000 && id < 301000, coins = {}, max = {}, diamonds = {};
-  for (const [id, o] of info) if (prop(id)) { max[id] = +o.Max || 999; if (+o.Price > 0 && +o.Price < 999999999) coins[id] = +o.Price; }
+  const info = new Map(items.map(v => [+v.id, v.itemObj])), prop = id => id > 300000 && id < 301000 || id > 40000 && id < 50000 || id === 1400352 || id >= 1706826 && id <= 1706928 || id === 1724952 || !!info.get(id)?.type || id > 500000 && id < 600000, coins = {}, max = {}, diamonds = {};
+  for (const [id, o] of info) if (prop(id)) { max[id] = +o.Max || (o.type ? 1 : id < 50000 ? 99 : 999); if (+o.Price > 0 && +o.Price < 999999999) coins[id] = +o.Price; }
   for (const g of goods) { if (!(g.price > 0)) continue; const id = +g.itemID, o = info.get(id); if (prop(id)) diamonds[g.productID] = { item: id, price: g.price }; else if (o?.ExchangeType === '1' && prop(+o.ExchangeOutId)) diamonds[g.productID] = { item: +o.ExchangeOutId, mid: id, price: g.price }; else if (+o?.ExchangeId > 0 && prop(+o.TargetId)) diamonds[g.productID] = { item: +o.TargetId, mid: id, price: g.price, exchange: +o.ExchangeId }; }
-  return { coins, diamonds, max };
+  // 两件特殊商品：直接开通用刻印孔（折成一颗激活水晶），泰坦之灵套组（官方是礼包，这里直接给十万）
+  for (const [product, extra] of [[241142, { item: 300066 }], [242421, { item: 1400352, mid: 1703488, exchange: 4800, count: 100000 }]]) diamonds[product] = { ...extra, price: goods.find(g => +g.productID === product).price };
+  const rooms = {}; for (const m of xml('RobotCoreDLL/GreenHouse2021XMLInfo.xml').matchAll(/<Item\s([^>]*)>/g)) { const a = attributes(m[1]); if (a.NeedItem === '1') rooms[a.ID] = +a.NeedCnt; }
+  return { coins, diamonds, max, rooms };
 }
 /** 精灵进化仓的分支：进化编号（精灵表的 EvolvFlag）→ [{ to, item, count }]，不要材料的 item 为 0。 */
 const exportEvolutions = () => Object.fromEntries([...xml('RobotCoreDLL/EvolveXMLInfo.xml').matchAll(/<Evolve\s([^>]*)>([\s\S]*?)<\/Evolve>/g)].map(m => [attributes(m[1]).ID, [...m[2].matchAll(/<Branch\s([^>]*)>/g)].map(b => { const a = attributes(b[1]); return { to: +a.MonTo, item: +a.EvolvItem || 0, count: +a.EvolvItemCount || 0 }; })]));
@@ -164,16 +184,80 @@ function exportDaily() {
   return { goals: rows('dailyTaskXMLClass').map(a => ({ id: +a.id, title: a.title, period: +a.time, kind: +a.tasktype, need: +a.value, points: prizes(a.rewardinfo)[0][2] })), gifts: rows('GiftxmlClass').map(a => ({ period: +a.type, need: +a.activity, prizes: prizes(a.rewardinfo), diamonds: +a.diamond })) };
 }
 const exportNatures = () => [...xml('RobotCoreDLL/NatureXMLInfo.xml').matchAll(/<item\s([^>]*)>/g)].map(m => attributes(m[1])).reduce((o, a) => (o[a.id] = [1, +a.m_attack, +a.m_defence, +a.m_SA, +a.m_SD, +a.m_speed], o), {});
-/** 只有刷新点位和地图入口坐标；哪张图出什么精灵官方只存在服务端。 */
+/** 刷新点位和地图入口坐标。 */
 function exportMaps() {
   const maps = {}; for (const m of xml('RobotCoreDLL/MapXMLInfo.xml').matchAll(/<map\s([^>]*)>/g)) { const a = attributes(m[1]); maps[a.id] = { name: a.name, x: +a.x || 480, y: +a.y || 300, spots: 0 }; }
   for (const m of xml('RobotCoreDLL/OgreXMLInfo.xml').matchAll(/<item\s([^>]*)>/g)) { const a = attributes(m[1]); if (maps[a.id]) maps[a.id].spots = (a.pList || '').split('|').filter(Boolean).length; }
   return maps;
 }
+/** 官方限时精灵：由客户端在固定时段自己放到地图上（MapProcess_1293、1567），点击时发挑战命令。权重记 0，不参加随机刷新。 */
+const TIMED = { 1293: 3628, 1567: 4409 }, EVENTS = 77, RARE = 10;
+/**
+ * 每张地图的野生精灵 [精灵, 最低等级, 最高等级, 权重]。早期地图以 data/wild-pets.json 为准，再按官方图鉴补：
+ * 图鉴写明所在地图、没有进化前形态、捕捉率大于 0 的算野生；早期地图只补写了“分布”的，其余多是 BOSS 或活动精灵。活动中心（77）是活动精灵的统一去处，不算。
+ * 重画过的同名地图没有自己的精灵时沿用原地图。等级和权重是自定的：最高等级为进化等级的前一级，权重取捕捉率。
+ */
+function exportWild(maps, pets) {
+  const old = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/wild-pets.json'), 'utf8')).maps, book = {}, wild = {};
+  for (const m of xml('RobotCoreDLL/PetBookXMLInfo.xml').matchAll(/<Monster\s([^>]*)>/g)) {
+    const a = attributes(m[1]), pet = pets[a.ID]; if (!pet || pet.from || !pet.catchRate) continue;
+    for (const map of new Set([+a.mapID, a.Redirect === 'map' ? +a.Go : 0])) if (map && map !== EVENTS && maps[map]?.spots) (book[map] ??= []).push({ id: +a.ID, found: /[^-]/.test(a.Foundin || '') });
+  }
+  const levels = id => { const top = (pets[id].evolveLevel || 36) - 1; return [Math.max(1, top - 5), Math.max(1, top)]; };
+  for (const [id, map] of Object.entries(maps)) {
+    if (!map.spots) continue; const list = old[id] ? [...old[id]] : [], named = !old[id] && Object.keys(old).find(k => maps[k]?.name.trim() === map.name.trim()), [, min, max] = old[id]?.[0] || [];
+    if (named) list.push(...old[named]);
+    for (const p of book[id] || []) if (!list.some(e => e[0] === p.id) && (!old[id] || p.found)) list.push(old[id] ? [p.id, min, max, RARE] : [p.id, ...levels(p.id), TIMED[id] === p.id ? 0 : pets[p.id].catchRate]);
+    if (list.length) wild[id] = list;
+  }
+  return wild;
+}
+/** 图鉴：收录的精灵、同精灵的不同形态、套装、座驾、等级奖励。 */
+function exportBook(all) {
+  const wear = all.find(v => v[0]?.itemObj).filter(v => v.itemObj.type), ids = mount => wear.filter(v => v.itemObj.type === 'mount' === mount).map(v => +v.id);
+  const pets = [...xml('RobotCoreDLL/PetBookXMLInfo.xml').matchAll(/<Monster\s([^>]*)>/g)].map(m => +attributes(m[1]).ID), forms = {}, rewards = {}, levels = [];
+  for (const m of xml('RobotCoreDLL/PetCompositioXmlInfo.xml').matchAll(/<item\s([^>]*)>/g)) { const a = attributes(m[1]); for (const id of numbers(a.allpet)) if (id !== +a.id) forms[id] = +a.id; }
+  const suits = [...xml('RobotCoreDLL/SuitXMLInfo.xml').matchAll(/<item\s([^>]*)>/g)].map(m => numbers(attributes(m[1]).cloths)).filter(s => s.length), KIND = { Item: 'item', Monster: 'pet', Mintmark: 2, Skin: 'skin', ach: 'title', Head: 8, HeadFrame: 8 };
+  const table = xml('RobotCoreDLL/SeerbookLevelXmlInfo.xml');
+  for (const m of table.matchAll(/<Reward\s([^>]*)>([\s\S]*?)<\/Reward>/g)) { const a = attributes(m[1]); rewards[a.ID] = { ...(a.Type === '2' && { choose: true }), list: [...m[2].matchAll(/<(\w+)\s([^>]*)>/g)].map(x => { const y = attributes(x[2]); return [KIND[x[1]], +(y.BranchID || y.ID), +(y.Count || y.RuleID || 1)]; }) }; }
+  for (const m of table.matchAll(/<Level\s([^>]*)>/g)) { const a = attributes(m[1]); levels[a.ID - 1] = { need: +a.ExpNeed, reward: +a.RewardID, flag: +a.UseValue, bit: +a.UseBit }; }
+  return { pets: [...new Set(pets)], forms, suits, mounts: ids(true), cloths: ids(false), levels, rewards };
+}
+/** 推荐成就的分组和奖励，写在面板文件里：编号 → { rules: [[分支, 条目]], gifts: [[道具, 数量]] } */
+function exportGroups() {
+  const text = [...binaryAssets(path.join(archive, 'client/module/com/robot/module/app/AchievePanel_2013.swf'))].map(b => b.toString('utf8')).find(t => t.includes('<achievementGroup>')).replace(/<!--[\s\S]*?-->/g, ''), out = {};
+  for (const m of text.matchAll(/<Group\s([^>]*)>([\s\S]*?)<\/Group>/g)) out[attributes(m[1]).Id] = { rules: [...m[2].matchAll(/<Achievement\s([^>]*)>/g)].map(x => attributes(x[1])).map(a => [+a.Branch, +a.Rule]), gifts: [...m[2].matchAll(/<Gift\s([^>]*)>/g)].map(x => attributes(x[1])).map(a => [+a.Id, +a.Count]) };
+  return out;
+}
+/** 成就表：分支 → 大类、是否显示进度、各条目 [目标、点数、称号]；军衔所需点数。 */
+function exportAchieve() {
+  const branches = {}; let type = 0, c;
+  for (const m of xml('RobotCoreDLL/AchieveXMLInfo.xml').matchAll(/<(type|Branch|Rule)\s([^>]*)>/g)) {
+    const a = attributes(m[2]); if (m[1] === 'type') type = +a.ID; else if (m[1] === 'Branch') c = branches[a.ID] ??= { type, progress: a.isShowPro === '1', rules: [] };
+    else if (!c.rules.some(r => r.id === +a.ID)) c.rules.push({ id: +a.ID, need: /^\d+$/.test(a.Threshold) ? +a.Threshold : a.Threshold, points: +a.AchievementPoint || 0, title: +a.SpeNameBonus || 0 });
+  }
+  return { branches, groups: exportGroups(), medals: [...xml('RobotCoreDLL/MedalsXMLInfo.xml').matchAll(/<medal\s([^>]*)>/g)].map(m => { const a = attributes(m[1]); return { name: a.title, need: +a.achievepoint }; }) };
+}
+/** 抗性等级表：hurt 伤害抗性、status 异常抗性，每级 [百分之几, 升到下一级要几颗宝石]。 */
+function exportResist() {
+  const text = xml('prexml/resistance.xml'), list = tag => [...text.matchAll(new RegExp(`<${tag}\\s([^>]*)>`, 'g'))].map(m => attributes(m[1])).map(a => [+a.present, +a.need || 0]); return { hurt: list('hurt'), status: list('resistance') };
+}
+/** 刻印与刻印宝石。刻印：type 0 能力、1 技能、3 全能、4 碎片；能力顺序是攻、防、特攻、特防、速、体。 */
+function exportMarks() {
+  const marks = {}, gems = {};
+  for (const m of xml('RobotCoreDLL/CountermarkXMLInfo.xml').matchAll(/<MintMark\s([^>]*)>/g)) {
+    const a = attributes(m[1]), o = marks[a.ID] = { name: a.Des, type: +a.Type }; if (+a.Quality) o.quality = +a.Quality; if (a.MonsterID?.trim()) o.pets = numbers(a.MonsterID); if (a.SalePrice) o.price = +a.SalePrice;
+    if (o.type === 0) o.arg = numbers(a.Arg); if (o.type === 1) Object.assign(o, { effect: +a.Effect, arg: +a.Arg || 0, moves: numbers(a.MoveID) });
+    if (o.type === 3) Object.assign(o, { base: numbers(a.BaseAttriValue), max: numbers(a.MaxAttriValue), grade: +a.Grade || 15, ...(+a.MintmarkClass && { series: +a.MintmarkClass }), ...(a.ExtraAttriValue && { extra: numbers(a.ExtraAttriValue) }), ...(+a.TotalConsume && { cost: +a.TotalConsume }) });
+  }
+  for (const m of xml('RobotCoreDLL/GemsXMLInfo.xml').matchAll(/<Gem\s([^>]*)>([\s\S]*?)<\/Gem>/g)) { const a = attributes(m[1]); gems[a.ID] = { name: a.Name, kind: +a.Category, lv: +a.Lv, worth: +a.EquitLv1Cnt1 || 0, next: +a.UpgradeGemId || 0, chance: +a.InlayProb / 100, lose: [+a.FailCompensateStart, +a.FailCompensateEnd], effects: [...m[2].matchAll(/<Effect\s([^>]*)>/g)].map(e => attributes(e[1])).map(e => [+e.EffectId, numbers(e.Param)]) }; }
+  return { marks, gems };
+}
 function run() {
-  fs.mkdirSync(generated, { recursive: true }); const all = [...tables()], moves = exportMoves(all), pets = exportPets();
+  fs.mkdirSync(generated, { recursive: true }); const all = [...tables()], moves = exportMoves(all), pets = exportPets(), maps = exportMaps();
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
-  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps: exportMaps(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily() })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
+  const stones = exportStones(moves, stoneLevels());
+  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), marks: exportMarks(), stones })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }
 module.exports = { run }; if (require.main === module) run();

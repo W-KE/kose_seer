@@ -46,7 +46,7 @@ test('药剂：体力不超上限，活力不超上限，解除对应异常', ()
 });
 test('结算包带异常的剩余回合', () => { const id = move([12], [100]), b = duel([id]), body = L.useSkill(b.turn(id)); assert.ok(body.includes(Buffer.from([31, 0, 0, 1, 0, 0]))); });
 test('随机对战：所有野生精灵家族都不会算出非法数值', () => {
-  const ids = new Set([1, 4, 7]); for (const t of Object.values(require('../data/wild-pets.json').maps)) for (const e of t) ids.add(e[0]);
+  const ids = new Set([1, 4, 7]); for (const t of Object.values(P.wild)) for (const e of t) ids.add(e[0]);
   for (let q of [...ids]) while (P.pets[q]?.to) { q = P.pets[q].to; ids.add(q); }
   const list = [...ids], pick = a => a[Math.floor(Math.random() * a.length)], make = t => { const id = pick(list), all = P.pets[id].moves.map(([m]) => m); return P.create(id, 60, t, { moves: Array.from({ length: 4 }, () => pick(all)).filter((m, i, a) => a.indexOf(m) === i).map(m => ({ id: m, pp: P.moves[m].pp })) }); };
   const missing = new Set();

@@ -8,7 +8,11 @@
 const P = require('./pets.cjs');
 /** 异常状态编号，与客户端 AttackValue.status 的下标一致。 */
 const S = { PARALYSIS: 0, POISON: 1, BURN: 2, LEECHING: 3, LEECHED: 4, FROSTBITE: 5, FEAR: 6, FATIGUE: 7, SLEEP: 8 };
-const CONTROL = [S.PARALYSIS, S.FEAR, S.FATIGUE, S.SLEEP], WEAKEN = [S.POISON, S.BURN, S.FROSTBITE], STATUS_COUNT = 31;
+const CONTROL = [S.PARALYSIS, S.FEAR, S.FATIGUE, S.SLEEP, 9, 15, 19, 22, 23, 27], WEAKEN = [S.POISON, S.BURN, S.FROSTBITE], STATUS_COUNT = 31;
+/** 其余弱化类异常：混乱、衰弱、流血、失明、失神、沉默。 */
+const CONFUSED = 10, FAINT = 11, BLEEDING = 16, BLIND = 20, DAZED = 29, SILENT = 30, LESSER = [CONFUSED, FAINT, BLEEDING, BLIND, DAZED, SILENT];
+/** 控制类异常到期后变成什么：[异常, 能力, 等级]。冰封、焚烬、感染。 */
+const TURN_INTO = { 15: [S.FROSTBITE, [4]], 22: [S.BURN, [5]], 27: [S.POISON, [0, 2]] };
 const GRASS = 1, FIRE = 3, ELECTRIC = 5, MALE = 1, FEMALE = 2;
 const max = s => s.stats[0], gender = s => P.pets[s.pet.id].gender, has = (s, i) => s.status[i] > 0;
 /** 对“之后”的出手生效，本回合不算。 */
@@ -41,12 +45,15 @@ const EFFECTS = {
   30: double(c => !c.first),
   31: { power: (c, [a, b]) => { c.times = c.b.between(a, b); } },
   32: buff('crit'),
+  /* —— 刻印宝石专用的效果 —— */
+  543: { power: (c, [n]) => { c.crit += n; } }, 1703: { after: (c, [p]) => { if (c.b.roll(p)) c.self.slot.pp++; } }, 1528: { after: (c, [n]) => c.b.lose(c.foe, n) },
+  1705: { after: (c, [p]) => { if (c.b.roll(p)) for (const m of P.movesOf(c.self.pet)) m.pp = Math.min(P.maxPp(c.self.pet, m.id), m.pp + 1); } },
   33: { after: c => { c.foe.stages = c.foe.stages.map(v => Math.min(0, v)); } },
   34: { power: (c, [n]) => { if (c.self.taken) c.flat += c.self.taken * n; else c.fail = true; } },
   35: { power: c => { c.power = Math.min(200, c.power + 20 * c.foe.stages.reduce((s, v) => s + Math.max(0, v), 0)); } },
   37: { power: (c, [n, k]) => { if (c.self.pet.hp * n < max(c.self)) c.power *= k; } },
   38: { after: (c, [n]) => { c.foe.stats[0] = Math.max(1, max(c.foe) - n); c.foe.pet.hp = Math.min(c.foe.pet.hp, max(c.foe)); } },
-  39: { after: (c, [p, n]) => { if (c.b.roll(p)) for (const m of c.foe.pet.moves) m.pp = Math.max(0, m.pp - n); } },
+  39: { after: (c, [p, n]) => { if (c.b.roll(p)) for (const m of P.movesOf(c.foe.pet)) m.pp = Math.max(0, m.pp - n); } },
   40: double(c => c.first),
   41: { after: (c, [a, b]) => { c.self.eff.fireGuard = { turns: during(c, c.b.between(a, b)) }; } },
   42: { after: (c, [a, b]) => { c.self.eff['type' + ELECTRIC] = { turns: next(c.b.between(a, b)), type: ELECTRIC, rate: 2 }; } },
@@ -60,7 +67,7 @@ const EFFECTS = {
   57: { after: (c, [n, k]) => { c.self.eff.regenPart = { turns: n, part: k }; } },
   58: buff('sureCrit'),
   59: { after: (c, stats) => { c.b.lose(c.self, c.self.pet.hp); c.self.gift = stats; } },
-  60: { after: (c, [n, k]) => { c.foe.eff.bleed = { turns: n, amount: k }; } },
+  60: { after: (c, [n, k]) => { c.foe.eff.bleed = { turns: n, amount: k, bad: true }; } },
   61: { power: c => { c.power = c.b.between(50, 150); } },
   63: { after: c => { c.self.stages.forEach((v, i) => { if (v < 0) { c.b.shift(c.foe, i, v); c.self.stages[i] = 0; } }); } },
   64: { power: c => { if (WEAKEN.some(i => has(c.self, i))) { c.power *= 2; c.ignoreBurn = true; } } },
@@ -68,7 +75,7 @@ const EFFECTS = {
   66: { after: (c, [n]) => { if (c.foe.pet.hp <= 0) c.b.heal(c.self, max(c.self) / n); } },
   67: { after: (c, [n]) => { if (c.foe.pet.hp <= 0) c.foe.maxCut = n; } },
   68: guard('endure'),
-  76: { after: (c, [p, n, k]) => { if (c.b.roll(p)) c.foe.eff.bleed = { turns: n, amount: k }; } },
+  76: { after: (c, [p, n, k]) => { if (c.b.roll(p)) c.foe.eff.bleed = { turns: n, amount: k, bad: true }; } },
   77: { after: (c, [n, k]) => { c.self.eff.regen = { turns: n, amount: k }; } },
   81: buff('sureHit'),
   82: { power: c => { const g = gender(c.foe); if (g === MALE) c.mult *= 2; else if (g === FEMALE) c.mult /= 2; } },
@@ -89,4 +96,10 @@ const EFFECTS = {
   201: {},
   402: { power: (c, [n]) => { if (!c.first) c.flat += n; } },
 };
-module.exports = { EFFECTS, S, CONTROL, WEAKEN, STATUS_COUNT, FIRE };
+/** 宝石效果，编号按等级连着排：增加威力；微弱时有几率按普通算；自己、对手体力低于某个数时先制 +1（这两组等级越高编号越小）。 */
+[1, 4, 7, 10, 14, 17, 20, 24, 27, 30].forEach((n, i) => { EFFECTS[1402 + i] = { power: c => { c.plus += n; } }; });
+for (let i = 0; i < 5; i++) {
+  EFFECTS[1712 + i] = { power: c => { c.plain = c.b.roll(5 * i + 5); } }; EFFECTS[1912 + i] = { prio: (b, self) => +(self.pet.hp < 150 - 30 * i) }; EFFECTS[1917 + i] = { prio: (b, self, foe) => +(foe.pet.hp < 150 - 30 * i) };
+}
+Object.assign(EFFECTS, require('./effects-more.cjs')({ P, S, CONTROL, WEAKEN, LESSER }).table);
+module.exports = { EFFECTS, LESSER, TURN_INTO, CONFUSED, FAINT, BLEEDING, BLIND, DAZED, SILENT, S, CONTROL, WEAKEN, STATUS_COUNT, FIRE };

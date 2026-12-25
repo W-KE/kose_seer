@@ -30,7 +30,7 @@ test('持有上限把没换的中间物品也算上', t => { const { p, buy } = 
 test('打赢野生精灵得赛尔豆和钻石，逃跑没有', t => {
   const { p, s, call } = setup(t); Object.assign(p.bag[0], P.create(1, 50, p.bag[0].catchTime, { moves: [{ id: 10001, pp: 35 }] }));
   s.wild = [{ id: 46, level: 4 }]; call(2408, 0); call(2410); assert.deepEqual([p.coins, p.diamonds], [10000, 0]);
-  call(2408, 0); let last; for (let i = 0; i < 20 && s.battle; i++) last = call(2405, 10001); assert.deepEqual([p.coins, p.diamonds], [10060, 1]); assert.deepEqual([last.at(-1).cmd, last.at(-1).body.readUInt32BE(0)], [11187, 10060]);
+  call(2408, 0); let last; for (let i = 0; i < 20 && s.battle; i++) last = call(2405, 10001).filter(m => m.cmd !== 2394 && m.cmd !== 3451); assert.deepEqual([p.coins, p.diamonds], [10060, 1]); assert.deepEqual([last.at(-1).cmd, last.at(-1).body.readUInt32BE(0)], [11187, 10060]);
 });
 test('商城配置里的胶囊和药剂都能买', () => { for (const id of [300002, 300003, 300012, 300013, 300014, 300017]) assert.ok(Shop.coins[id] && (P.items[id] || Shop.BALLS[id])); });
 test('购物车：放入、改数量、整单结账', t => {

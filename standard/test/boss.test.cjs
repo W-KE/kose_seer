@@ -39,7 +39,7 @@ test('挑战：按地图和编号找 BOSS，首胜给精元并记完成，再胜
   const { s, p, call } = setup(t), hit = move({ power: 5000, mustHit: true }); assert.equal(call(2411, 0, 1)[0].result, Bosses.NONE); p.map = 22; p.bag[0] = P.create(10, 90, p.bag[0].catchTime, { moves: slots([hit]) });
   const win = () => { call(2411, 0, 1); assert.equal(s.battle.foe.pet.id, 34); assert.equal(s.battle.foe.stats[0], 200); return call(2405, hit); }; let coins = p.coins, out = win(); assert.equal(s.battle, null);
   const push = out.find(x => x.cmd === 41048).body; assert.deepEqual([push.readUInt32BE(0), push.readUInt32BE(4)], [302, 3]); assert.deepEqual([p.tasks[302], p.items[400476], p.coins - coins], [3, 1, 500]); assert.ok(out.find(x => x.cmd === 8004)); assert.ok(out.findIndex(x => x.cmd === 2506) < out.findIndex(x => x.cmd === 8004));
-  coins = p.coins; out = win(); assert.ok(!out.some(x => x.cmd === 41048 || x.cmd === 8004)); assert.deepEqual([p.items[400476], p.coins - coins], [1, 500]);
+  coins = p.coins; out = win(); assert.ok(!out.some(x => x.cmd === 41048)); assert.deepEqual([p.items[400476], p.coins - coins], [1, 500]); assert.equal(p.items[1400352], 2 * 200 * 25);
 });
 test('BOSS 捉不到但照常过一回合，胶囊不扣；逃跑没有奖励', t => { const { s, p, call } = setup(t); p.map = 17; p.bag[0] = P.create(10, 100, 5); call(2411, 0, 1); const n = p.items[300001]; const out = call(2409, 300001); assert.deepEqual([out[0].result, out[0].body.readUInt32BE(0), out[1].cmd], [0, 0, 2505]); p.bag[0].hp = Math.max(1, p.bag[0].hp); assert.equal(p.items[300001], n); assert.ok(s.battle); call(2410); assert.equal(s.battle, null); assert.equal(p.tasks[303], undefined); });
 test('盖亚走单独的命令', t => { const { s, p, call } = setup(t); p.map = 419; call(2421); assert.equal(s.battle.foe.pet.id, 261); });

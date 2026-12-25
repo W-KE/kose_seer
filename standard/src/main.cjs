@@ -1,9 +1,9 @@
 'use strict';
 /** 单进程服务：官方客户端文件（只读归档）+ 网页入口 + WebSocket 游戏连接。只监听本机。 */
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), { WebSocketServer } = require('ws');
-const config = require('./config.cjs'), { Splitter, pack } = require('./packet.cjs'), { DEFAULT_KEY } = require('./cipher.cjs'), { cancelRepeats } = require('./loader-fix.cjs'), OrderFix = require('./order-fix.cjs'), Files = require('./files.cjs');
+const config = require('./config.cjs'), { Splitter, pack } = require('./packet.cjs'), { DEFAULT_KEY } = require('./cipher.cjs'), { cancelRepeats } = require('./loader-fix.cjs'), OrderFix = require('./order-fix.cjs'), MapFix = require('./map-fix.cjs'), Files = require('./files.cjs');
 if (!fs.existsSync(path.join(config.client, 'Client.swf'))) { console.error(`找不到标准版客户端归档：${config.client}\n用环境变量 SEER_STANDARD_DIR 指定位置（Docker 里是把归档目录挂载到 /archive）。`); process.exit(1); }
-if (!fs.existsSync(path.join(config.generated, 'maps.json'))) require('../tools/export-data.cjs').run();
+if (!fs.existsSync(path.join(config.generated, 'stones.json'))) require('../tools/export-data.cjs').run();
 const { Session } = require('./game.cjs'), { Store } = require('./store.cjs');
 const store = new Store(), ruffle = path.dirname(require.resolve('@ruffle-rs/ruffle')), missing = new Set();
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm', '.swf': 'application/x-shockwave-flash', '.xml': 'text/xml', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json' };
@@ -16,6 +16,8 @@ function serverXml(origin) {
 }
 /** 登录程序拿到会话号后会跳过账号密码页：米米号 4 字节 + 会话 16 字节。 */
 const page = () => fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('{{loaderFix}}', () => `(${cancelRepeats})(window)`).replace('{{sid}}', config.userId.toString(16).padStart(8, '0') + '0'.repeat(31) + '1').replaceAll('{{font}}', config.fontName).replace('{{uid}}', config.userId).replace('{{host}}', config.gameHost).replace('{{port}}', config.gamePort);
+/** 修过遍历顺序的公共库，只改一次；改不了就原样发。 */
+let fixed; const library = () => { if (fixed) return fixed; const raw = fs.readFileSync(path.join(config.client, MapFix.FILE)); try { fixed = MapFix.fix(raw); } catch (e) { log('未修补', MapFix.FILE, e.message); fixed = raw; } return fixed; };
 const server = http.createServer((q, s) => {
   const host = q.headers.host || ''; if (!/^[\w.:[\]-]+$/.test(host)) { s.writeHead(400); return s.end(); } const CSP = csp(host), https = String(q.headers['x-forwarded-proto'] || '').startsWith('https');
   const send = (code, type, body) => { s.writeHead(code, { 'Content-Type': type, 'Content-Security-Policy': CSP, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' }); s.end(q.method === 'HEAD' ? undefined : body); };
@@ -26,6 +28,7 @@ const server = http.createServer((q, s) => {
   if (p === '/notice' || p === '/cdn') return send(200, MIME['.txt'], '');
   if (p === '/font') return fs.readFile(config.font, (e, d) => e ? (log('缺字体', config.font, '（用 SEER_STANDARD_FONT 指定一个中文字体）'), send(404, MIME['.txt'], '')) : send(200, 'font/ttf', d));
   if (OrderFix.FILES.test(p)) return fs.readFile(path.join(config.client, p), 'utf8', (e, d) => e ? send(404, MIME['.txt'], '') : send(200, MIME['.json'], OrderFix.reorder(d)));
+  if (p === MapFix.FILE) return send(200, MIME['.swf'], library());
   // 官方版本清单放在归档的 _archive 目录
   const manifest = p.match(/^\/version\/(version\d+\.swf)$/);
   const [root, rel] = manifest ? [path.join(config.archive, '_archive'), manifest[1]] : p.startsWith('/ruffle/') ? [ruffle, p.slice(8)] : [config.client, p.slice(1)], file = path.resolve(root, rel);

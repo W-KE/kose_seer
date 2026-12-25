@@ -31,7 +31,7 @@ test('打赢后属性包带上累计学习力，捕捉和逃跑不给', t => {
 });
 test('进化仓：等级不够报 13007，够了就进化并发属性更新包', t => {
   const { p, call } = setup(t), a = pet(XITA, 17, { catchTime: 5 }); p.bag.push(a); assert.equal(call(2314, 5, 1)[0].result, P.EVOLVE.LEVEL); a.level = 18; assert.equal(call(2314, 5, 2)[0].result, P.EVOLVE.CANNOT);
-  const out = call(2314, 5, 1); assert.deepEqual(out.map(m => m.cmd), [2314, 2508]); assert.equal(a.id, 60); assert.equal(out[1].body.readUInt32BE(16), 60); assert.equal(call(2314, p.bag[0].catchTime, 1)[0].result, P.EVOLVE.CANNOT);
+  const out = call(2314, 5, 1); assert.deepEqual(out.map(m => m.cmd).slice(0, 3), [2314, 2508, 2394]); assert.equal(a.id, 60); assert.equal(out[1].body.readUInt32BE(16), 60); assert.equal(call(2314, p.bag[0].catchTime, 1)[0].result, P.EVOLVE.CANNOT);
 });
 test('进化仓：分支进化要材料，成功才扣', t => {
   const { p, call } = setup(t), a = pet(YOUYOU, 20, { catchTime: 5 }); p.bag.push(a); p.items[400008] = 19; assert.equal(call(2314, 5, 2)[0].result, P.EVOLVE.UNMET); assert.deepEqual([a.id, p.items[400008]], [YOUYOU, 19]);

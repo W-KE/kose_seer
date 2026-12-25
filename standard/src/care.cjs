@@ -31,8 +31,8 @@ const OPS = {
 const apply = (pet, op, random = Math.random) => P.keepHp(pet, () => OPS[op.do](pet, op, random)) || 0;
 /** 用药：满了就不浪费；倒下的精灵喝体力药剂会醒过来。 */
 function drink(pet, { hp, pp }) {
-  const max = P.statsOf(pet)[0], room = pet.moves.some(m => m.pp < P.moves[m.id].pp); if (!(hp && pet.hp < max || pp && room)) return CANNOT;
-  pet.hp = Math.min(max, pet.hp + hp); if (pp) for (const m of pet.moves) m.pp = Math.min(P.moves[m.id].pp, m.pp + pp); return 0;
+  const max = P.statsOf(pet)[0], room = P.movesOf(pet).some(m => m.pp < P.maxPp(pet, m.id)); if (!(hp && pet.hp < max || pp && room)) return CANNOT;
+  pet.hp = Math.min(max, pet.hp + hp); if (pp) for (const m of P.movesOf(pet)) m.pp = Math.min(P.maxPp(pet, m.id), m.pp + pp); return 0;
 }
 /** 对一只精灵用一个道具，成功返回 0，否则返回客户端有提示的结果码，不改动精灵。 */
 function use(pet, item, random = Math.random) { const op = items[item], potion = P.items[item]; if (op && OPS[op.do]) return apply(pet, op, random); return potion ? drink(pet, potion) : CANNOT; }

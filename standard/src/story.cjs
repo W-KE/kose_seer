@@ -31,4 +31,11 @@ function lineGift(p, chapter, i) {
   const g = lines[chapter]?.gifts[i - 1], l = line(p, chapter); if (!g || l.seen < g.need) return { code: LOCKED }; if (bit(l.gifts, i)) return { code: TAKEN };
   p.story[chapter] = { ...l, gifts: set(l.gifts, i) }; return { code: 0, prizes: g.prizes };
 }
-module.exports = { chapters, lines, LOCKED, TAKEN, watch, gift, progress, advance, lineGift };
+/** 已领到的称号：[成就分支, 条目]，在配置表里是种类 10。 */
+function titles(p) {
+  const out = [], add = list => { for (const [kind, branch, rule] of list || []) if (kind === 10) out.push([branch, rule]); };
+  for (const c of Object.values(chapters)) { c.stories.forEach((s, i) => { if (s && bit(p.forever[c.flag] || 0, i + 1)) add(s.prizes); }); c.gifts.forEach((g, i) => { if (g && bit(p.forever[c.gift] || 0, i + 1)) add(g.prizes); }); }
+  for (const [id, c] of Object.entries(lines)) { const l = line(p, id); c.stories.forEach((s, i) => { if (s && i < l.seen) add(s.prizes); }); c.gifts.forEach((g, i) => { if (g && bit(l.gifts, i + 1)) add(g.prizes); }); }
+  return out;
+}
+module.exports = { titles, chapters, lines, LOCKED, TAKEN, watch, gift, progress, advance, lineGift };

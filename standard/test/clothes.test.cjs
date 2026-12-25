@@ -11,3 +11,10 @@ test('捡喷水套装、穿上、射击；不能白拿别的服装，也穿不�
   assert.deepEqual(words(call(2604, 3, 100052, 100048, 100052).body), [p.id, 1, 100052, 1]); assert.deepEqual(p.clothes, [100052]);
   assert.deepEqual(words(call(2104, 100052, 0, 305, 60).body), [p.id, 100052, 0, 305, 60]); assert.deepEqual(words(call(2604, 0).body), [p.id, 0]);
 });
+test('有定价的服装能买，已有的不重复收钱；不卖的整批都不给', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'seer-cloth-')); t.after(() => fs.rmSync(dir, { recursive: true })); let sent = [];
+  const s = new Session({ store: new Store(dir), log() {}, send: (cmd, u, result, body) => sent.push({ cmd, result, body }) }), p = s.player, call = (cmd, ...v) => { sent = []; s.handle({ cmd, body: new Writer().u32(...v).done() }); return sent[0]; };
+  p.coins = 1000; assert.equal(call(2606, 2, 100020, 100021).result, 0); assert.equal(p.coins, 400); assert.equal(call(2606, 2, 100020, 100021).result, 0); assert.equal(p.coins, 400);
+  assert.ok(call(2606, 1, 100011).result > 1000); assert.ok(call(2606, 2, 100020, 100001).result > 1000); assert.equal(p.coins, 400); assert.ok(call(2601, 100020, 1).result > 1000); call(2604, 1, 100021); assert.deepEqual(p.clothes, [100021]);
+  p.diamonds = 1000; p.items = {}; sent = []; s.handle({ cmd: 1104, body: new Writer().u32(200051).u16(1).done() }); assert.equal(sent[0].result, 0); assert.equal(p.items[100020], 1);
+});

@@ -22,13 +22,13 @@ test('采满材料后莫顿能进化，材料扣掉', t => {
   call(2702, 1); assert.equal(call(2314, 77, 1)[0].result, 0); assert.deepEqual([pet.id, p.items[ORE]], [GULIAN, 0]);
 });
 test('现在能得到的精灵，进化材料都有来源', () => {
-  const have = new Set([...Object.values(M.mines).map(m => m.item), ...Object.values(M.drops).map(d => d[0])]), wild = new Set(Object.values(require('../data/wild-pets.json').maps).flat().map(e => e[0]));
+  const have = new Set([...Object.values(M.mines).map(m => m.item), ...Object.values(M.drops).map(d => d[0])]), wild = new Set(Object.values(P.wild).flat().map(e => e[0]));
   for (const id of Object.keys(M.drops)) assert.ok(wild.has(+id), id); const seen = new Set([SEED, 4, 7, ...wild]);
   for (const id of seen) { const c = P.pets[id]; if (c.to) seen.add(c.to); for (const b of P.evolutions[c.evolveFlag] || []) { seen.add(b.to); if (b.item) assert.ok(have.has(b.item), `${c.name} 需要 ${b.item}`); } }
 });
 test('掉落按概率，进背包并通知客户端', t => {
   const { s, p, call } = setup(t), me = p.bag[0]; Object.assign(me, P.create(SEED, 50, me.catchTime, { moves: [{ id: 10001, pp: 35 }] })); assert.equal(M.drop(p, 10, () => 0.9), 0); assert.equal(M.drop(p, 1, () => 0), 0);
-  t.mock.method(Math, 'random', () => 0.1); s.wild = [{ id: 10, level: 2 }]; call(2408, 0); let last = []; for (let i = 0; i < 9 && s.battle; i++) last = call(2405, 10001);
+  t.mock.method(Math, 'random', () => 0.1); s.wild = [{ id: 10, level: 2 }]; call(2408, 0); let last = []; for (let i = 0; i < 9 && s.battle; i++) last = call(2405, 10001).filter(m => m.cmd !== 2394 && m.cmd !== 3451);
   assert.equal(p.items[400004], 1); assert.deepEqual(nums(last.at(-1).body).slice(-2), [400004, 1]); assert.equal(last.at(-1).cmd, 8004);
 });
 test('形态固定：照常进化，只记下固定的样子；还原后去掉', t => {

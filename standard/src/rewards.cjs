@@ -9,9 +9,9 @@ function give(p, list) {
   for (const [id, n] of sum) if (id === COINS) p.coins = Math.min(MAX, p.coins + n); else if (id === EXP) p.expPool = Math.min(MAX, p.expPool + n); else if (id === DIAMOND) p.diamonds += n; else p.items[id] = (p.items[id] || 0) + n;
   return [...sum];
 }
-/** 配置表里的“种类, 编号, 数量”。刻印（2）、头像框（8）、称号（10）还没有对应系统，先记在存档的 owed 里，做好后补发。 */
+/** 配置表里的“种类, 编号, 数量”。刻印（2）、头像框（8）还没有对应系统，先记在存档的 owed 里，做好后补发。称号（10）由成就按剧情进度认定，见 story.cjs 的 titles。 */
 function givePrizes(p, prizes) {
-  for (const [kind, id, n = 1] of prizes) if (kind !== 1) p.owed[`${kind}_${id}`] = (p.owed[`${kind}_${id}`] || 0) + n;
+  for (const [kind, id, n = 1] of prizes) if (kind !== 1 && kind !== 10) p.owed[`${kind}_${id}`] = (p.owed[`${kind}_${id}`] || 0) + n;
   return give(p, prizes.filter(v => v[0] === 1).map(([, id, n = 1]) => [id, n]));
 }
 /** 兑换经验券，返回换得的经验；券不够或经验池装不下时返回 0，什么都不扣。 */

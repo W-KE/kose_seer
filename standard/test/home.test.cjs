@@ -19,3 +19,10 @@ test('免费家具：开局摆好经验分配器，改摆放后保存；没有�
   call(10008, 0, 4, 500514, 5000, 300, 1, 0, 500514, 1, 1, 0, 0, 500532, 1, 1, 0, 0, 500503, 200, 210, 0, 0); assert.deepEqual(call(10006, s.player.id).slice(2), [2, 500514, 960, 300, 1, 0, 500503, 200, 210, 0, 0]);
   assert.deepEqual(new Store(dir).get(s.player.id).home.map(f => f[0]), [500514, 500503]); call(10008, 0, 0); assert.equal(call(10006, s.player.id)[2], 0);
 });
+test('基地商店：扣赛尔豆，进仓库能摆，每种有上限；不在价目表里的不卖', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'seer-home-')); t.after(() => fs.rmSync(dir, { recursive: true })); let sent = [];
+  const s = new Session({ store: new Store(dir), log: () => {}, send: (cmd, u, result, body) => sent.push({ cmd, result, body }) }), p = s.player, call = (cmd, ...v) => { sent = []; s.handle({ cmd, body: words(...v) }); return sent; };
+  p.coins = 7500; const out = call(43324, 2, 2, 500017, 1); assert.deepEqual(out.map(m => [m.cmd, m.result]), [[43324, 0], [11187, 0]]); assert.equal(out[1].body.readUInt32BE(0), 1500); assert.ok(call(43324, 2, 2, 500017, 1)[0].result > 1000);
+  assert.ok(call(43324, 2, 2, 500015, 1)[0].result > 1000); assert.ok(call(43324, 2, 2, 500001, 1)[0].result > 1000); assert.equal(p.coins, 1500); assert.equal(call(10007)[0].body.readUInt32BE(0), 7);
+  call(10008, 0, 2, 500017, 0, 0, 0, 0, 500015, 0, 0, 0, 0); assert.deepEqual(p.home.map(f => f[0]), [500017]);
+});
