@@ -8,6 +8,7 @@ const { Migration035AddBattleAids } = require("./scripts/035_add_battle_aids");
 const { Migration036CreateBreeding } = require("./scripts/036_create_breeding");
 const { Migration037CreateAchievements } = require("./scripts/037_create_achievements");
 const { Migration038AddNonoChips } = require("./scripts/038_add_nono_chips");
+const { Migration039CreateGMTables } = require("./scripts/039_create_gm_tables");
 const { Migration029CompleteEvolutionCollection } = require("./scripts/029_complete_evolution_collection");
 
 const { Migration025CreatePetCollection } = require("./scripts/025_create_pet_collection");
@@ -83,6 +84,7 @@ const AllMigrations = [
   new Migration036CreateBreeding(),
   new Migration037CreateAchievements(),
   new Migration038AddNonoChips(),
+  new Migration039CreateGMTables(),
 ];
 class MigrationRunner {
     _db;

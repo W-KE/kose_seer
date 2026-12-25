@@ -1,0 +1,55 @@
+name: Docker 镜像
+on:
+  push:
+    branches: [main]
+    paths: [Dockerfile, .dockerignore, 'deploy/**', .github/workflows/docker.yml]
+  pull_request:
+    paths: [Dockerfile, .dockerignore, 'deploy/**', .github/workflows/docker.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: 构建
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: seer:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: 启动检查
+        run: |
+          docker run -d --name seer -p 18760:18760 -p 18761:3002 seer:test
+          for i in $(seq 60); do curl -fs -o /dev/null http://127.0.0.1:18760/ && break; sleep 2; done
+          curl -fsS http://127.0.0.1:18760/ | grep -q 怀旧赛尔号
+          curl -fsS -o /dev/null http://127.0.0.1:18760/dll/NieoCore.swf
+          curl -fsS http://127.0.0.1:18761/health
+          curl -fsS http://127.0.0.1:18761/ | grep -q '<div id="app">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18761/api/players)" = 401
+          docker exec seer invite | grep -q register.html
+          docker stop -t 15 seer
+          test "$(docker inspect -f '{{.State.ExitCode}}' seer)" = 0
+      - name: 日志
+        if: always()
+        run: docker logs seer || true
+      - name: 登录 ghcr.io
+        if: github.ref == 'refs/heads/main'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - name: 发布
+        if: github.ref == 'refs/heads/main'
+        run: |
+          image=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr 'A-Z' 'a-z')
+          for tag in latest "${GITHUB_SHA::7}"; do docker tag seer:test "$image:$tag" && docker push "$image:$tag"; done

@@ -1,0 +1,9 @@
+#!/usr/bin/env node
+// 生成一个 7 天内有效、只能用一次的注册邀请码：docker exec seer invite
+const { execFileSync } = require('node:child_process');
+const path = require('node:path');
+const app = path.join(__dirname, 'app');
+const out = execFileSync(process.execPath, ['dist/invite-entry.js', 'create', '--db', path.join(app, 'data/seer.db'), '--ttl', '604800'], { cwd: app }).toString();
+const code = out.match(/"code":"([0-9a-f]+)"/)?.[1];
+if (!code) { console.error('生成失败，请稍后再试'); process.exit(1); }
+console.log(`注册邀请码：${code}\n打开 http://服务器地址:18760/register.html#invite=${code} 注册`);

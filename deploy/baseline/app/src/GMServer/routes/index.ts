@@ -16,10 +16,11 @@ export const apiRouter = Router();
 // 认证路由（无需认证）
 apiRouter.use('/auth', authRouter);
 
-// 以下路由需要基础认证
+// 以下路由都要登录，并且在管理员白名单里（gm 或 * 权限）
 apiRouter.use(authMiddleware);
+apiRouter.use(whitelistMiddleware('gm'));
 
-// 玩家管理（查看无需白名单，封禁需要白名单）
+// 玩家管理
 apiRouter.use('/players', playerRouter);
 
 // 物品管理

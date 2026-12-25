@@ -84,9 +84,15 @@ const port = Number(process.env.PORT || 18760);
 const upstreamPort = Number(process.env.KOSE_TCP_PORT || 49199);
 const origin = process.env.PUBLIC_ORIGIN || `http://127.0.0.1:${port}`;
 const expectedHost = new URL(origin).host;
+// ALLOW_ANY_HOST=1 (Docker): any address works (LAN IP, VPN, reverse proxy), but the socket must come from the same page.
+const anyHost = process.env.ALLOW_ANY_HOST === '1';
+const hostAllowed = host => anyHost ? /^[\w.\-:[\]]+$/.test(host || '') : host === expectedHost;
+const originAllowed = req => anyHost
+  ? hostAllowed(req.headers.host) && (req.headers.origin || '').replace(/^https?:\/\//, '') === req.headers.host
+  : req.headers.origin === origin;
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm', '.xml': 'application/xml', '.swf': 'application/x-shockwave-flash', '.txt': 'text/plain', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const server = http.createServer(async (req, res) => {
-  if (req.headers.host !== expectedHost) { res.writeHead(403).end(); return; }
+  if (!hostAllowed(req.headers.host)) { res.writeHead(403).end(); return; }
   let url, pathname;
   try { url = new URL(req.url, origin); pathname = decodeURIComponent(url.pathname); }
   catch { res.writeHead(400).end(); return; }
@@ -144,7 +150,7 @@ const server = http.createServer(async (req, res) => {
   const policy = battleAssetCache.cacheControl(pathname, stat, url.searchParams.get('__battle_v'));
   const etag = `"${stat.dev}-${stat.ino}-${stat.size}-${stat.mtimeNs}"`;
   // Ruffle's ExternalInterface.call runs JS through new Function, so 'unsafe-eval' is required. Sent before the 304 branch so revalidated pages pick it up.
-  res.setHeader('Content-Security-Policy', `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self' ${origin.replace(/^http/, 'ws')}; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'`);
+  res.setHeader('Content-Security-Policy', `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self' ${anyHost ? `ws://${req.headers.host} wss://${req.headers.host}` : origin.replace(/^http/, 'ws')}; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'`);
   res.setHeader('ETag', etag);
   res.setHeader('Cache-Control', policy === 'no-store' ? 'no-cache' : policy);
   if ((req.headers['if-none-match'] || '').split(',').some(tag => tag.trim() === etag)) {
@@ -159,7 +165,7 @@ const server = http.createServer(async (req, res) => {
 });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 * 1024 });
 server.on('upgrade', (req, socket, head) => {
-  if (req.url !== '/socket' || req.headers.origin !== origin) { socket.destroy(); return; }
+  if (req.url !== '/socket' || !originAllowed(req)) { socket.destroy(); return; }
   wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws));
 });
 wss.on('connection', ws => {
@@ -172,4 +178,4 @@ wss.on('connection', ws => {
   tcp.on('close', () => ws.close());
   tcp.on('error', () => ws.close(1011));
 });
-server.listen(port, '127.0.0.1', () => console.log(`CLIENT_LAB ${origin}`));
+server.listen(port, process.env.HOST || '127.0.0.1', () => console.log(`CLIENT_LAB ${origin}`));

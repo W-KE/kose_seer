@@ -71,12 +71,13 @@ const filters = ref({
 
 const loadLogs = async () => {
   try {
-    const data = await gmApi.getLogs({
+    const res = await gmApi.getLogs({
       page: currentPage.value,
       limit: pageSize.value,
       type: filters.value.type,
       uid: filters.value.uid ? Number(filters.value.uid) : undefined
     }) as any
+    const data = res.data || res
     logs.value = data.logs
     total.value = data.total
   } catch (error) {

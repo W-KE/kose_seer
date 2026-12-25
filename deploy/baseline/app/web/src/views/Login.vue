@@ -144,7 +144,7 @@ const handleLogin = async () => {
       const res = await gmApi.login(loginForm.email, hashedPassword) as any
       
       // 保存 token
-      localStorage.setItem('gm_token', res.token)
+      localStorage.setItem('gm_token', res.data.token)
       localStorage.removeItem('gm_local_mode')
       
       ElMessage.success('登录成功')

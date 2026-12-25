@@ -50,6 +50,10 @@ class ServerConfig {
             throw new Error('Invalid cumulativePetExperience setting');
         }
         config.services.game.cumulativePetExperience ??= false;
+        // Docker 用环境变量开关 GM 后台，不用改配置文件
+        if (process.env.GM_ENABLED !== undefined) {
+            config.services.gm.enabled = process.env.GM_ENABLED === 'true';
+        }
         return config;
     }
     /**

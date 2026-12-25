@@ -45,8 +45,11 @@ service.interceptors.response.use(
       
       // 401 未认证，清除 token 并跳转登录
       if (status === 401) {
+        const isLogin = error.config?.url === '/api/auth/login'
+        // 还没登录时的探测请求不弹提示
+        if (!isLogin && !localStorage.getItem('gm_token')) return Promise.reject(error)
         localStorage.removeItem('gm_token')
-        message = '登录已过期，请重新登录'
+        message = isLogin ? '邮箱或密码错误' : '登录已过期，请重新登录'
         // 可以在这里跳转到登录页
         // window.location.href = '/login'
       } else if (status === 403) {

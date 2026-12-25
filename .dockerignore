@@ -1,0 +1,16 @@
+# 只放行镜像要用的文件
+*
+!deploy/docker
+!deploy/baseline
+**/node_modules
+deploy/baseline/MANIFEST.tsv
+deploy/baseline/app/src
+deploy/baseline/app/image
+deploy/baseline/app/data
+deploy/baseline/app/logs
+deploy/baseline/app/web/dist
+deploy/baseline/client/assets
+deploy/baseline/client/resource-tree.json
+**/*.db
+**/*.db-*
+**/.env*

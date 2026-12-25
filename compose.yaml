@@ -1,0 +1,11 @@
+services:
+  seer:
+    image: ghcr.io/w-ke/kose_seer:latest
+    container_name: seer
+    restart: unless-stopped
+    ports:
+      - 18760:18760 # 游戏网页
+      - 18761:3002 # GM 管理后台，不要映射到公网
+    volumes:
+      - ./data:/seer/app/data # 账号和存档，请备份
+      - ./assets:/seer/client/assets # 游戏素材缓存，最多约 2.5GB

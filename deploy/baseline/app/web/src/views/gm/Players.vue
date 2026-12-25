@@ -1118,7 +1118,7 @@ const handleAddPet = async () => {
   // 加载性格选项
   if (natureOptions.value.length === 0) {
     const naturesData = await configStore.fetchConfig('natures') as any
-    natureOptions.value = naturesData.natures || []
+    natureOptions.value = naturesData.natures || naturesData || []
   }
   
   // 重置表单（默认中等个体值）

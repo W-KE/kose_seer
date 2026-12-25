@@ -47,7 +47,7 @@ class GMAuthAccessor {
     async CreateSession(token, userId, email, ipAddress, expiresAt) {
         try {
             const now = Math.floor(Date.now() / 1000);
-            await DatabaseManager_1.DatabaseManager.Instance.Query(`INSERT INTO gm_sessions (token, user_id, email, ip_address, created_at, expires_at)
+            await DatabaseManager_1.DatabaseManager.Instance.Execute(`INSERT INTO gm_sessions (token, user_id, email, ip_address, created_at, expires_at)
          VALUES (?, ?, ?, ?, ?, ?)`, [token, userId, email, ipAddress, now, expiresAt]);
         }
         catch (error) {
@@ -77,7 +77,7 @@ class GMAuthAccessor {
      */
     async DeleteSession(token) {
         try {
-            await DatabaseManager_1.DatabaseManager.Instance.Query('DELETE FROM gm_sessions WHERE token = ?', [token]);
+            await DatabaseManager_1.DatabaseManager.Instance.Execute('DELETE FROM gm_sessions WHERE token = ?', [token]);
         }
         catch (error) {
             utils_1.Logger.Error('[GMAuthAccessor] 删除Session失败', error);
@@ -142,7 +142,7 @@ class GMAuthAccessor {
     async AddToWhitelist(userId, email, permissions, createdBy, note) {
         try {
             const now = Math.floor(Date.now() / 1000);
-            await DatabaseManager_1.DatabaseManager.Instance.Query(`INSERT OR REPLACE INTO gm_whitelist (user_id, email, permissions, created_at, created_by, note)
+            await DatabaseManager_1.DatabaseManager.Instance.Execute(`INSERT OR REPLACE INTO gm_whitelist (user_id, email, permissions, created_at, created_by, note)
          VALUES (?, ?, ?, ?, ?, ?)`, [userId, email, JSON.stringify(permissions), now, createdBy, note || '']);
         }
         catch (error) {
@@ -155,7 +155,7 @@ class GMAuthAccessor {
      */
     async RemoveFromWhitelist(userId) {
         try {
-            await DatabaseManager_1.DatabaseManager.Instance.Query('DELETE FROM gm_whitelist WHERE user_id = ?', [userId]);
+            await DatabaseManager_1.DatabaseManager.Instance.Execute('DELETE FROM gm_whitelist WHERE user_id = ?', [userId]);
         }
         catch (error) {
             utils_1.Logger.Error('[GMAuthAccessor] 移除白名单失败', error);
@@ -168,7 +168,7 @@ class GMAuthAccessor {
     async CleanExpiredSessions() {
         try {
             const now = Math.floor(Date.now() / 1000);
-            await DatabaseManager_1.DatabaseManager.Instance.Query('DELETE FROM gm_sessions WHERE expires_at <= ?', [now]);
+            await DatabaseManager_1.DatabaseManager.Instance.Execute('DELETE FROM gm_sessions WHERE expires_at <= ?', [now]);
         }
         catch (error) {
             utils_1.Logger.Error('[GMAuthAccessor] 清理过期Session失败', error);

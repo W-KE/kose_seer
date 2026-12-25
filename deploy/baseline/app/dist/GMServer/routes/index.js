@@ -19,9 +19,10 @@ const auth_2 = require("../middleware/auth");
 exports.apiRouter = (0, express_1.Router)();
 // 认证路由（无需认证）
 exports.apiRouter.use('/auth', auth_1.default);
-// 以下路由需要基础认证
+// 以下路由都要登录，并且在管理员白名单里（gm 或 * 权限）
 exports.apiRouter.use(auth_2.authMiddleware);
-// 玩家管理（查看无需白名单，封禁需要白名单）
+exports.apiRouter.use((0, auth_2.whitelistMiddleware)('gm'));
+// 玩家管理
 exports.apiRouter.use('/players', player_1.playerRouter);
 // 物品管理
 exports.apiRouter.use('/items', item_1.itemRouter);

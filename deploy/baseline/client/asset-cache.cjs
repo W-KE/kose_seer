@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const commit = '29bf4ac9db970cec3e98cd1a64f233600c1ad162';
 const tree = JSON.parse(fs.readFileSync(path.join(__dirname, 'resource-tree.json')));
 if (tree.sha !== commit) throw new Error('Unexpected resource commit');
+const assetBase = (process.env.ASSET_BASE || 'https://raw.githubusercontent.com/hex3f/Reseer').replace(/\/+$/, '');
 const entries = new Map(tree.tree.filter(e => e.type === 'blob').map(e => [e.path, e]));
 const pending = new Map();
 // 运行时记录写进 assets/（不入库）；仓库里的那份只作初始内容
@@ -16,11 +17,12 @@ module.exports = async function fetchAsset(relative) {
   if (!entry) return null;
   if (pending.has(source)) return pending.get(source);
   const task = (async () => {
-    const response = await fetch(`https://raw.githubusercontent.com/hex3f/Reseer/${commit}/${source.split('/').map(encodeURIComponent).join('/')}`, { signal: AbortSignal.timeout(60000) });
+    const response = await fetch(`${assetBase}/${commit}/${source.split('/').map(encodeURIComponent).join('/')}`, { signal: AbortSignal.timeout(60000) });
     if (!response.ok) throw new Error(`Asset HTTP ${response.status}: ${relative}`);
     const bytes = Buffer.from(await response.arrayBuffer());
     const blob = crypto.createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-    if (bytes.length !== entry.size || blob !== entry.sha) throw new Error(`Asset checksum failed: ${relative}`);
+    // Docker 镜像里的清单由 git 树生成，没有 size；git SHA-1 已包含长度
+    if ((entry.size !== undefined && bytes.length !== entry.size) || blob !== entry.sha) throw new Error(`Asset checksum failed: ${relative}`);
     const target = path.join(__dirname, 'assets', relative);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, bytes);

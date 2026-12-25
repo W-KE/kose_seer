@@ -10,10 +10,7 @@
     "regist": {
       "enabled": true,
       "mode": "invite",
-      "allowEmails": [
-        "w18270953103@gmail.com",
-        "18270953103@163.com"
-      ]
+      "allowEmails": []
     },
     "email": {
       "enabled": false

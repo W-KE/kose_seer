@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+// 把已注册的账号设为后台管理员：docker exec seer gm-admin 邮箱；撤销：docker exec seer gm-admin --remove 邮箱
+const path = require('node:path');
+const Database = require(path.join(__dirname, 'app/node_modules/better-sqlite3'));
+const args = process.argv.slice(2);
+const remove = args[0] === '--remove';
+const email = args[remove ? 1 : 0];
+if (!email) { console.error('用法：gm-admin 邮箱 或 gm-admin --remove 邮箱'); process.exit(1); }
+const db = new Database(path.join(__dirname, 'app/data/seer.db'), { fileMustExist: true, timeout: 5000 });
+const user = db.prepare('SELECT id, email FROM accounts WHERE email = ?').get(email);
+if (!user) { console.error(`没有找到这个账号，请先在游戏网页注册：${email}`); process.exit(1); }
+if (remove) db.prepare('DELETE FROM gm_whitelist WHERE user_id = ?').run(user.id);
+else db.prepare('INSERT OR REPLACE INTO gm_whitelist (user_id, email, permissions, created_at, created_by, note) VALUES (?, ?, ?, ?, ?, ?)')
+  .run(user.id, user.email, '["*"]', Math.floor(Date.now() / 1000), user.id, 'gm-admin');
+console.log((remove ? '已撤销管理员：' : '已设为管理员：') + user.email);
