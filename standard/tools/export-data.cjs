@@ -55,7 +55,7 @@ function exportPets() {
   for (const m of x.matchAll(/<Monster\s([^>]*?)(\/>|>([\s\S]*?)<\/Monster>)/g)) {
     const a = attrs(m[1]), learn = m[3]?.match(/<LearnableMoves>([\s\S]*?)<\/LearnableMoves>/)?.[1] || '';
     pets[a.ID] = { name: a.DefName, type: +a.Type, growth: +a.GrowthType, base: ['HP', 'Atk', 'Def', 'SpAtk', 'SpDef', 'Spd'].map(k => +a[k] || 1), exp: +a.YieldingExp || 0, ev: numbers(a.YieldingEV), catchRate: +a.CatchRate || 0,
-      from: +a.EvolvesFrom || 0, to: +a.EvolvesTo || 0, evolveLevel: +a.EvolvingLv || 0, evolveFlag: +a.EvolvFlag || 0, gender: +a.Gender || 0, moves: [...learn.matchAll(/<Move\s([^>]*)>/g)].map(y => { const z = attrs(y[1]); return [+z.ID, +z.LearningLv]; }) };
+      from: +a.EvolvesFrom || 0, to: +a.EvolvesTo || 0, evolveLevel: +a.EvolvingLv || 0, evolveFlag: +a.EvolvFlag || 0, gender: +a.Gender || 0, ...(a.IsFuseMon === '1' && { fused: true }), moves: [...learn.matchAll(/<Move\s([^>]*)>/g)].map(y => { const z = attrs(y[1]); return [+z.ID, +z.LearningLv]; }) };
   }
   return pets;
 }
@@ -107,6 +107,27 @@ function exportTonics(all) {
   }
   return { levels, beads };
 }
+/** 特性：只收官方表里的常规特性（状态 1）。会心、免爆的说明没有数字，pct 为 0，直接用参数。 */
+function exportTraits() {
+  const out = {}; for (const m of xml('RobotCoreDLL/PetEffectXMLInfo.xml').matchAll(/<NewSeIdx\s([^>]*)>/g)) { const a = attributes(m[1]); if (a.Stat !== '1' || a.StarLevel === undefined || !a.Desc) continue; out[a.Idx] = { eid: +a.Eid, args: numbers(a.Args), name: a.Desc, star: +a.StarLevel, pct: +(a.Intro?.match(/([\d.]+)%/)?.[1] || 0), ...(a.CanReset === '1' && a.StarLevel === '0' && { pool: true }) }; }
+  return out;
+}
+/** 培养道具：道具 → { do 做什么, ... }，规则见 src/care.cjs。限定某种精灵的专属道具、只对融合精灵有效的不收；星级药剂和两种天赋药剂的效果只写在说明文字里。 */
+const STARS = { 300991: 1, 300992: 2, 300993: 3, 300994: 4, 300762: 5, 300772: undefined }, SPECIAL = { 300791: { do: 'dv', to: 31 }, 300790: { do: 'dv', add: 1, either: true }, 300136: { do: 'chooseNature' }, 300649: { do: 'chooseNature' }, 300651: { do: 'chooseInject' }, 300670: { do: 'chooseInject' } };
+function exportCare(all) {
+  const names = ['体力', '攻击', '防御', '特攻', '特防', '速度'], stat = n => names.findIndex(x => n.startsWith(x)), every = [...Array(25).keys()], out = {};
+  for (const { id, itemObj: o } of all.find(v => v[0]?.itemObj)) {
+    if (!(id > 300000 && id < 301000) || o.LimitPetClass) continue; const n = o.Name; let op = SPECIAL[id];
+    if (id in STARS) op = { do: 'star', to: STARS[id] }; else if (op) ; else if (o.RandomDv) op = { do: 'dv', random: true }; else if (o.AddDv) op = { do: 'dv', add: +o.AddDv };
+    else if (o.MaxHPUp) op = { do: 'hpUp', add: +o.MaxHPUp }; else if (o.Nature) op = { do: 'nature', list: [+o.Nature] }; else if (o.NatureSet) op = { do: 'nature', list: numbers(o.NatureSet), odds: numbers(o.NatureProbs) }; else if (o.MonNatureReset) op = { do: 'nature', list: every };
+    else if (o.EvRemove) op = { do: 'forget', ...(+o.EvRemove < 7 && { stat: +o.EvRemove - 1 }) }; else if (o.NonFuseAddNewse) op = { do: 'openTrait' }; else if (+o.NonFuseResetNewse > 1000) op = { do: 'setTrait', trait: +o.NonFuseResetNewse }; else if (o.NonFuseResetNewse) op = { do: 'resetTrait' };
+    else if (o.MonAttrReset) op = { do: 'reset' }; else if (o.DecreMonLv) op = { do: 'levelDown' }; else if (/^..果实$/.test(n) && stat(n) >= 0) op = { do: 'study', stat: stat(n), add: 30 }; else if (/^..学习力注入剂/.test(n) && stat(n) >= 0) op = { do: 'inject', stat: stat(n) };
+    if (op) out[id] = op;
+  }
+  return out;
+}
+/** 精元：道具 → { pet 孵出的精灵, level, time 秒 }。 */
+const exportEssences = all => Object.fromEntries(all.find(v => v[0]?.itemObj).filter(v => +v.itemObj.BreedMonID).map(({ id, itemObj: o }) => [id, { pet: +o.BreedMonID, level: +o.BreedMonLv || 1, time: +o.BreedTime || 0 }]));
 const exportNatures = () => [...xml('RobotCoreDLL/NatureXMLInfo.xml').matchAll(/<item\s([^>]*)>/g)].map(m => attributes(m[1])).reduce((o, a) => (o[a.id] = [1, +a.m_attack, +a.m_defence, +a.m_SA, +a.m_SD, +a.m_speed], o), {});
 /** 只有刷新点位和地图入口坐标；哪张图出什么精灵官方只存在服务端。 */
 function exportMaps() {
@@ -117,7 +138,7 @@ function exportMaps() {
 function run() {
   fs.mkdirSync(generated, { recursive: true }); const all = [...tables()], moves = exportMoves(all), pets = exportPets();
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
-  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), natures: exportNatures(), maps: exportMaps() })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
+  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps: exportMaps() })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }
 module.exports = { run }; if (require.main === module) run();

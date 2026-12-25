@@ -1,19 +1,19 @@
 'use strict';
 /** 各数据包的字段顺序，按官方 RobotCoreDLL 的读取代码逐项对应；注释写的是客户端类名。 */
-const { Writer } = require('./bytes.cjs'), P = require('./pets.cjs'), Tonics = require('./tonics.cjs');
+const { Writer } = require('./bytes.cjs'), P = require('./pets.cjs'), Tonics = require('./tonics.cjs'), { traits } = require('./traits.cjs');
 const now = () => Math.floor(Date.now() / 1000);
 const markBuff = w => w.u8(0), siteBuff = w => w.u16(0).u8(0);
 /** PetResistanceInfo */
 const resistance = w => w.zero(14 * 4);
-/** PetEffectInfo：物品、状态 2（道具效果）、剩余次数、效果编号、8 个参数。参数的低字节在前。 */
-function bead(w, b) { const { icon, eid, args } = Tonics.beads[b.item]; w.u32(icon).u8(2, b.left).u16(eid); for (let i = 0; i < 8; i++) { const v = args[i] || 0; w.u8(v & 255, v >> 8); } }
+/** PetEffectInfo：物品、状态（1 特性，2 道具效果）、剩余次数、效果编号、8 个参数。参数的低字节在前。 */
+function effect(w, icon, status, left, { eid, args }) { w.u32(icon).u8(status, left).u16(eid); for (let i = 0; i < 8; i++) { const v = args[i] || 0; w.u8(v & 255, v >> 8); } }
 /** PetInfo(data, true, true, true) */
 function pet(w, p) {
 // 客户端各面板一律用“nextLvExp − exp”算升级所需，所以 exp 是本级内的经验，不是累计值；lvExp 没有面板使用，填本级起点
   const s = P.statsOf(p), base = P.expAt(p.level), next = p.level >= P.MAX_LEVEL ? 0 : P.expAt(p.level + 1) - base;
   w.u32(p.id).text('', 16).u32(0, p.dv, p.nature, 0, p.level, Math.max(0, p.exp - base), base, next, p.hp, s[0], s[1], s[2], s[3], s[4], s[5], ...p.ev, 0);
   for (let i = 0; i < 5; i++) { const m = p.moves[i]; w.u32(m?.id || 0, m?.pp || 0); }
-  w.u32(p.catchTime, p.map || 0, 0, p.level, 0, 0, 0, 0).u16(p.beads?.length || 0); for (const b of p.beads || []) bead(w, b); resistance(w);
+  w.u32(p.catchTime, p.map || 0, 0, p.level, 0, 0, 0, 0).u16((p.trait ? 1 : 0) + (p.beads?.length || 0)); if (p.trait) effect(w, 0, 1, 0, traits[p.trait]); for (const b of p.beads || []) effect(w, Tonics.beads[b.item].icon, 2, b.left, Tonics.beads[b.item]); resistance(w);
   w.u32(0, 0, 0, 0, 0); for (const v of s) w.u32(v, v, v); return w.u32(p.hp, p.hp, p.hp);
 }
 /** UserInfo.setForLoginInfo，末尾附会话种子 */
@@ -81,13 +81,18 @@ function change(s) {
 /** PetTakeOutInfo：放进背包时附精灵资料 */
 const placed = (player, p, position) => { const w = new Writer().u32(0, player.bag[0].catchTime, position ? 1 : 0); return (position ? pet(w, p) : w).done(); };
 /** 数量 + SingleItemInfo[] */
-const items = list => new Writer().list(list, (w, [id, n]) => w.u32(id, n, 0, 0, 0)).done();
-/** BossMonsterInfo：获得物品的提示 */
-const award = list => new Writer().u32(0, 0, 0).list(list, (w, [id, n]) => w.u32(id, n)).done();
+/** 物品列表。第三个数是剩余耐久（秒），服装为 0 时客户端会说“需要修理”穿不上；这里不做磨损，恒给一年。 */
+const items = list => new Writer().list(list, (w, [id, n]) => w.u32(id, n, id > 100000 && id < 200000 ? 365 * 86400 : 0, 0, 0)).done();
+/** BossMonsterInfo：获得物品或精灵的提示。带精灵时客户端会接着请求把它从仓库移进背包。 */
+const award = (list, pet) => new Writer().u32(0, pet?.id || 0, pet?.catchTime || 0).list(list, (w, [id, n]) => w.u32(id, n)).done();
+/** 孵化仓：哪些位置有东西（按位），0，再逐个写 EggVo */
+const hatchery = eggs => { const w = new Writer().u32(eggs.reduce((m, e) => m | 1 << e.pos - 1, 0), 0); for (const e of eggs) w.u32(e.item, 1, e.left, 0, 0); return w.done(); };
 /** PetUpdatePropInfo */
 const updateProp = pets => new Writer().u32(0, 0).list(pets, (w, p) => { const s = P.statsOf(p), base = P.expAt(p.level); w.u32(p.catchTime, p.id, p.level, p.exp - base, 0, base, p.level >= P.MAX_LEVEL ? 0 : P.expAt(p.level + 1) - base, ...s, ...p.ev); }).done();
+/** UsePetItemOutOfFightInfo：能力顺序是攻、特攻、防、特防、速 */
+const cared = p => { const s = P.statsOf(p); return new Writer().u32(p.catchTime, p.id).text('', 16).u32(p.nature, p.dv, p.level, p.hp, s[0], p.exp - P.expAt(p.level), ...p.ev, s[1], s[3], s[2], s[4], s[5]).list(p.moves, (o, m) => o.u32(m.id, m.pp)).done(); };
 /** PetUpdateSkillInfo */
 const updateSkill = list => new Writer().list(list, (w, { pet: p, learned }) => { const on = learned.filter(l => l.active), off = learned.filter(l => !l.active); w.u32(p.catchTime, on.length, off.length, ...[...on, ...off].map(l => l.id)); }).done();
 /** AllSvrListInfo / ServerInfo */
 const servers = (host, port) => new Writer().u32(1, 0, 0, 2).list([{ id: 1 }], (w, s) => w.u32(s.id, 1).text(host, 16).u16(port).u32(0)).zero(64).done();
-module.exports = { pet, login, person, simple, more, ready, start, useSkill, usedItem, fightOver, change, updateProp, updateSkill, placed, items, award, servers };
+module.exports = { pet, login, person, simple, more, ready, start, useSkill, usedItem, fightOver, change, cared, updateProp, updateSkill, placed, items, award, hatchery, servers };

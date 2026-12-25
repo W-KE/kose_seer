@@ -24,7 +24,7 @@ test('钻石购买：先得中间物品，再换成实物，只能换一次', t 
 });
 test('钻石购买被拒：余额不足、数量不对、服务端还用不了的商品', t => {
   const { p, buy } = setup(t); p.diamonds = 2; const before = JSON.stringify(p); assert.equal(buy(ACE, 1)[0].result, Shop.NO_DIAMONDS); assert.equal(buy(ACE, 0)[0].result, Shop.BAD_COUNT);
-  assert.equal(buy(240037, 1)[0].result, Shop.GONE); assert.equal(buy(1, 1)[0].result, Shop.GONE); assert.equal(JSON.stringify(p), before);
+  assert.equal(buy(240004, 1)[0].result, Shop.GONE); assert.equal(buy(1, 1)[0].result, Shop.GONE); assert.equal(JSON.stringify(p), before);
 });
 test('持有上限把没换的中间物品也算上', t => { const { p, buy } = setup(t); p.diamonds = 9999; p.items[ACE_ITEM] = Shop.max[ACE_ITEM] - 2; assert.equal(buy(ACE, 2)[0].result, 0); assert.equal(buy(ACE, 1)[0].result, Shop.TOO_MANY); });
 test('打赢野生精灵得赛尔豆和钻石，逃跑没有', t => {
@@ -35,7 +35,7 @@ test('打赢野生精灵得赛尔豆和钻石，逃跑没有', t => {
 test('商城配置里的胶囊和药剂都能买', () => { for (const id of [300002, 300003, 300012, 300013, 300014, 300017]) assert.ok(Shop.coins[id] && (P.items[id] || Shop.BALLS[id])); });
 test('购物车：放入、改数量、整单结账', t => {
   const { p, call } = setup(t); assert.equal(call(45113, 1, ACE, 2)[0].result, 0); assert.equal(call(45113, 1, ACE, 1)[0].result, 0); assert.deepEqual(words(call(45115)[0].body), [1, ACE, 3]);
-  assert.equal(call(45113, 1, 240037, 1)[0].result, Shop.GONE); assert.equal(call(45114, 2, ACE, 2)[0].result, 0); assert.equal(call(1110)[0].result, Shop.NO_DIAMONDS); assert.deepEqual(p.cart, { [ACE]: 2 });
+  assert.equal(call(45113, 1, 240004, 1)[0].result, Shop.GONE); assert.equal(call(45114, 2, ACE, 2)[0].result, 0); assert.equal(call(1110)[0].result, Shop.NO_DIAMONDS); assert.deepEqual(p.cart, { [ACE]: 2 });
   p.diamonds = 60; call(45113, 1, 240000, 1); const sent = call(1110); assert.deepEqual(sent.map(m => m.cmd), [1110, 8004]); assert.deepEqual(words(sent[0].body), [0, 5600, 400]);
   assert.deepEqual([p.diamonds, p.items[ACE_ITEM], p.items[300006], p.items[ACE_MID], p.cart], [4, 2, 1, undefined, {}]); assert.equal(call(1110)[0].result, Shop.BAD_COUNT);
   call(45113, 1, ACE, 1); call(45114, 1, ACE, 0); assert.deepEqual(words(call(45115)[0].body), [0]);
