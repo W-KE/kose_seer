@@ -87,7 +87,9 @@ function exportTypes() {
 }
 /** 说明表里没登记、只在主程序 Effect_N 里写了参数个数的效果；漏掉会让同一技能后面的参数错位。 */
 const EXTRA_EFFECTS = { 21: 3, 31: 2, 41: 2, 42: 2, 174: 5 };
-const exportEffects = () => Object.fromEntries([...Object.entries(EXTRA_EFFECTS).map(([id, args]) => [id, { args, info: '' }]), ...[...xml('prexml/effectInfo.xml').matchAll(/<Effect\s([^>]*)>/g)].map(m => { const a = attributes(m[1]); return [a.id, { args: +a.argsNum || 0, info: a.info }]; })]);
+const exportEffects = () => Object.fromEntries([...Object.entries(EXTRA_EFFECTS).map(([id, args]) => [id, { args, info: '' }]), ...[...xml('prexml/effectInfo.xml').matchAll(/<Effect\s([^>]*)>/g)].map(m => { const a = attributes(m[1]); return [a.id, { args: +a.argsNum || 0, info: a.info, ...(a.param && { param: a.param.split('|').map(p => p.split(',').map(Number)) }) }]; })]);
+/** 说明里带类型的参数各是什么字：类型 → 按参数值排的文字。 */
+const exportKinds = () => { const out = {}; for (const m of xml('prexml/effectInfo.xml').matchAll(/<ParamType\s([^>]*)>/g)) { const a = attributes(m[1]); out[a.id] ??= (a.params || '').split('|'); } return out; };
 /** 对战里能用的药剂：回复体力、回复技能次数、解除异常。300705 只对一只特定精灵有效，不收。 */
 function exportItems() {
   const items = {}; for (const m of xml('RobotCoreDLL/ItemFilterXMLInfo.xml').matchAll(/<Item\s([^>]*)>/g)) { const a = attributes(m[1]); if (a.ID !== '300705' && (a.HP || a.PP || a.RemoveMonStat !== undefined)) items[a.ID] = { name: a.Name, hp: +a.HP || 0, pp: +a.PP || 0, ...(a.RemoveMonStat !== undefined && { cure: [+a.RemoveMonStat] }) }; }
@@ -257,7 +259,7 @@ function run() {
   fs.mkdirSync(generated, { recursive: true }); const all = [...tables()], moves = exportMoves(all), pets = exportPets(), maps = exportMaps();
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
   const stones = exportStones(moves, stoneLevels());
-  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), marks: exportMarks(), stones })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
+  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), kinds: exportKinds(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), marks: exportMarks(), stones })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }
 module.exports = { run }; if (require.main === module) run();

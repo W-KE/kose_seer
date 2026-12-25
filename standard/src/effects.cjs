@@ -10,9 +10,9 @@ const P = require('./pets.cjs');
 const S = { PARALYSIS: 0, POISON: 1, BURN: 2, LEECHING: 3, LEECHED: 4, FROSTBITE: 5, FEAR: 6, FATIGUE: 7, SLEEP: 8 };
 const CONTROL = [S.PARALYSIS, S.FEAR, S.FATIGUE, S.SLEEP, 9, 15, 19, 22, 23, 27], WEAKEN = [S.POISON, S.BURN, S.FROSTBITE], STATUS_COUNT = 31;
 /** 其余弱化类异常：混乱、衰弱、流血、失明、失神、沉默。 */
-const CONFUSED = 10, FAINT = 11, BLEEDING = 16, BLIND = 20, DAZED = 29, SILENT = 30, LESSER = [CONFUSED, FAINT, BLEEDING, BLIND, DAZED, SILENT];
-/** 控制类异常到期后变成什么：[异常, 能力, 等级]。冰封、焚烬、感染。 */
-const TURN_INTO = { 15: [S.FROSTBITE, [4]], 22: [S.BURN, [5]], 27: [S.POISON, [0, 2]] };
+const CONFUSED = 10, FAINT = 11, BLEEDING = 16, BLIND = 20, DAZED = 29, SILENT = 30, CURSE = 23, HEX = { FLAME: 24, DOOM: 25, FRAIL: 26 }, BOUND = 28, TINDER = 13, LESSER = [CONFUSED, FAINT, BLEEDING, BLIND, DAZED, SILENT, BOUND, TINDER, ...Object.values(HEX)];
+/** 控制类异常到期后变成什么：[异常, 能力]。冰封、焚烬、感染、诅咒（随机变成烈焰、致命、虚弱诅咒之一）。 */
+const TURN_INTO = { 15: [S.FROSTBITE, [4]], 22: [S.BURN, [5]], 27: [S.POISON, [0, 2]], [CURSE]: [null, []] };
 const GRASS = 1, FIRE = 3, ELECTRIC = 5, MALE = 1, FEMALE = 2;
 const max = s => s.stats[0], gender = s => P.pets[s.pet.id].gender, has = (s, i) => s.status[i] > 0;
 /** 对“之后”的出手生效，本回合不算。 */
@@ -39,7 +39,6 @@ const EFFECTS = {
   13: { after: (c, [n]) => { if (!c.b.typeParts(c.foe).includes(GRASS) && c.b.inflict(c.foe, S.LEECHED, n)) c.self.status[S.LEECHING] = n; } },
   20: { after: (c, [p, n]) => { if (c.b.roll(p)) c.b.inflict(c.self, S.FATIGUE, n); } },
   21: { after: (c, [a, b, n]) => { c.self.eff.reflect = { turns: during(c, c.b.between(a, b)), part: n }; } },
-  22: { after: (c, [p, n]) => { if (c.b.roll(p)) c.b.inflict(c.foe, S.FATIGUE, n); } },
   28: { after: (c, [n]) => { if (!c.foe.rules.noPercent) c.b.lose(c.foe, max(c.foe) / n); } },
   29: { power: (c, [n]) => { c.flat += n; } },
   30: double(c => !c.first),
@@ -101,5 +100,8 @@ const EFFECTS = {
 for (let i = 0; i < 5; i++) {
   EFFECTS[1712 + i] = { power: c => { c.plain = c.b.roll(5 * i + 5); } }; EFFECTS[1912 + i] = { prio: (b, self) => +(self.pet.hp < 150 - 30 * i) }; EFFECTS[1917 + i] = { prio: (b, self, foe) => +(foe.pet.hp < 150 - 30 * i) };
 }
-Object.assign(EFFECTS, require('./effects-more.cjs')({ P, S, CONTROL, WEAKEN, LESSER }).table);
-module.exports = { EFFECTS, LESSER, TURN_INTO, CONFUSED, FAINT, BLEEDING, BLIND, DAZED, SILENT, S, CONTROL, WEAKEN, STATUS_COUNT, FIRE };
+const more = require('./effects-more.cjs')({ P, S, CONTROL, WEAKEN, LESSER }), text = require('./effect-text.cjs')({ P, S, kit: more.kit });
+Object.assign(EFFECTS, more.table);
+/** 某个效果怎么生效：先看手写的，再按说明文字；都没有返回 null。 */
+const effectOf = (id, args) => EFFECTS[id] || text.compile(id, args);
+module.exports = { EFFECTS, effectOf, text, LESSER, TURN_INTO, CURSE, HEX, BOUND, TINDER, CONFUSED, FAINT, BLEEDING, BLIND, DAZED, SILENT, S, CONTROL, WEAKEN, STATUS_COUNT, FIRE };

@@ -3,7 +3,7 @@
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), { WebSocketServer } = require('ws');
 const config = require('./config.cjs'), { Splitter, pack } = require('./packet.cjs'), { DEFAULT_KEY } = require('./cipher.cjs'), { cancelRepeats } = require('./loader-fix.cjs'), OrderFix = require('./order-fix.cjs'), MapFix = require('./map-fix.cjs'), Files = require('./files.cjs');
 if (!fs.existsSync(path.join(config.client, 'Client.swf'))) { console.error(`找不到标准版客户端归档：${config.client}\n用环境变量 SEER_STANDARD_DIR 指定位置（Docker 里是把归档目录挂载到 /archive）。`); process.exit(1); }
-if (!fs.existsSync(path.join(config.generated, 'stones.json'))) require('../tools/export-data.cjs').run();
+if (!fs.existsSync(path.join(config.generated, 'kinds.json'))) require('../tools/export-data.cjs').run();
 const { Session } = require('./game.cjs'), { Store } = require('./store.cjs');
 const store = new Store(), ruffle = path.dirname(require.resolve('@ruffle-rs/ruffle')), missing = new Set();
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm', '.swf': 'application/x-shockwave-flash', '.xml': 'text/xml', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json' };

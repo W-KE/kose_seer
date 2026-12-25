@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const { Session } = require('../src/game.cjs'), { Store } = require('../src/store.cjs'), { Battle } = require('../src/battle.cjs'), P = require('../src/pets.cjs'), { EFFECTS, S } = require('../src/effects.cjs'), Bosses = require('../src/bosses.cjs'), Hatch = require('../src/hatch.cjs');
+const { Session } = require('../src/game.cjs'), { Store } = require('../src/store.cjs'), { Battle } = require('../src/battle.cjs'), P = require('../src/pets.cjs'), { S } = require('../src/effects.cjs'), Bosses = require('../src/bosses.cjs'), Hatch = require('../src/hatch.cjs');
 const { Writer } = require('../src/bytes.cjs');
 let nextId = 998000; const move = (o = {}, effects = [], args = []) => { const id = nextId++; P.moves[id] = { name: '试', category: 1, type: 8, power: 40, pp: 99, accuracy: 100, crit: 0, priority: 0, effects, args, ...o }; return id; };
 const IDLE = move({ category: 4, power: 0 }), slots = ids => ids.map(id => ({ id, pp: 50 }));
@@ -15,7 +15,7 @@ test('BOSS 表：编号不重复，技能都已实现，精元能孵出同族精
   const seen = new Set(), base = i => { while (P.pets[P.pets[i].from]) i = P.pets[i].from; return i; };
   for (const b of Bosses.bosses) {
     for (const r of b.regions) { const k = `${b.map}/${r}`; assert.ok(!seen.has(k), k); seen.add(k); } assert.ok(P.pets[b.pet] && b.moves.length && b.hp > 0 && b.exp > 0, b.name);
-    for (const m of b.moves) for (const e of P.moves[m].effects) assert.ok(EFFECTS[e], `${b.name} ${P.moves[m].name} ${e}`); if (b.essence) assert.equal(base(Hatch.essences[b.essence].pet), base(b.pet), b.name);
+    for (const m of b.moves) { const lack = { missing: new Set() }; Battle.prototype.effectsOf.call(lack, P.moves[m]); assert.deepEqual([...lack.missing], [], `${b.name} ${P.moves[m].name}`); } if (b.essence) assert.equal(base(Hatch.essences[b.essence].pet), base(b.pet), b.name);
   }
 });
 test('每只 BOSS 都能打完一整场而不出错', () => { for (const boss of Bosses.bosses) { const b = new Battle({ userId: 1, bag: Array.from({ length: 6 }, (_, i) => P.create(300, 100, i + 1)), enemy: Bosses.create(boss), boss }); assert.equal(b.foe.pet.hp, boss.hp); for (let i = 0; i < 400 && !b.over; i++) { if (b.me.pet.hp <= 0) b.switchTo(b.me.pets.find(p => p.hp > 0).catchTime); for (const m of b.me.pet.moves) m.pp = 9; b.turn(b.me.pet.moves[0].id); } assert.equal(b.missing.size, 0, boss.name); } });
