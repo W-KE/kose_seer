@@ -5,3 +5,6 @@
 !src
 !tools
 !data
+!admin
+admin/node_modules
+admin/dist

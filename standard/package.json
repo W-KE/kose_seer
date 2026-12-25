@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node src/main.cjs",
     "data": "node tools/export-data.cjs",
+    "admin": "npm ci --prefix admin --no-audit --no-fund && npm run build --prefix admin",
     "test": "node --test test/*.test.cjs"
   },
   "dependencies": { "@ruffle-rs/ruffle": "0.7.1", "ws": "8.18.3" }

@@ -4,7 +4,7 @@ services:
     container_name: seer-standard
     restart: unless-stopped
     ports:
-      - 18770:18770 # 没有登录和密码，只在家里的局域网用，不要映射到公网
+      - 18770:18770 # 游戏在 /，管理后台在 /admin；没有 https，不要直接映射到公网
     volumes:
-      - ./data:/data # 存档，请备份
+      - ./data:/data # 账号和存档，请备份
       - ./seer-standard:/archive:ro # 官方客户端归档，约 38GB，需要自己复制过来

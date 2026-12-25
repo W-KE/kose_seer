@@ -55,6 +55,6 @@ function buyCart(p) {
   // 这些商品客户端自己会提示
   const quiet = new Set(Object.keys(p.cart).filter(id => !diamonds[id].mid || diamonds[id].exchange).map(id => diamonds[id].item)); p.cart = {}; return { cost, got: [...got].filter(([id]) => !quiet.has(id)) };
 }
-/** 打赢野生精灵的收入：赛尔豆与怀旧版相同（对手等级 × 15）；钻石官方靠充值，单机没有来源，每胜给 1 颗。 */
-function reward(p, level) { p.coins += level * 15; p.diamonds += 1; }
+/** 打赢野生精灵的赛尔豆，与怀旧版相同（对手等级 × 15）。钻石和官方一样打不出来：靠充值（后台面板）和钻石任务。 */
+function reward(p, level) { p.coins += level * 15; }
 module.exports = { PACKS, BALLS, EXCHANGES, GONE, NO_COINS, NO_DIAMONDS, BAD_COUNT, TOO_MANY, coins, diamonds, max, rooms, buyWithCoins, buyClothes, buyRoom, buyWithDiamonds, exchange, addToCart, setCart, buyCart, reward };

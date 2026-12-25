@@ -16,7 +16,7 @@ const H = {
   106: () => new Writer().list([1], (w, id) => w.u32(id, 1).text(config.gameHost, 16).u16(config.gamePort).u32(0)).done(),
   109: () => u32(0), 111: () => u32(0),
   /* —— 进入游戏 —— */
-  1001(s) { s.newWild(); const seed = randomInt(1, 0x7fffffff); s.player.lastLogin = now(); Daily.record(s.player, KIND.LOGIN); s.changed(); s.news = []; s.reply(1001, L.login(s.player, seed)); s.key = sessionKey(seed, s.player.id); },
+  1001(s) { s.entered?.(); s.newWild(); const seed = randomInt(1, 0x7fffffff); s.player.lastLogin = now(); Daily.record(s.player, KIND.LOGIN); s.changed(); s.news = []; s.reply(1001, L.login(s.player, seed)); s.key = sessionKey(seed, s.player.id); },
   1002: () => u32(now(), 0),
   2051: s => L.simple(s.player), 2052: s => L.more(s.player),
   1020: () => null, 1022: () => null, 2441: (s, r) => u32(s.player.id, r.u32()),
@@ -290,7 +290,7 @@ const H = {
   45777: () => u32(18),
 };
 class Session {
-  constructor({ store, send, log }) { Object.assign(this, { store, sendRaw: send, log, key: null, player: store.get(), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [] }); Achieve.migrate(this.player); Marks.settle(this.player); Super.catchUp(this.player); this.record(); this.news = []; }
+  constructor({ store, uid, entered, send, log }) { Object.assign(this, { store, entered, sendRaw: send, log, key: null, player: store.get(uid), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [] }); Achieve.migrate(this.player); Marks.settle(this.player); Super.catchUp(this.player); this.record(); this.news = []; }
   handle({ cmd, body }) {
     const fn = H[cmd], known = !!fn; this.log(known ? '收' : '未实现', cmd, body.length <= 40 ? new Reader(body).rest().join(',') : `${body.length} 字节`);
     if (!fn) { this.counts.set(cmd, (this.counts.get(cmd) || 0) + 1); return this.reply(cmd, EMPTY); }
@@ -336,6 +336,8 @@ class Session {
     const mid = Shop.EXCHANGES[id]; if (!mid) return this.unknown(cmd, id);
     const item = Shop.exchange(this.player, mid, n); if (!item) return this.error(cmd, Shop.GONE); this.changed(); return u32(0, 0, 0, 0, 0, 1, item, n * (Shop.PACKS[mid] || 1), 0);
   }
+  /** 把赛尔豆余额重新告诉客户端。钻石不用：客户端每次开背包、点购买都会重新问。 */
+  balance() { this.reply(CHANGE_COINS, u32(this.player.coins)); }
   itemList() { return Object.entries(this.player.items).filter(([, n]) => n > 0).map(([id, n]) => [+id, n]); }
   /** 客户端自己管理的开关（看过引导等），只存 1。 */
   setBit(id, v) { if (v) this.player.bits[id] = 1; else delete this.player.bits[id]; this.changed(); }
