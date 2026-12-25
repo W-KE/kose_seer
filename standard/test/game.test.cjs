@@ -13,7 +13,7 @@ test('登录包能按客户端顺序读完，末尾正好是会话种子', t => 
 test('野外对战：打赢得经验并存盘', t => {
   const { s, call, dir } = setup(t), me = s.player.bag[0]; Object.assign(me, P.create(1, 50, me.catchTime, { moves: [{ id: 10001, pp: 35 }] })); const exp = me.exp; s.wild = [{ id: 10, level: 2 }];
   assert.deepEqual(call(2408, 0).map(m => m.cmd), [2503, 2408]); assert.equal(call(2404)[0].cmd, 2504); let last; for (let i = 0; i < 20 && s.battle; i++) last = call(2405, 10001).map(m => m.cmd);
-  assert.deepEqual(last, [2405, 2505, 2508, 2506]); assert.ok(me.exp > exp); assert.equal(JSON.parse(fs.readFileSync(path.join(dir, s.player.id + '.json'))).bag[0].exp, me.exp);
+  assert.deepEqual(last, [2405, 2505, 2508, 2506, 11187]); assert.ok(me.exp > exp); assert.equal(JSON.parse(fs.readFileSync(path.join(dir, s.player.id + '.json'))).bag[0].exp, me.exp);
 });
 test('捕捉：无敌胶囊必中并进背包', t => { const { s, call } = setup(t); s.player.items[300006] = 1; s.wild = [{ id: 10, level: 3 }]; call(2408, 0); assert.deepEqual(call(2409, 300006).map(m => m.cmd), [2409, 2506]); assert.equal(s.player.bag[1].id, 10); assert.notEqual(s.player.bag[1].catchTime, s.player.bag[0].catchTime); });
 test('精灵可以在出战、待命背包和仓库之间移动，出战背包不会被清空', t => {

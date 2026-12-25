@@ -80,10 +80,12 @@ function change(s) {
 const placed = (player, p, position) => { const w = new Writer().u32(0, player.bag[0].catchTime, position ? 1 : 0); return (position ? pet(w, p) : w).done(); };
 /** 数量 + SingleItemInfo[] */
 const items = list => new Writer().list(list, (w, [id, n]) => w.u32(id, n, 0, 0, 0)).done();
+/** BossMonsterInfo：获得物品的提示 */
+const award = list => new Writer().u32(0, 0, 0).list(list, (w, [id, n]) => w.u32(id, n)).done();
 /** PetUpdatePropInfo */
 const updateProp = pets => new Writer().u32(0, 0).list(pets, (w, p) => { const s = P.statsOf(p), base = P.expAt(p.level); w.u32(p.catchTime, p.id, p.level, p.exp - base, 0, base, p.level >= P.MAX_LEVEL ? 0 : P.expAt(p.level + 1) - base, ...s, ...p.ev); }).done();
 /** PetUpdateSkillInfo */
 const updateSkill = list => new Writer().list(list, (w, { pet: p, learned }) => { const on = learned.filter(l => l.active), off = learned.filter(l => !l.active); w.u32(p.catchTime, on.length, off.length, ...[...on, ...off].map(l => l.id)); }).done();
 /** AllSvrListInfo / ServerInfo */
 const servers = (host, port) => new Writer().u32(1, 0, 0, 2).list([{ id: 1 }], (w, s) => w.u32(s.id, 1).text(host, 16).u16(port).u32(0)).zero(64).done();
-module.exports = { pet, login, person, simple, more, ready, start, useSkill, usedItem, fightOver, change, updateProp, updateSkill, placed, items, servers };
+module.exports = { pet, login, person, simple, more, ready, start, useSkill, usedItem, fightOver, change, updateProp, updateSkill, placed, items, award, servers };

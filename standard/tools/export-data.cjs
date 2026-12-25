@@ -1,6 +1,6 @@
 'use strict';
 /**
- * 从官方客户端归档导出服务端要用的精灵、技能数据到 generated/。
+ * 从官方客户端归档导出服务端要用的精灵、技能、道具、商店数据到 generated/。
  * 技能表在 RobotCoreDLL 里，是 zlib 压缩的 AMF3 数组；精灵表是 XML。
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), { archive, generated } = require('../src/config.cjs');
@@ -38,10 +38,11 @@ function readAmf3(b) {
   return value();
 }
 const numbers = s => String(s ?? '').trim().split(/\s+/).filter(Boolean).map(Number);
-function exportMoves() {
-  for (const a of binaryAssets(path.join(archive, 'client/dll/RobotCoreDLL.swf'))) {
-    if (a[0] !== 0x78) continue; let v; try { v = readAmf3(zlib.inflateSync(a)); } catch { continue; }
-    if (!Array.isArray(v) || v[0]?.MaxPP === undefined) continue;
+/** 主程序里的 AMF3 表：技能、物品、钻石商品。 */
+function* tables() { for (const a of binaryAssets(path.join(archive, 'client/dll/RobotCoreDLL.swf'))) { if (a[0] !== 0x78) continue; let v; try { v = readAmf3(zlib.inflateSync(a)); } catch { continue; } if (Array.isArray(v)) yield v; } }
+function exportMoves(all) {
+  for (const v of all) {
+    if (v[0]?.MaxPP === undefined) continue;
     const moves = {}; for (const m of v) { const id = Number(m.ID); if (id >= 1000000) continue;
       moves[id] = { name: m.Name, category: +m.Category, type: +m.Type, power: +(m.Power || 0), pp: +m.MaxPP, accuracy: +(m.Accuracy || 100), mustHit: +m.MustHit === 1, crit: +(m.CritRate || 1), priority: +(m.Priority || 0), effects: numbers(m.SideEffect), args: numbers(m.SideEffectArg) }; }
     return moves;
@@ -75,6 +76,17 @@ function exportItems() {
   const items = {}; for (const m of xml('RobotCoreDLL/ItemFilterXMLInfo.xml').matchAll(/<Item\s([^>]*)>/g)) { const a = attributes(m[1]); if (a.ID !== '300705' && (a.HP || a.PP || a.RemoveMonStat !== undefined)) items[a.ID] = { name: a.Name, hp: +a.HP || 0, pp: +a.PP || 0, ...(a.RemoveMonStat !== undefined && { cure: [+a.RemoveMonStat] }) }; }
   return items;
 }
+/**
+ * 商店：赛尔豆价格与持有上限取自物品表，钻石商品取自商品表，只收 300001~300999 的精灵道具。
+ * 多数钻石商品买到的是“中间物品”，客户端随后再用 45775 换成实物（mid → item）。
+ */
+function exportShop(all) {
+  const items = all.find(v => v[0]?.itemObj), goods = all.find(v => v[0]?.productID); if (!items || !goods) throw new Error('主程序里没有找到物品表或商品表');
+  const info = new Map(items.map(v => [+v.id, v.itemObj])), prop = id => id > 300000 && id < 301000, coins = {}, max = {}, diamonds = {};
+  for (const [id, o] of info) if (prop(id)) { max[id] = +o.Max || 999; if (+o.Price > 0 && +o.Price < 999999999) coins[id] = +o.Price; }
+  for (const g of goods) { const id = +g.itemID, o = info.get(id); if (prop(id)) diamonds[g.productID] = { item: id, price: g.price }; else if (o?.ExchangeType === '1' && prop(+o.ExchangeOutId)) diamonds[g.productID] = { item: +o.ExchangeOutId, mid: id, price: g.price }; }
+  return { coins, diamonds, max };
+}
 const exportNatures = () => [...xml('RobotCoreDLL/NatureXMLInfo.xml').matchAll(/<item\s([^>]*)>/g)].map(m => attributes(m[1])).reduce((o, a) => (o[a.id] = [1, +a.m_attack, +a.m_defence, +a.m_SA, +a.m_SD, +a.m_speed], o), {});
 /** 只有刷新点位和地图入口坐标；哪张图出什么精灵官方只存在服务端。 */
 function exportMaps() {
@@ -83,9 +95,9 @@ function exportMaps() {
   return maps;
 }
 function run() {
-  fs.mkdirSync(generated, { recursive: true }); const moves = exportMoves(), pets = exportPets();
+  fs.mkdirSync(generated, { recursive: true }); const all = [...tables()], moves = exportMoves(all), pets = exportPets();
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
-  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), items: exportItems(), natures: exportNatures(), maps: exportMaps() })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
+  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), items: exportItems(), shop: exportShop(all), natures: exportNatures(), maps: exportMaps() })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }
 module.exports = { run }; if (require.main === module) run();

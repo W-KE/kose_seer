@@ -1,0 +1,45 @@
+'use strict';
+/** 商店：价格照官方表；只卖服务端已经支持使用的东西（胶囊、对战药剂），免得买到没用的商品。 */
+const path = require('node:path'), P = require('./pets.cjs'), { generated } = require('./config.cjs');
+const { coins, diamonds, max } = require(path.join(generated, 'shop.json'));
+/** 精灵胶囊倍率，取自官方物品表的 Bonus。时空类胶囊只能在特定场景用，不收。 */
+const BALLS = { 300001: 1, 300002: 1.5, 300003: 2, 300004: 3, 300006: 256, 300658: 256 };
+/** 客户端对这些结果码有现成提示：已下架、赛尔豆不足、钻石不足、数量出错、不能拥有过多。 */
+const GONE = 1965054, NO_COINS = 10016, NO_DIAMONDS = 210205, BAD_COUNT = 210206, TOO_MANY = 103240;
+const usable = id => !!(BALLS[id] || P.items[id]), own = (p, id) => p.items[id] || 0;
+/** 换算前的中间物品也算已拥有的数量，免得超过上限。 */
+const check = (p, id, n, held = 0) => !Number.isInteger(n) || n < 1 ? BAD_COUNT : own(p, id) + held + n > max[id] ? TOO_MANY : 0;
+/** 购买成功返回 0，否则返回结果码，不改动存档。 */
+function buyWithCoins(p, id, n) {
+  if (!coins[id] || !usable(id)) return GONE; const bad = check(p, id, n); if (bad) return bad;
+  if (p.coins < coins[id] * n) return NO_COINS; p.coins -= coins[id] * n; p.items[id] = own(p, id) + n; return 0;
+}
+function buyWithDiamonds(p, product, n) {
+  const g = diamonds[product]; if (!g || !usable(g.item)) return GONE; const bad = check(p, g.item, n, g.mid ? own(p, g.mid) : 0); if (bad) return bad;
+  if (p.diamonds < g.price * n) return NO_DIAMONDS; p.diamonds -= g.price * n; const id = g.mid || g.item; p.items[id] = own(p, id) + n; return 0;
+}
+const MIDS = Object.fromEntries(Object.values(diamonds).filter(g => g.mid).map(g => [g.mid, g.item]));
+/** 中间物品换实物，返回得到的物品编号；数量不够返回 0。 */
+function exchange(p, mid, n) { const item = MIDS[mid]; if (!item || n < 1 || own(p, mid) < n) return 0; p.items[mid] -= n; p.items[item] = own(p, item) + n; return item; }
+/** 购物车：商品编号 → 数量。客户端最多放 20 种。 */
+const CART_MAX = 20;
+/** 放入购物车（同种累加）；用不了的商品当场拒绝，不等结账。 */
+function addToCart(p, list) {
+  const cart = { ...p.cart };
+  for (const [id, n] of list) { const g = diamonds[id]; if (!g || !usable(g.item)) return GONE; const total = (cart[id] || 0) + n, bad = check(p, g.item, total); if (bad) return bad; cart[id] = total; }
+  if (Object.keys(cart).length > CART_MAX) return TOO_MANY; p.cart = cart; return 0;
+}
+/** 改数量，0 为移除。 */
+function setCart(p, id, n) { if (!p.cart[id]) return GONE; if (n === 0) { delete p.cart[id]; return 0; } const bad = check(p, diamonds[id].item, n); if (bad) return bad; p.cart[id] = n; return 0; }
+/** 整车结账：任何一件不行就都不买。客户端不会替购物车兑换中间物品，所以直接给实物。返回 { code } 或 { cost, got }。 */
+function buyCart(p) {
+  const got = new Map(); let cost = 0;
+  for (const [id, n] of Object.entries(p.cart)) { const g = diamonds[id]; if (!g || !usable(g.item)) return { code: GONE }; got.set(g.item, (got.get(g.item) || 0) + n); cost += g.price * n; }
+  if (!got.size) return { code: BAD_COUNT }; for (const [id, n] of got) { const code = check(p, id, n); if (code) return { code }; }
+  if (p.diamonds < cost) return { code: NO_DIAMONDS }; p.diamonds -= cost; for (const [id, n] of got) p.items[id] = own(p, id) + n;
+  // 不经中间物品的商品，客户端自己会提示
+  const quiet = new Set(Object.keys(p.cart).filter(id => !diamonds[id].mid).map(id => diamonds[id].item)); p.cart = {}; return { cost, got: [...got].filter(([id]) => !quiet.has(id)) };
+}
+/** 打赢野生精灵的收入：赛尔豆与怀旧版相同（对手等级 × 15）；钻石官方靠充值，单机没有来源，每胜给 1 颗。 */
+function reward(p, level) { p.coins += level * 15; p.diamonds += 1; }
+module.exports = { BALLS, GONE, NO_COINS, NO_DIAMONDS, BAD_COUNT, TOO_MANY, coins, diamonds, max, buyWithCoins, buyWithDiamonds, exchange, addToCart, setCart, buyCart, reward };
