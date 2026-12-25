@@ -6,7 +6,8 @@
 const fs = require('node:fs'), P = require('./pets.cjs'), Marks = require('./marks.cjs'), Export = require('../tools/super-evolution.cjs'), Rule = require('../data/super-evolution.json'), { COMPLETE } = require('./tasks.cjs');
 if (!fs.existsSync(Export.FILE)) Export.run();
 const { paid, noIcon, ...table } = JSON.parse(fs.readFileSync(Export.FILE, 'utf8')), { UNMET, CANNOT } = P.EVOLVE, STONE = Rule.stone;
-const entries = table.entries.map(e => ({ ...e, to: Rule.targets[e.id] || e.to })), COST = [[STONE, Rule.stones]];
+const LOCKED = new Set(require('../data/main-pets.json').lines.flatMap(l => [l.evo, l.full]));
+const entries = [...table.entries, ...Rule.extra].map(e => ({ ...e, to: Rule.targets[e.id] || e.to })), COST = [[STONE, Rule.stones]];
 /** 归档里没有目标精灵的条目，做不了。 */
 const blocked = entries.filter(e => !P.pets[e.to]), open = entries.filter(e => P.pets[e.to]);
 const official = e => e.items.length > 0 && e.items.every(([id]) => !paid.includes(id) && !noIcon.includes(id));
@@ -26,7 +27,7 @@ for (const [id, list] of Object.entries(routes)) { const b = list.filter(r => re
 /** 变成新形态：等级、性格、天赋、学习力等都留着；新形态学不会的技能换成它最近学会的，技能石的技能保留。 */
 function transform(player, pet, to) {
   P.keepHp(pet, () => {
-    pet.id = to; const learn = P.pets[to].moves, kept = pet.moves.filter(m => m.id === pet.stone || learn.some(([id]) => id === m.id));
+    pet.id = to; if (LOCKED.has(to)) pet.locked = { trait: 1, fifth: 1 }; else delete pet.locked; const learn = P.pets[to].moves, kept = pet.moves.filter(m => m.id === pet.stone || learn.some(([id]) => id === m.id));
     for (const id of P.defaultMoves(to, pet.level).reverse()) if (kept.length < 4 && !kept.some(m => m.id === id)) kept.push({ id, pp: P.moves[id].pp }); pet.moves = kept; P.learnFifth(pet);
   });
   // 客户端的说明是“非专属刻印一起进化”：专属刻印戴不了就取下
@@ -58,4 +59,4 @@ function spoils(player, boss, random = Math.random) {
 function story(player, task) { const list = Rule.stories[task], got = player.evoStories ??= []; if (!list || got.includes(+task)) return []; got.push(+task); return list; }
 /** 加这条规则之前就看完的剧情，进游戏时补发。 */
 function catchUp(player) { for (const id of Object.keys(Rule.stories)) if (player.tasks[id] === COMPLETE) for (const [item, n] of story(player, id)) player.items[item] = (player.items[item] || 0) + n; }
-module.exports = { story, catchUp, STONE, Rule, entries, blocked, routes, branches, machine, byId, done, spoils };
+module.exports = { transform, story, catchUp, STONE, Rule, entries, blocked, routes, branches, machine, byId, done, spoils };

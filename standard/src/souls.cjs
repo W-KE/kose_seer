@@ -30,6 +30,10 @@ const SOULS = {
   1317: { round: (b, s, o) => { if (b.roll(10)) b.inflict(o, FROSTBITE); } }, 2322: { sureSpecial: true }, 2132: { struck: (b, s, o) => { if (!b.boss && b.roll(1)) b.lose(o, o.pet.hp); } },
   2190: { boost: 1.01, take: () => .99 }, 2189: { round: (b, s) => { if (raised(s)) b.heal(s, max(s) / 10); } }, 300: { human: true, begin: (b, s) => { s.eff.noStatus ??= {}; } },
   2933: { enter: (s, first) => { if (first) s.eff.endure = endure(2, (b, me, o) => { dispel(o); clear(o); delete me.eff.endure; }); }, round: (b, s) => b.heal(s, (max(s) - s.pet.hp) / 2) }, 3043: { take: () => .5, haze: true },
+  // 三主宠完全体：特性写着“boss无效”的部分按那句说明单独判断
+  2947: { hurt: (b, s) => { for (const i of [1, 3]) b.shift(s, i, 1); }, round: (b, s) => b.heal(s, max(s) / 5) },
+  2958: { enter: even, struck: (b, s, o, { m }) => { if (m.category === 2) b.heal(s, 250); else if (!b.boss) b.direct(o, 120); } },
+  2966: { begin: (b, s, o) => { s.eff.soul.take = () => s.pet.hp > o.pet.hp ? .7 : 1; }, round: (b, s, o) => { if (!b.boss && s.pet.hp < o.pet.hp) b.heal(s, b.direct(o, max(o) / 4, true)); } },
   3010: { human: true, hurt: mirror(.5), slain: mirror(.5) },
   3282: { human: true, begin: (b, s) => { s.dawn = s.pet.hp; }, round: (b, s, o) => { if (s.pet.hp < s.dawn) b.direct(o, max(s) / 4); else if (s.pet.hp > s.dawn) s.eff.soulFlat = { flat: Math.floor(s.pet.hp / 4), used: (_, me, foe, { m }) => { if (attack(m)) delete me.eff.soulFlat; } }; } },
   3285: { human: true, struck: (b, s, o) => { if (!raised(o) || b.roll(50) && b.inflict(o, PARALYSIS)) return; clear(o); s.eff.breach = { turns: 3 }; } },
@@ -39,7 +43,7 @@ const SOULS = {
 };
 /** 上场时装上；human 的官方写明对 BOSS 无效。 */
 function enter(b, side, first) {
-  if (side.heir) { delete side.heir; side.eff.soulHeir = { turns: 2, prio: 2, boost: 2 }; } const soul = side.userId ? SOULS[side.pet.id] : null; if (!soul || soul.human && b.boss) return;
+  if (side.heir) { delete side.heir; side.eff.soulHeir = { turns: 2, prio: 2, boost: 2 }; } const soul = side.userId && !side.pet.locked?.trait ? SOULS[side.pet.id] : null; if (!soul || soul.human && b.boss) return;
   const { enter: start, human, ...hooks } = soul; side.eff.soul = hooks; start?.(side, first);
 }
 module.exports = { SOULS, enter };

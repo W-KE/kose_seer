@@ -7,10 +7,12 @@ header{background:#2379b2;color:white;padding:26px 30px;border-bottom:4px solid 
 form{padding:26px 30px}label{display:block;margin:0 0 7px;font-weight:600}input{display:block;width:100%;border:2px solid #91b8d0;border-radius:8px;background:#fff;padding:12px;color:#163d56;font:inherit;margin-bottom:19px;min-width:0}input:focus{outline:3px solid #ffd05c;outline-offset:1px}
 button{width:100%;font:inherit;font-size:18px;font-weight:700;color:#4a3005;background:#ffd26e;border:2px solid #d79728;border-radius:10px;padding:13px;cursor:pointer;box-shadow:0 3px 0 #b98025}button:disabled{opacity:.6;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #2379b2;outline-offset:3px}
 #result{margin:20px 0 0;min-height:1.65em;line-height:1.65;overflow-wrap:anywhere}#result.error{color:#9a3026}#result.success{color:#166747}footer{padding:0 30px 26px;display:flex;gap:20px}a{color:#1d6fa2;font-weight:600}small{display:block;margin-top:-10px;margin-bottom:20px;color:#486f86;line-height:1.6}
+fieldset{border:0;margin:0 0 19px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}legend{padding:0;margin:0 0 7px;font-weight:600}fieldset label{margin:0;padding:12px 6px;text-align:center;font-weight:400;background:#fff;border:2px solid #91b8d0;border-radius:8px;cursor:pointer}fieldset label:has(:checked){border-color:#d79728;background:#fff3d3}fieldset input{width:auto;margin:0 auto 6px}fieldset b{display:block}
 @media(max-width:400px){body{padding:12px}header,form{padding:22px}h1{font-size:25px}footer{padding:0 22px 22px}}
 </style></head><body><main><header><p class="eyebrow">SEER · 标准版</p><h1>欢迎登上赛尔号</h1><p>输入我们发给你的邀请码，创建自己的账号。</p></header>
 <form id="register"><label for="email">登录邮箱</label><input id="email" name="email" type="email" maxlength="64" autocomplete="username" required><small>邮箱作为登录标识，无需接收邮件。</small>
 <label for="nick">赛尔昵称</label><input id="nick" name="nick" type="text" maxlength="16" autocomplete="nickname" required><small>最多 5 个汉字，或 16 个字母数字。</small>
+<fieldset><legend>初始精灵</legend><label><input type="radio" name="starter" value="1" required><b>布布种子</b>草系</label><label><input type="radio" name="starter" value="7" required><b>小火猴</b>火系</label><label><input type="radio" name="starter" value="4" required><b>伊优</b>水系</label></fieldset>
 <label for="password">密码</label><input id="password" name="password" type="password" minlength="6" maxlength="64" autocomplete="new-password" required><label for="confirm">确认密码</label><input id="confirm" type="password" maxlength="64" autocomplete="new-password" required>
 <label for="invite">邀请码</label><input id="invite" name="invite" type="text" minlength="32" maxlength="32" pattern="[a-fA-F0-9]{32}" spellcheck="false" autocomplete="off" required><small>一次一码。没有邀请码，请联系发放人。</small>
 <button id="submit" type="submit">创建账号</button><p id="result" role="status" aria-live="polite"></p></form><footer><a href="/">返回登录</a></footer></main>
@@ -25,7 +27,7 @@ form.addEventListener('submit',async event=>{
  if(password!==document.getElementById('confirm').value)return message('两次密码不一致，请重新输入。');
  if(new TextEncoder().encode(form.nick.value.trim()).length>16)return message('昵称太长，最多 5 个汉字，或 16 个字母数字。');
  button.disabled=true;message('正在创建账号…','');
- try{const r=await submit('/account/register',{email:form.email.value,nick:form.nick.value,password,invite:form.invite.value});
+ try{const r=await submit('/account/register',{email:form.email.value,nick:form.nick.value,starter:Number(form.starter.value),password,invite:form.invite.value});
   if(r.success){form.reset();return message('注册成功！米米号：'+r.uid+'。'+(r.admin?'这是第一个账号，已设为后台管理员。':'')+'返回登录，用邮箱和刚才设置的密码进入游戏。','success')}message(r.error+'。未成功注册不会消耗邀请码。')}
  catch{message('连接失败，结果尚未确认。请先尝试登录，再决定是否重试。')}
  button.disabled=false;

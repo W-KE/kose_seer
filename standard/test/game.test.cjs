@@ -10,6 +10,7 @@ test('登录包能按客户端顺序读完，末尾正好是会话种子', t => 
   skip(24 + 4 + 44 + 610 + 28 + 36 + 56 + 1 + 48 + 4); assert.equal(r.u32(), 2); skip(8 + 28 + 16 + 16 + 4 + 32 + 12 + 20 + 1000); assert.equal(r.u32(), 1);
   const p = readPet(r); assert.equal(p.id, 1); assert.equal(p.level, 5); assert.equal(p.hp, p.maxHp); assert.equal(r.u32(), 0); assert.equal(r.u32(), 0); skip(80); assert.equal(s.key, sessionKey(r.u32(), s.player.id)); assert.equal(r.left, 0);
 });
+test('看过的引导存下来，登录时带回去', t => { const { s, call } = setup(t); call(1013, 2, 299, 1, 5, 1); call(1013, 1, 5, 0); const L = require('../src/layouts.cjs'), a = L.login(s.player, 1), b = L.login({ ...s.player, seen: [] }, 1), diff = [...a].flatMap((v, i) => v === b[i] ? [] : [[i, v ^ b[i]]]); assert.equal(diff.length, 1); assert.equal(diff[0][1], 1 << 3); });
 test('野外对战：打赢得经验并存盘', t => {
   const { s, call, dir } = setup(t), me = s.player.bag[0]; Object.assign(me, P.create(1, 50, me.catchTime, { moves: [{ id: 10001, pp: 35 }] })); const exp = me.exp; s.wild = [{ id: 46, level: 2 }]; // 不掉材料的精灵；偶尔掉原石的提示不看
   assert.deepEqual(call(2408, 0).map(m => m.cmd), [2503, 2408]); assert.equal(call(2404)[0].cmd, 2504); let last; for (let i = 0; i < 20 && s.battle; i++) last = call(2405, 10001).filter(m => m.cmd !== 2394 && m.cmd !== 3451 && m.cmd !== 8004).map(m => m.cmd);

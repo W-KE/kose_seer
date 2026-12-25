@@ -41,12 +41,12 @@ class Gm {
   save(p) { this.store.save(p); }
   update(uid, field, value) {
     const p = this.player(uid); if (field === 'nick') { p.nick = checkNick(value); this.save(p); return `昵称改为 ${p.nick}`; } if (!Object.hasOwn(COINS, field)) throw new Refused(`不支持的字段：${field}`);
-    const [name, max] = COINS[field], old = p[FIELD[field]]; p[FIELD[field]] = whole(value, 0, max, name); this.save(p); this.online.get(+uid)?.session.balance(); return `${name} ${old} → ${value}`;
+    const [name, max] = COINS[field], old = p[FIELD[field]]; p[FIELD[field]] = whole(value, 0, max, name); this.save(p); this.online.get(+uid)?.session.coins(); return `${name} ${old} → ${value}`;
   }
   give(uid, itemId, count = 1) {
     const p = this.player(uid), name = itemNames()[itemId]; if (!name) throw new Refused(`没有这个物品：${itemId}`); whole(count, 1, ITEM_MAX, '数量');
     if (itemId === 1) p.coins += count; else if (itemId === 3) p.expPool += count; else if (itemId === 5) p.diamonds += count; else if (Marks.isMark(itemId)) Marks.add(p, itemId, whole(count, 1, 99, '刻印数量')); else p.items[itemId] = Math.min(ITEM_MAX, (p.items[itemId] || 0) + count);
-    this.save(p); const s = this.online.get(+uid)?.session; if (s) { s.reply(8004, L.award([[itemId, count]])); s.balance(); } return `${name}（${itemId}）× ${count}`;
+    this.save(p); const s = this.online.get(+uid)?.session; if (s) { s.reply(8004, L.award([[itemId, count]])); s.coins(); } return `${name}（${itemId}）× ${count}`;
   }
   /** 正在玩的放进仓库，客户端打开仓库时会重新取；不在线的背包有空位就放背包。 */
   givePet(uid, { petId, level = 1, customStats: c }) {

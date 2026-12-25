@@ -4,7 +4,7 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const config = require('./config.cjs'), { Splitter, pack } = require('./packet.cjs'), { DEFAULT_KEY } = require('./cipher.cjs'), { cancelRepeats } = require('./loader-fix.cjs'), OrderFix = require('./order-fix.cjs'), MapFix = require('./map-fix.cjs'), Files = require('./files.cjs');
 if (!fs.existsSync(path.join(config.client, 'Client.swf'))) { console.error(`找不到标准版客户端归档：${config.client}\n用环境变量 SEER_STANDARD_DIR 指定位置（Docker 里是把归档目录挂载到 /archive）。`); process.exit(1); }
 if (!fs.existsSync(path.join(config.generated, 'kinds.json'))) require('../tools/export-data.cjs').run();
-const { Session } = require('./game.cjs'), { Store } = require('./store.cjs'), EvolveFix = require('./evolve-fix.cjs'), ConfigFix = require('./config-fix.cjs'), BlankClip = require('./blank-clip.cjs'), Font = require('./font.cjs'), { Accounts, Refused, SESSION_TTL } = require('./accounts.cjs'), Gm = require('./gm.cjs');
+const { Session } = require('./game.cjs'), { STARTERS } = require('./collect.cjs'), { Store } = require('./store.cjs'), EvolveFix = require('./evolve-fix.cjs'), ConfigFix = require('./config-fix.cjs'), BlankClip = require('./blank-clip.cjs'), RedoFix = require('./redo-fix.cjs'), IconFix = require('./icon-fix.cjs'), Font = require('./font.cjs'), { Accounts, Refused, SESSION_TTL } = require('./accounts.cjs'), Gm = require('./gm.cjs');
 const store = new Store(), accounts = new Accounts(), online = new Map(), gm = new Gm.Gm({ accounts, store, online }), ruffle = path.dirname(require.resolve('@ruffle-rs/ruffle')), missing = new Set();
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm', '.swf': 'application/x-shockwave-flash', '.xml': 'text/xml', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml' };
 /** host 是浏览器访问用的地址，游戏连接走同一个地址。 */
@@ -16,9 +16,9 @@ function serverXml(origin) {
 }
 /** 登录程序拿到会话号后会跳过账号密码页：米米号 4 字节 + 会话 16 字节。 */
 const page = user => fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('{{loaderFix}}', () => `(${cancelRepeats})(window)`).replace('{{sid}}', user.uid.toString(16).padStart(8, '0') + '0'.repeat(31) + '1').replaceAll('{{font}}', Font.NAME).replace('{{uid}}', user.uid).replace('{{host}}', config.gameHost).replace('{{port}}', config.gamePort);
-/** 发送时现改的客户端库，各只改一次；改不了就原样发。 */
-const PATCHES = { [MapFix.FILE]: MapFix.fix, [EvolveFix.FILE]: EvolveFix.fix, [ConfigFix.FILE]: ConfigFix.fix }, fixed = {};
-const library = f => { if (fixed[f]) return fixed[f]; const raw = fs.readFileSync(path.join(config.client, f)); try { fixed[f] = PATCHES[f](raw); } catch (e) { log('未修补', f, e.message); fixed[f] = raw; } return fixed[f]; };
+/** 发送时现改的客户端文件，各只改一次；改不了就原样发。补的场景图标归档里没有，用 ALIASES 指定的图来改。 */
+const PATCHES = { [MapFix.FILE]: MapFix.fix, [EvolveFix.FILE]: EvolveFix.fix, [ConfigFix.FILE]: ConfigFix.fix, ...Object.fromEntries([...RedoFix.FILES.map(f => [f, RedoFix.fix]), ...Object.keys(ConfigFix.ALIASES).map(f => [f, IconFix.fix])]) }, fixed = {};
+const library = f => { if (fixed[f]) return fixed[f]; const raw = fs.readFileSync(path.join(config.client, ConfigFix.ALIASES[f] || f)); try { fixed[f] = PATCHES[f](raw); } catch (e) { log('未修补', f, e.message); fixed[f] = raw; } return fixed[f]; };
 /** 登录、注册的网页和管理后台（构建好的 admin/dist）。 */
 const html = name => fs.readFileSync(path.join(__dirname, name)), ADMIN = path.join(__dirname, '../admin/dist'), COOKIE = 'seer_standard';
 const cookie = q => new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w.]+)`).exec(q.headers.cookie || '')?.[1], visitor = q => accounts.check('play', cookie(q));
@@ -31,7 +31,7 @@ async function json(q) {
 /** 账号相关的提交：注册、登录。 */
 async function account(p, q, reply, https) {
   try {
-    const body = await json(q); if (p === '/account/register') { const user = await accounts.register(body), save = store.get(user.uid); save.nick = user.nick; store.save(save); log('注册', user.uid, user.admin ? '（第一个账号，设为管理员）' : ''); return reply(200, { success: true, uid: user.uid, admin: user.admin }); }
+    const body = await json(q); if (p === '/account/register') { if (!STARTERS.includes(body.starter)) throw new Refused('请选择你的初始精灵'); const user = await accounts.register(body); store.create(user.uid, { nick: user.nick, starter: body.starter }); log('注册', user.uid, user.admin ? '（第一个账号，设为管理员）' : ''); return reply(200, { success: true, uid: user.uid, admin: user.admin }); }
     const user = await accounts.verify(body.email, body.password, q.socket.remoteAddress); reply(200, { success: true }, setCookie(accounts.token('play', user), SESSION_TTL, https));
   } catch (e) { if (!(e instanceof Refused)) console.error(e); reply(e instanceof Refused ? e.code : 500, { success: false, error: e instanceof Refused ? e.message : '服务器内部错误' }); }
 }
