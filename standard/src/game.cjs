@@ -1,6 +1,6 @@
 'use strict';
 const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Care = require('./care.cjs'), Bosses = require('./bosses.cjs'), Hatch = require('./hatch.cjs'), Clothes = require('./clothes.cjs'), Rewards = require('./rewards.cjs'), Tasks = require('./tasks.cjs'), Story = require('./story.cjs'), Daily = require('./daily.cjs'), Home = require('./home.cjs'), Materials = require('./materials.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
-const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs');
+const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs');
 /** 告知最新赛尔豆数，客户端自己弹“获得多少” */
 const CHANGE_COINS = 11187;
 const { KIND } = Daily, EMPTY = Buffer.alloc(4096), SPOTS = 9, zero = n => Buffer.alloc(n), u32 = (...v) => new Writer().u32(...v).done();
@@ -132,7 +132,12 @@ const H = {
   /** 已提升的体力上限，满 20。 */
   4525: (s, r) => u32(s.ownPet(r.u32())?.hpUp || 0),
   /** 精灵进化仓：捕捉时间，第几个分支。客户端等到属性更新包才播放进化动画。 */
-  2314(s, r) { const pet = s.ownPet(r.u32()), code = s.battle || !pet ? P.EVOLVE.CANNOT : P.evolve(pet, r.u32(), s.player.items); if (code) return s.error(2314, code); Daily.record(s.player, KIND.CARE); s.changed(); s.reply(2314, zero(4)); s.reply(2508, L.updateProp([pet])); },
+  2314(s, r) { const pet = s.ownPet(r.u32()), code = s.battle || !pet ? P.EVOLVE.CANNOT : Super.machine(s.player, pet, r.u32()); if (code) return s.error(2314, code); Daily.record(s.player, KIND.CARE); s.changed(); s.reply(2314, zero(4)); s.reply(2508, L.updateProp([pet])); },
+  /** 官方活动面板的超进化：捕捉时间，超进化编号。客户端收到后自己重取精灵资料。 */
+  43076(s, r) { const t = r.u32(), id = r.u32(), pet = s.ownPet(t), code = s.battle || !pet ? P.EVOLVE.CANNOT : Super.byId(s.player, pet, id); if (code) return s.error(43076, code); Daily.record(s.player, KIND.CARE); s.changed(); return u32(t, id); },
+  /** 某个超进化做过没有：按编号查；按记录位查（1 字节）。 */
+  43078: (s, r) => u32(Super.done(s.player, r.u32()) ? 1 : 0),
+  46075: (s, r) => Buffer.from([s.player.bits[r.u32()] ? 1 : 0]),
   /** 固定了形态的精灵：捕捉时间，形态。 */
   9112: s => new Writer().list(s.allPets().filter(p => p.form), (w, p) => w.u32(p.catchTime, p.form)).done(),
   /** 固定形态（形态编号）或还原（0）。 */
@@ -364,6 +369,7 @@ class Session {
     if (reward) { const got = Marks.spoils(p, b.foe.pet.level, !!b.boss?.map); if (b.boss?.map) loot.push(...got); } // 野生精灵给的泰坦之灵不弹提示，免得每场都要点
     if (reward && b.boss) { p.coins += b.boss.coins; const first = Bosses.beaten(p, b.boss); if (first) this.reply(41048, u32(b.boss.task, Bosses.COMPLETE)); if (first && b.boss.essence) loot.push([b.boss.essence, 1]); }
     else if (reward) { const item = Materials.drop(p, b.foe.pet.id); if (item) loot.push([item, 1]); Shop.reward(p, b.foe.pet.level); }
+    if (reward && (!b.boss || b.boss.map)) loot.push(...Super.spoils(p, !!b.boss));
     this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); if (reward) { this.reply(CHANGE_COINS, u32(p.coins)); if (loot.length) this.reply(8004, L.award(loot)); }
   }
 }
