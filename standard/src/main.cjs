@@ -15,7 +15,7 @@ function serverXml(origin) {
     .replace(/<(Email|DirSer|Visitor|SubServer) ip="[^"]*" port="[^"]*"/g, `<$1 ip="${config.gameHost}" port="${config.gamePort}"`);
 }
 /** 登录程序拿到会话号后会跳过账号密码页：米米号 4 字节 + 会话 16 字节。 */
-const page = () => fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('{{loaderFix}}', () => `(${cancelRepeats})(window)`).replace('{{sid}}', config.userId.toString(16).padStart(8, '0') + '0'.repeat(31) + '1').replaceAll('{{font}}', config.fontName).replace('{{uid}}', config.userId).replace('{{host}}', config.gameHost).replace('{{port}}', config.gamePort);
+const page = () => fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('{{loaderFix}}', () => `(${cancelRepeats})(window)`).replace('{{sid}}', config.userId.toString(16).padStart(8, '0') + '0'.repeat(31) + '1').replaceAll('{{font}}', Font.NAME).replace('{{uid}}', config.userId).replace('{{host}}', config.gameHost).replace('{{port}}', config.gamePort);
 /** 发送时现改的客户端库，各只改一次；改不了就原样发。 */
 const PATCHES = { [MapFix.FILE]: MapFix.fix, [EvolveFix.FILE]: EvolveFix.fix, [ConfigFix.FILE]: ConfigFix.fix }, fixed = {};
 const library = f => { if (fixed[f]) return fixed[f]; const raw = fs.readFileSync(path.join(config.client, f)); try { fixed[f] = PATCHES[f](raw); } catch (e) { log('未修补', f, e.message); fixed[f] = raw; } return fixed[f]; };
@@ -27,7 +27,7 @@ const server = http.createServer((q, s) => {
   if (p === '/ip.txt') return send(200, MIME['.txt'], `${config.gameHost}:${config.gamePort}|${config.gameHost}:${config.gamePort}`);
   if (p === '/config/Server.xml') return send(200, MIME['.xml'], serverXml(`${https ? 'https' : 'http'}://${host}`));
   if (p === '/notice' || p === '/cdn') return send(200, MIME['.txt'], '');
-  if (p === '/font') return fs.readFile(config.font, (e, d) => e ? (log('缺字体', config.font, '（用 SEER_STANDARD_FONT 指定一个中文字体）'), send(404, MIME['.txt'], '')) : send(200, 'font/ttf', Font.single(d)));
+  if (p === '/font') return fs.readFile(config.font, (e, d) => e ? (log('缺字体', config.font, '（用 SEER_STANDARD_FONT 指定一个中文字体）'), send(404, MIME['.txt'], '')) : send(200, 'font/ttf', Font.prepare(d)));
   if (OrderFix.FILES.test(p)) return fs.readFile(path.join(config.client, p), 'utf8', (e, d) => e ? send(404, MIME['.txt'], '') : send(200, MIME['.json'], OrderFix.reorder(d)));
   if (p === BlankClip.FILE) return send(200, MIME['.swf'], BlankClip.build());
   if (PATCHES[p]) return send(200, MIME['.swf'], library(p));
@@ -53,7 +53,7 @@ function connect(ws) {
   log('连接', '建立', ''); ws.on('message', d => { try { splitter.push(Buffer.from(d), p => session.handle(p)); } catch (e) { console.error(e); ws.close(); } });
   ws.on('close', () => log('连接', '断开', session.counts.size ? `未实现命令 ${[...session.counts].map(([k, n]) => `${k}×${n}`).join(' ')}` : ''));
 }
-fs.readFile(config.font, (e, d) => { try { const lost = e ? '' : Font.lacks(Font.single(d)); if (lost) log('字体不全', config.font, `缺“${lost}”，界面上这些字会空着，请用 SEER_STANDARD_FONT 换一个`); } catch (x) { log('字体没法检查', config.font, x.message); } });
+fs.readFile(config.font, (e, d) => { try { const lost = e ? '' : Font.lacks(Font.prepare(d)); if (lost) log('字体不全', config.font, `缺“${lost}”，界面上这些字会空着，请用 SEER_STANDARD_FONT 换一个`); } catch (x) { log('字体没法检查', config.font, x.message); } });
 server.listen(config.port, config.host, () => console.log(`标准版：http://${config.host}:${config.port}`));
 // 容器里是 1 号进程，不处理信号的话停止要等到超时。存档每次改动都已落盘。
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => process.exit(0));
