@@ -114,6 +114,7 @@ export interface IAttackResult {
 export interface ITurnResult {
   firstAttack?: IAttackResult;  // 先手攻击
   secondAttack?: IAttackResult; // 后手攻击
+  firstActionBattleLv?: [number[], number[]]; // 先手出招后双方的能力等级 [先手, 后手]
   isOver: boolean;              // 战斗是否结束
   winner?: number;              // 胜利者ID (0=敌人)
   reason?: number;              // 结束原因 (0=正常, 1=逃跑, 2=捕获)

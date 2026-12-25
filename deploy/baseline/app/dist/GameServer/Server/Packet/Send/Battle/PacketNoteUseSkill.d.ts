@@ -7,7 +7,7 @@ import { AttackValueProto } from '../../../../../shared/proto/common/AttackValue
  */
 export declare class PacketNoteUseSkill extends BaseProto {
     private _data;
-    constructor(firstAttack: AttackValueProto, secondAttack: AttackValueProto, protocol?: ClientProtocol);
+    constructor(firstAttack: AttackValueProto, secondAttack: AttackValueProto, protocol?: ClientProtocol, firstActionBattleLv?: [number[], number[]]);
     serialize(): Buffer;
 }
 //# sourceMappingURL=PacketNoteUseSkill.d.ts.map

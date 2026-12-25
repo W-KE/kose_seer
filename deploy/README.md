@@ -41,6 +41,10 @@
 
 重新生成 `NieoCore.swf` 时按这个顺序运行：`build-festival-client.cjs`、`build-ice-king-client.cjs`、`build-spring-festival-client.cjs`。
 
+## 合并别人的客户端改动
+
+`scripts/merge-client-tags.cjs` 按代码块合并 SWF：别人改过、我们没改的直接取用，两边都改过的会报错停下。2026-12-25 用它从 `celestial-wu/kose_seer_ce`（`b8bec538`）取来三处修复：战斗强化等级按出招顺序显示、NoNo 飞行时刷新信息不掉下来、精灵背包显示种族值。对应的 AS3 源码在 `compat/client-patches/` 的 `battle-stages`、`nono-flight`、`pet-base-stats`。
+
 ## 服务端源码
 
 2026-11-18 曾删除 TS 源码、直接改 `dist`；2026-12-24 从 git 历史恢复。做法是把 `d2502b9`、`d97fe3a^` 和三个 `codex/*` 分支的源码分别编译，取编译结果与现有 `dist` 逻辑一致的版本。
