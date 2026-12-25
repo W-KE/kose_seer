@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const { Session } = require('../src/game.cjs'), { Store } = require('../src/store.cjs'), P = require('../src/pets.cjs'), S = require('../src/super-evolution.cjs'), M = require('../src/marks.cjs'), Abc = require('../src/abc.cjs'), Fix = require('../src/evolve-fix.cjs'), { client } = require('../src/config.cjs');
+const { Session } = require('../src/game.cjs'), { Store } = require('../src/store.cjs'), P = require('../src/pets.cjs'), T = require('../src/tasks.cjs'), S = require('../src/super-evolution.cjs'), M = require('../src/marks.cjs'), Abc = require('../src/abc.cjs'), Fix = require('../src/evolve-fix.cjs'), { client } = require('../src/config.cjs');
 const { STONE, Rule } = S, { UNMET, CANNOT } = P.EVOLVE, dll = path.join(client, Fix.FILE);
 const GIANT = 1121, POWER = 1200036, SOLDIER = 2257, PUNI = 300;
 function setup(t) {
@@ -10,14 +10,27 @@ function setup(t) {
 }
 const nums = b => Array.from({ length: b.length / 4 }, (_, i) => b.readUInt32BE(i * 4));
 
-test('官方表 450 条：只有目标精灵不在归档里的圣灵谱尼做不了，其余都有真实的来源、目标和材料', () => {
-  assert.equal(S.entries.length, 450); assert.deepEqual(S.blocked.map(e => [e.id, e.from[0], e.to]), [690, 691, 692, 693, 694, 695, 696].map(id => [id, PUNI, 3431]));
+test('官方表 450 条都做得了：来源、目标和材料都是真实的；圣灵谱尼的凭证是付费购买用的，改收原石', () => {
+  assert.equal(S.entries.length, 450); assert.deepEqual(S.blocked, []); assert.deepEqual(S.routes[PUNI].map(r => [r.to, r.cost]), [[5000, [[STONE, Rule.stones]]]]);
   for (const e of S.entries.filter(e => !S.blocked.includes(e))) { assert.ok(P.pets[e.to].moves.length, e.id); for (const id of e.from) assert.ok(P.pets[id] && id !== e.to, e.id); }
   for (const id of Object.keys(Rule.targets)) assert.ok(S.entries.some(e => e.id === +id), id);
 });
 test('做得了的每一条，进化仓里都有最高形态通往目标的分支；材料数量都合理', () => {
   for (const e of S.entries.filter(e => !S.blocked.includes(e))) assert.ok(e.from.some(id => S.branches[id]?.some(b => b.to === e.to) || P.evolutions[P.pets[id].evolveFlag]?.some(b => b.to === e.to)), e.id);
   for (const b of Object.values(S.branches).flat()) assert.ok(b.item && b.count > 0 && (b.item !== STONE || b.count === Rule.stones));
+});
+test('卡修斯、布莱克：看完整条剧情，材料正好够进化一次；每集只发一次', t => {
+  for (const [from, to, tasks] of [[798, 2323, [1883, 1952, 1962, 1973, 1981, 1983, 1987, 1992]], [875, 2341, [3013, 3015]]]) {
+    const { p, call } = setup(t), pet = P.create(from, 100, 77); p.bag.push(pet); assert.ok(tasks.every(id => T.table[id]));
+    for (const id of tasks) { assert.equal(call(2314, 77, 1)[0].result, UNMET); call(2201, id); const body = nums(call(2202, id)[0].body); for (const [item, n] of Rule.stories[id]) assert.equal(body[body.indexOf(item) + 1], n); assert.equal(call(2202, id)[0].result, T.DONE); }
+    assert.equal(call(2314, 77, 1).find(m => m.cmd === 2314).result, 0); assert.equal(pet.id, to); for (const [item] of tasks.flatMap(id => Rule.stories[id])) assert.equal(p.items[item], 0);
+  }
+  assert.equal(Object.keys(Rule.stories).length, 10);
+});
+test('布莱克的官方面板也认剧情给的材料', t => { const { p, call } = setup(t), pet = P.create(875, 100, 77); p.bag.push(pet); for (const id of [3013, 3015]) { call(2201, id); call(2202, id); } assert.equal(call(43076, 77, 68)[0].result, 0); assert.equal(pet.id, 2341); });
+test('以前看完的剧情进游戏时补发一次', t => {
+  const { p, dir } = setup(t); p.tasks[3013] = T.COMPLETE; p.tasks[3015] = T.ACCEPTED; new Store(dir).save(p); const again = () => { const store = new Store(dir), s = new Session({ store, log() {}, send() {} }); store.save(s.player); return s.player.items; };
+  again(); const items = again(); assert.deepEqual([items[1701099], items[1701222], items[1701244]], [1, 1, undefined]);
 });
 test('进化仓：扣材料、变形；等级、性格、天赋、学习力不变，能力和技能按新形态，图鉴登记并存档', t => {
   const { p, call, dir } = setup(t), pet = P.create(1120, 60, 77, { nature: 3, dv: 31, ev: [0, 255, 0, 0, 0, 200] }); p.bag.push(pet); const old = P.statsOf(pet), had = { ...pet };
@@ -40,7 +53,7 @@ test('本来就有普通分支的精灵，分支编号不变', () => {
 });
 test('官方面板的命令：按编号，回捕捉时间和编号，并记下完成；付费或错误的精灵不行', t => {
   const { p, call } = setup(t), pet = P.create(1118, 5, 77), e = S.entries.find(v => v.id === 1); p.bag.push(pet); assert.deepEqual([...call(46075, e.bit)[0].body], [0]); assert.deepEqual(nums(call(43078, 1)[0].body), [0]);
-  assert.equal(call(43076, 77, 2)[0].result, CANNOT); assert.equal(call(43076, 77, 690)[0].result, CANNOT); assert.equal(call(43076, 77, 1)[0].result, UNMET); p.items[POWER] = 1; assert.deepEqual(nums(call(43076, 77, 1).find(m => m.cmd === 43076).body), [77, 1]);
+  assert.equal(call(43076, 77, 2)[0].result, CANNOT); assert.equal(call(43076, 77, 1)[0].result, UNMET); p.items[POWER] = 1; assert.deepEqual(nums(call(43076, 77, 1).find(m => m.cmd === 43076).body), [77, 1]);
   assert.equal(pet.id, GIANT); assert.deepEqual([...call(46075, e.bit)[0].body], [1]); assert.deepEqual(nums(call(43078, 1)[0].body), [1]); const none = S.entries.find(v => !v.items.length && !S.blocked.includes(v)), other = P.create(none.from[0], 50, 79); p.bag.push(other);
   assert.equal(call(43076, 79, none.id)[0].result, UNMET); p.items[STONE] = Rule.stones; call(43076, 79, none.id); assert.deepEqual([other.id, p.items[STONE]], [none.to, 0]);
 });

@@ -3,7 +3,7 @@
  * 超进化。官方是几百个各自的活动面板，大多已经打不开，所以统一放进实验室的精灵进化仓（客户端那边见 evolve-fix.cjs）；
  * 还能打开的面板走官方命令 43076，按官方表的材料。
  */
-const fs = require('node:fs'), P = require('./pets.cjs'), Marks = require('./marks.cjs'), Export = require('../tools/super-evolution.cjs'), Rule = require('../data/super-evolution.json');
+const fs = require('node:fs'), P = require('./pets.cjs'), Marks = require('./marks.cjs'), Export = require('../tools/super-evolution.cjs'), Rule = require('../data/super-evolution.json'), { COMPLETE } = require('./tasks.cjs');
 if (!fs.existsSync(Export.FILE)) Export.run();
 const { paid, noIcon, ...table } = JSON.parse(fs.readFileSync(Export.FILE, 'utf8')), { UNMET, CANNOT } = P.EVOLVE, STONE = Rule.stone;
 const entries = table.entries.map(e => ({ ...e, to: Rule.targets[e.id] || e.to })), COST = [[STONE, Rule.stones]];
@@ -12,7 +12,8 @@ const blocked = entries.filter(e => !P.pets[e.to]), open = entries.filter(e => P
 const official = e => e.items.length > 0 && e.items.every(([id]) => !paid.includes(id) && !noIcon.includes(id));
 /** 精灵 → [{ to, cost, bit }]。官方给同一个进化开了多条的（一键、限时优惠等）合成一条：有正常材料就用官方材料，否则用超进化原石。 */
 const routes = {};
-for (const e of [...open].sort((a, b) => official(b) - official(a))) for (const id of e.from) {
+const rank = e => official(e) * 2 + Rule.prefer.includes(e.id);
+for (const e of [...open].sort((a, b) => rank(b) - rank(a))) for (const id of e.from) {
   if (!P.pets[id] || P.evolutions[P.pets[id].evolveFlag]?.some(b => b.to === e.to)) continue; // 进化仓里本来就有
   const list = routes[id] ??= [], same = list.find(r => r.to === e.to); if (same) same.bit ||= e.bit; else list.push({ to: e.to, cost: official(e) ? e.items : COST, bit: e.bit, from: e.from });
 }
@@ -53,4 +54,8 @@ function spoils(player, boss, random = Math.random) {
   if (boss) for (const pet of player.bag) for (const r of routes[pet.id] || []) for (const [id, n] of r.cost) if (id !== STONE && have(id) < n && !got.has(id) && (n >= Rule.wins || random() < n / Rule.wins)) add(id, Math.min(Math.ceil(n / Rule.wins), n - have(id)));
   for (const [id, n] of got) player.items[id] = have(id) + n; return [...got];
 }
-module.exports = { STONE, Rule, entries, blocked, routes, branches, machine, byId, done, spoils };
+/** 看完一集剧情另发的材料，每集只发一次。 */
+function story(player, task) { const list = Rule.stories[task], got = player.evoStories ??= []; if (!list || got.includes(+task)) return []; got.push(+task); return list; }
+/** 加这条规则之前就看完的剧情，进游戏时补发。 */
+function catchUp(player) { for (const id of Object.keys(Rule.stories)) if (player.tasks[id] === COMPLETE) for (const [item, n] of story(player, id)) player.items[item] = (player.items[item] || 0) + n; }
+module.exports = { story, catchUp, STONE, Rule, entries, blocked, routes, branches, machine, byId, done, spoils };

@@ -3,6 +3,8 @@ const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./by
 const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs');
 /** 告知最新赛尔豆数，客户端自己弹“获得多少” */
 const CHANGE_COINS = 11187;
+/** 部分主线看完后的抽奖面板：奖品只在官方服务端，这里报 4 次机会都用完，免得点了没反应。 */
+const DRAWS = 4, NO_DRAWS = new Set([881, 883, 887, 6097]);
 const { KIND } = Daily, EMPTY = Buffer.alloc(4096), SPOTS = 9, zero = n => Buffer.alloc(n), u32 = (...v) => new Writer().u32(...v).done();
 /**
  * 每个处理函数收到 (会话, 读取器)，返回 Buffer 作为同号回包，返回 undefined 表示已自行回复或不需要回复。
@@ -276,7 +278,7 @@ const H = {
   42023: (s, r) => { const n = Math.min(r.u32(), 20000), w = new Writer().u32(n); for (let i = 0; i < n; i++) w.u8(s.player.bits[r.u32()] ? 1 : 0); return w.done(); },
   42019: (s, r) => { s.setBit(r.u32(), r.u32()); return zero(0); },
   42036: (s, r) => { for (let n = r.u32(); n-- && r.left >= 3;) s.setBit(r.u16(), r.u8()); return zero(0); },
-  46046: (s, r) => { const n = Math.min(r.u32(), 5000), w = new Writer().u32(n); for (let i = 0; i < n; i++) w.u32(s.player.forever[r.u32()] || 0); return w.done(); },
+  46046: (s, r) => { const n = Math.min(r.u32(), 5000), w = new Writer().u32(n); for (let i = 0; i < n; i++) { const k = r.u32(); w.u32(s.player.forever[k] ?? (NO_DRAWS.has(k) ? DRAWS : 0)); } return w.done(); },
   /** 与上一条相同，另一个入口。 */
   46057: (s, r) => H[46046](s, r),
   9003: s => u32(s.player.id, 0),
@@ -288,7 +290,7 @@ const H = {
   45777: () => u32(18),
 };
 class Session {
-  constructor({ store, send, log }) { Object.assign(this, { store, sendRaw: send, log, key: null, player: store.get(), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [] }); Achieve.migrate(this.player); Marks.settle(this.player); this.record(); this.news = []; }
+  constructor({ store, send, log }) { Object.assign(this, { store, sendRaw: send, log, key: null, player: store.get(), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [] }); Achieve.migrate(this.player); Marks.settle(this.player); Super.catchUp(this.player); this.record(); this.news = []; }
   handle({ cmd, body }) {
     const fn = H[cmd], known = !!fn; this.log(known ? '收' : '未实现', cmd, body.length <= 40 ? new Reader(body).rest().join(',') : `${body.length} 字节`);
     if (!fn) { this.counts.set(cmd, (this.counts.get(cmd) || 0) + 1); return this.reply(cmd, EMPTY); }
@@ -321,7 +323,7 @@ class Session {
   taskSteps(id) { return Buffer.concat([u32(id, 0), Tasks.steps(this.player, id)]); }
   /** 客户端按回包逐个弹出奖励；精灵先进仓库，客户端会自己移进背包。 */
   finishTask(cmd, id) {
-    const t = Tasks.complete(this.player, id); if (t.code) return this.error(cmd, t.code); const list = Rewards.give(this.player, t.rewards); let pet;
+    const t = Tasks.complete(this.player, id); if (t.code) return this.error(cmd, t.code); const list = Rewards.give(this.player, [...t.rewards, ...Super.story(this.player, id)]); let pet;
     if (t.pet) { pet = P.create(t.pet, 1, this.store.nextCatchTime(this.player)); this.player.storage.push(pet); Daily.record(this.player, KIND.PET); }
     const up = t.level ? this.player.bag.filter(p => p.level < P.MAX_LEVEL).map(p => [p, P.gainExp(p, P.expAt(p.level + 1) - p.exp)]) : [];
     this.changed(); if (up.length) this.grown(up); return L.taskDone(id, list, pet);
