@@ -32,7 +32,7 @@ jobs:
       - name: 检查
         run: |
           docker run --rm -v "$PWD/standard/test:/seer/test:ro" seer-standard:test node --test test/files.test.cjs test/order-fix.test.cjs test/loader-fix.test.cjs
-          docker run --rm seer-standard:test node -e "const c=require('./src/config.cjs'),fs=require('fs');fs.accessSync(c.font);fs.accessSync(require.resolve('@ruffle-rs/ruffle'));if(c.host!=='0.0.0.0'||c.save!=='/data')process.exit(1);if(!fs.readFileSync(c.font).includes(Buffer.from(c.fontName,'utf16le').swap16()))throw Error('字体名对不上')"
+          docker run --rm seer-standard:test node -e "const c=require('./src/config.cjs'),fs=require('fs'),F=require('./src/font.cjs'),font=F.single(fs.readFileSync(c.font));fs.accessSync(c.font);fs.accessSync(require.resolve('@ruffle-rs/ruffle'));if(c.host!=='0.0.0.0'||c.save!=='/data')process.exit(1);if(F.lacks(font))throw Error('字体缺字：'+F.lacks(font));if(!font.includes(Buffer.from(c.fontName,'utf16le').swap16()))throw Error('字体名对不上')"
           test "$(docker run --rm seer-standard:test ls /seer)" = "$(printf 'data\nnode_modules\npackage.json\nsrc\ntools')"
           docker run --rm seer-standard:test > out.txt 2>&1 && exit 1; cat out.txt; grep -q 找不到标准版客户端归档 out.txt
       - name: 登录 ghcr.io

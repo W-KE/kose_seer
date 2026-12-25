@@ -4,7 +4,7 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const config = require('./config.cjs'), { Splitter, pack } = require('./packet.cjs'), { DEFAULT_KEY } = require('./cipher.cjs'), { cancelRepeats } = require('./loader-fix.cjs'), OrderFix = require('./order-fix.cjs'), MapFix = require('./map-fix.cjs'), Files = require('./files.cjs');
 if (!fs.existsSync(path.join(config.client, 'Client.swf'))) { console.error(`找不到标准版客户端归档：${config.client}\n用环境变量 SEER_STANDARD_DIR 指定位置（Docker 里是把归档目录挂载到 /archive）。`); process.exit(1); }
 if (!fs.existsSync(path.join(config.generated, 'kinds.json'))) require('../tools/export-data.cjs').run();
-const { Session } = require('./game.cjs'), { Store } = require('./store.cjs'), EvolveFix = require('./evolve-fix.cjs'), ConfigFix = require('./config-fix.cjs'), BlankClip = require('./blank-clip.cjs');
+const { Session } = require('./game.cjs'), { Store } = require('./store.cjs'), EvolveFix = require('./evolve-fix.cjs'), ConfigFix = require('./config-fix.cjs'), BlankClip = require('./blank-clip.cjs'), Font = require('./font.cjs');
 const store = new Store(), ruffle = path.dirname(require.resolve('@ruffle-rs/ruffle')), missing = new Set();
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm', '.swf': 'application/x-shockwave-flash', '.xml': 'text/xml', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json' };
 /** host 是浏览器访问用的地址，游戏连接走同一个地址。 */
@@ -27,7 +27,7 @@ const server = http.createServer((q, s) => {
   if (p === '/ip.txt') return send(200, MIME['.txt'], `${config.gameHost}:${config.gamePort}|${config.gameHost}:${config.gamePort}`);
   if (p === '/config/Server.xml') return send(200, MIME['.xml'], serverXml(`${https ? 'https' : 'http'}://${host}`));
   if (p === '/notice' || p === '/cdn') return send(200, MIME['.txt'], '');
-  if (p === '/font') return fs.readFile(config.font, (e, d) => e ? (log('缺字体', config.font, '（用 SEER_STANDARD_FONT 指定一个中文字体）'), send(404, MIME['.txt'], '')) : send(200, 'font/ttf', d));
+  if (p === '/font') return fs.readFile(config.font, (e, d) => e ? (log('缺字体', config.font, '（用 SEER_STANDARD_FONT 指定一个中文字体）'), send(404, MIME['.txt'], '')) : send(200, 'font/ttf', Font.single(d)));
   if (OrderFix.FILES.test(p)) return fs.readFile(path.join(config.client, p), 'utf8', (e, d) => e ? send(404, MIME['.txt'], '') : send(200, MIME['.json'], OrderFix.reorder(d)));
   if (p === BlankClip.FILE) return send(200, MIME['.swf'], BlankClip.build());
   if (PATCHES[p]) return send(200, MIME['.swf'], library(p));
@@ -53,6 +53,7 @@ function connect(ws) {
   log('连接', '建立', ''); ws.on('message', d => { try { splitter.push(Buffer.from(d), p => session.handle(p)); } catch (e) { console.error(e); ws.close(); } });
   ws.on('close', () => log('连接', '断开', session.counts.size ? `未实现命令 ${[...session.counts].map(([k, n]) => `${k}×${n}`).join(' ')}` : ''));
 }
+fs.readFile(config.font, (e, d) => { try { const lost = e ? '' : Font.lacks(Font.single(d)); if (lost) log('字体不全', config.font, `缺“${lost}”，界面上这些字会空着，请用 SEER_STANDARD_FONT 换一个`); } catch (x) { log('字体没法检查', config.font, x.message); } });
 server.listen(config.port, config.host, () => console.log(`标准版：http://${config.host}:${config.port}`));
 // 容器里是 1 号进程，不处理信号的话停止要等到超时。存档每次改动都已落盘。
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => process.exit(0));

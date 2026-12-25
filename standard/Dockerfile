@@ -6,11 +6,11 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 
 FROM node:22-bookworm-slim
-# 开源中文字体（Apache 2.0），界面里的通用字体用它
-RUN apt-get update && apt-get install -y --no-install-recommends fonts-droid-fallback && rm -rf /var/lib/apt/lists/*
+# 开源中文字体文泉驿微米黑（Apache 2.0 / GPL 3），界面里的通用字体用它。要选数字、英文、中文都有的：Droid Sans Fallback 没有数字，界面上的数值会全部空着
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-wqy-microhei && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production TZ=Asia/Shanghai HOST=0.0.0.0 PORT=18770 \
     SEER_STANDARD_DIR=/archive SEER_STANDARD_SAVE=/data \
-    SEER_STANDARD_FONT=/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf SEER_STANDARD_FONT_NAME="Droid Sans Fallback"
+    SEER_STANDARD_FONT=/usr/share/fonts/truetype/wqy/wqy-microhei.ttc SEER_STANDARD_FONT_NAME="WenQuanYi Micro Hei"
 WORKDIR /seer
 COPY --from=deps /seer/node_modules node_modules
 COPY package.json ./

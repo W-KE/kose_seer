@@ -17,7 +17,7 @@ npm test
 |---|---|---|
 | `SEER_STANDARD_DIR` | 官方客户端归档 | `../../seer-standard` |
 | `SEER_STANDARD_SAVE` | 存档目录 | `save/` |
-| `SEER_STANDARD_FONT` `SEER_STANDARD_FONT_NAME` | 界面通用中文字体的文件和英文名，要一起改 | 系统的 `simhei.ttf`、`SimHei` |
+| `SEER_STANDARD_FONT` `SEER_STANDARD_FONT_NAME` | 界面通用中文字体的文件（.ttf 或 .ttc）和英文名，要一起改；字体里必须有数字和英文，否则数值会空着 | 系统的 `simhei.ttf`、`SimHei` |
 | `HOST` | 监听地址 | `127.0.0.1`，只允许本机 |
 | `PORT` | 网页与游戏端口 | `18770` |
 
