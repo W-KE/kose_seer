@@ -15,12 +15,14 @@ function pet(w, p) {
   w.u32(p.catchTime, p.map || 0, 0, p.level, ...(p.mk?.ids || [0, 0, 0]), p.commonHole || 0).u16((p.trait ? 1 : 0) + (p.beads?.length || 0)); if (p.trait) effect(w, 0, 1, 0, traits[p.trait]); for (const b of p.beads || []) effect(w, Tonics.beads[b.item].icon, 2, b.left, Tonics.beads[b.item]); Resist.write(w, p);
   w.u32(0, 0, 0, 0, 0); for (const v of s) w.u32(v, v, v); return w.u32(p.hp, p.hp, p.hp);
 }
+/** 看过哪些引导动画（1013 记下的），每个一位。 */
+const seen = p => { const b = Buffer.alloc(200); for (const i of p.seen || []) b[i >> 3] |= 1 << (i & 7); return b; };
 /** UserInfo.setForLoginInfo，末尾附会话种子 */
 function login(player, seed) {
   const w = new Writer(), t = now(), all = [...player.bag, ...player.reserve, ...player.storage];
   w.u32(player.id, player.regTime).text(player.nick, 16).zero(9 * 4).u32(player.coins, 0).u8(0, 0).u32(0, player.color, 0, 100000).u8(0);
   w.zero(12 * 4).u32(player.map, player.x, player.y, 0, t, 360000, 0).u8(0, 0, 0, 0);
-  w.u32(1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0).zero(80 + 300 + 7 + 23 + 200);
+  w.u32(1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0).zero(80 + 300 + 7 + 23).raw(seen(player));
   w.u32(0, 0, 0, 0, 0, Math.max(...all.map(p => p.level)), all.length, Achieve.points(player), player.title || 0, Achieve.rankMask(player)).zero(6 * 4).zero(14 * 4).u8(0).zero(12 * 4).u32(0);
   w.u32(2, 0, 0).zero(7 * 4).u32(0, 0, 0, 0).text('', 16).u32(0).zero(8 * 4).zero(3 * 4 + 20);
   const tasks = Buffer.alloc(1000); for (const [id, state] of Object.entries(states(player))) { const i = id - 1; tasks[i >> 2] |= state << (i & 3) * 2; } w.raw(tasks);

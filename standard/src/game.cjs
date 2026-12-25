@@ -1,6 +1,6 @@
 'use strict';
 const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Care = require('./care.cjs'), Bosses = require('./bosses.cjs'), Hatch = require('./hatch.cjs'), Clothes = require('./clothes.cjs'), Rewards = require('./rewards.cjs'), Tasks = require('./tasks.cjs'), Story = require('./story.cjs'), Daily = require('./daily.cjs'), Home = require('./home.cjs'), Materials = require('./materials.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
-const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs');
+const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs');
 /** 告知最新赛尔豆数，客户端自己弹“获得多少” */
 const CHANGE_COINS = 11187;
 /** 部分主线看完后的抽奖面板：奖品只在官方服务端，这里报 4 次机会都用完，免得点了没反应。 */
@@ -136,7 +136,7 @@ const H = {
   /** 精灵进化仓：捕捉时间，第几个分支。客户端等到属性更新包才播放进化动画。 */
   2314(s, r) { const pet = s.ownPet(r.u32()), code = s.battle || !pet ? P.EVOLVE.CANNOT : Super.machine(s.player, pet, r.u32()); if (code) return s.error(2314, code); Daily.record(s.player, KIND.CARE); s.changed(); s.reply(2314, zero(4)); s.reply(2508, L.updateProp([pet])); },
   /** 官方活动面板的超进化：捕捉时间，超进化编号。客户端收到后自己重取精灵资料。 */
-  43076(s, r) { const t = r.u32(), id = r.u32(), pet = s.ownPet(t), code = s.battle || !pet ? P.EVOLVE.CANNOT : Super.byId(s.player, pet, id); if (code) return s.error(43076, code); Daily.record(s.player, KIND.CARE); s.changed(); return u32(t, id); },
+  43076(s, r) { const t = r.u32(), id = r.u32(), pet = s.ownPet(t), code = s.battle || !pet ? P.EVOLVE.CANNOT : MainPets.evolve(s.player, pet, id) ?? Super.byId(s.player, pet, id); if (code) return s.error(43076, code); Daily.record(s.player, KIND.CARE); s.changed(); return u32(t, id); },
   /** 某个超进化做过没有：按编号查；按记录位查（1 字节）。 */
   43078: (s, r) => u32(Super.done(s.player, r.u32()) ? 1 : 0),
   46075: (s, r) => Buffer.from([s.player.bits[r.u32()] ? 1 : 0]),
@@ -188,8 +188,8 @@ const H = {
   42400: s => L.hatchery(Hatch.view(s.player)),
   2315(s, r) { const item = r.u32(), code = Hatch.put(s.player, item, r.u32()); if (code) return s.error(2315, code); s.changed(); return zero(4); },
   2316(s, r) { r.u32(); const { code, pet } = Hatch.take(s.player, r.u32(), () => s.store.nextCatchTime(s.player)); if (code) return s.error(2316, code); Daily.record(s.player, KIND.PET); s.changed(); s.reply(2316, zero(4)); s.reply(8004, L.award([], pet)); },
-  /** 取出还没孵好的：种类（1 精元，另外两种没做），道具，位置。 */
-  42403(s, r) { const kind = r.u32(); r.u32(); if (kind !== 1) return s.unknown(42403, kind); const code = Hatch.cancel(s.player, r.u32()); if (code) return s.error(42403, code); s.changed(); return zero(4); },
+  /** 取出还没孵好的：种类（1 精元，2 元神珠，晶核没做），道具，位置。 */
+  42403(s, r) { const kind = r.u32(); r.u32(); if (kind > 2) return s.unknown(42403, kind); const code = (kind === 2 ? Fusion : Hatch).cancel(s.player, r.u32()); if (code) return s.error(42403, code); s.changed(); return zero(4); },
   2344: s => s.error(2344, Hatch.NO_BOOST),
   /* —— 经典任务，规则见 tasks.cjs；后一组编号是每日任务，用法相同 —— */
   2201: (s, r) => s.task(2201, Tasks.accept, r.u32()), 2231: (s, r) => s.task(2231, Tasks.accept, r.u32()),
@@ -275,10 +275,12 @@ const H = {
   /** 总览：最近达成的两条，各大类和合计的完成数。 */
   3454(s) { const [a = [0, 0], b = [0, 0]] = s.player.recent || []; return u32(...a, ...b, ...Achieve.summary(s.player).flat()); },
   /* —— 批量开关、计数：没有记录的都是 0 —— */
-  42023: (s, r) => { const n = Math.min(r.u32(), 20000), w = new Writer().u32(n); for (let i = 0; i < n; i++) w.u8(s.player.bits[r.u32()] ? 1 : 0); return w.done(); },
+  42023: (s, r) => { const n = Math.min(r.u32(), 20000), w = new Writer().u32(n); for (let i = 0; i < n; i++) { const id = r.u32(); w.u8(MainPets.flag(s.player, id) ?? s.player.bits[id] ? 1 : 0); } return w.done(); },
+  /** 客户端记“看过这段引导了”，登录时带回去，不然每次登录都重播：几条，每条编号、是否。 */
+  1013(s, r) { const on = new Set(s.player.seen); for (let n = r.u32(); n-- && r.left >= 8;) { const i = r.u32(); if (r.u32() && i < 1600) on.add(i); else on.delete(i); } s.player.seen = [...on]; s.changed(); return zero(0); },
   42019: (s, r) => { s.setBit(r.u32(), r.u32()); return zero(0); },
   42036: (s, r) => { for (let n = r.u32(); n-- && r.left >= 3;) s.setBit(r.u16(), r.u8()); return zero(0); },
-  46046: (s, r) => { const n = Math.min(r.u32(), 5000), w = new Writer().u32(n); for (let i = 0; i < n; i++) { const k = r.u32(); w.u32(s.player.forever[k] ?? (NO_DRAWS.has(k) ? DRAWS : 0)); } return w.done(); },
+  46046: (s, r) => { const n = Math.min(r.u32(), 5000), w = new Writer().u32(n); for (let i = 0; i < n; i++) { const id = r.u32(); w.u32(MainPets.value(s.player, id) ?? s.player.forever[id] ?? (NO_DRAWS.has(id) ? DRAWS : 0)); } return w.done(); },
   /** 与上一条相同，另一个入口。 */
   46057: (s, r) => H[46046](s, r),
   9003: s => u32(s.player.id, 0),
@@ -288,6 +290,8 @@ const H = {
   45773: () => u32(1, 0),
   /** 登记年龄，同上：回成年，避免客户端按 0 岁限制在线时间。 */
   45777: () => u32(18),
+  /* —— 三主宠与融合，规则见 main-pets.cjs、fusion.cjs —— */
+  ...MainPets.commands, ...Fusion.commands,
 };
 class Session {
   constructor({ store, send, log }) { Object.assign(this, { store, sendRaw: send, log, key: null, player: store.get(), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [] }); Achieve.migrate(this.player); Marks.settle(this.player); Super.catchUp(this.player); this.record(); this.news = []; }
@@ -333,9 +337,14 @@ class Session {
   /** 通知客户端精灵升级了、学会了什么。 */
   grown(list) { this.reply(2508, L.updateProp(list.map(v => v[0]))); const learned = list.filter(v => v[1].learned.length).map(([pet, r]) => ({ pet, learned: r.learned })); if (learned.length) this.reply(2507, L.updateSkill(learned)); }
   exchange(cmd, id, n) {
+    const own = this.battle ? null : MainPets.exchange(this.player, id); if (own?.code) return this.error(cmd, own.code);
+    // 带上精灵，客户端会重取它的资料；背包满时它会改放进待命背包，所以不带，等玩家打开背包再刷新
+    if (own) { this.changed(); const pet = this.player.bag.length < 6 && own.pet; return u32(0, 0, 0, pet ? pet.id : 0, pet ? pet.catchTime : 0, own.items?.length || 0, ...(own.items || []).flat(), 0); }
     const mid = Shop.EXCHANGES[id]; if (!mid) return this.unknown(cmd, id);
     const item = Shop.exchange(this.player, mid, n); if (!item) return this.error(cmd, Shop.GONE); this.changed(); return u32(0, 0, 0, 0, 0, 1, item, n * (Shop.PACKS[mid] || 1), 0);
   }
+  /** 告知最新赛尔豆数。 */
+  coins() { this.reply(CHANGE_COINS, u32(this.player.coins)); }
   itemList() { return Object.entries(this.player.items).filter(([, n]) => n > 0).map(([id, n]) => [+id, n]); }
   /** 客户端自己管理的开关（看过引导等），只存 1。 */
   setBit(id, v) { if (v) this.player.bits[id] = 1; else delete this.player.bits[id]; this.changed(); }
@@ -370,7 +379,8 @@ class Session {
     if (winner && this.wildIndex >= 0) this.wild[this.wildIndex] = null; this.wildIndex = -1; const loot = [];
     if (reward) { const got = Marks.spoils(p, b.foe.pet.level, !!b.boss?.map); if (b.boss?.map) loot.push(...got); } // 野生精灵给的泰坦之灵不弹提示，免得每场都要点
     if (reward && b.boss) { p.coins += b.boss.coins; const first = Bosses.beaten(p, b.boss); if (first) this.reply(41048, u32(b.boss.task, Bosses.COMPLETE)); if (first && b.boss.essence) loot.push([b.boss.essence, 1]); }
-    else if (reward) { const item = Materials.drop(p, b.foe.pet.id); if (item) loot.push([item, 1]); Shop.reward(p, b.foe.pet.level); }
+    else if (reward) { const item = MainPets.stone(p, b.foe.pet.id) || Materials.drop(p, b.foe.pet.id); if (item) loot.push([item, 1]); Shop.reward(p, b.foe.pet.level); }
+    if (b.boss?.gate) loot.push(...MainPets.ended(p, b.boss, reward));
     if (reward && (!b.boss || b.boss.map)) loot.push(...Super.spoils(p, !!b.boss));
     this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); if (reward) { this.reply(CHANGE_COINS, u32(p.coins)); if (loot.length) this.reply(8004, L.award(loot)); }
   }

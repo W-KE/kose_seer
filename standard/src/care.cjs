@@ -26,7 +26,7 @@ const OPS = {
   star(pet, op) { if (!pet.trait) return NO_TRAIT; const now = Traits.traits[pet.trait].star, star = op.to ?? now + 1; if (now >= Traits.MAX_STAR) return NO_STAR; if (star <= now) return LOW_STAR; const next = Traits.atStar(pet.trait, star); if (!next) return NO_STAR; pet.trait = next; },
   levelDown(pet) { if (pet.level <= 1) return CANNOT; pet.level--; pet.exp = P.expAt(pet.level); },
   /** 官方说明：还原成 1 级、学习力清空、性格和天赋重新随机；客户端确认框还写着“恢复为初始状态”，所以退回最初形态。特性和“永久提升”的体力上限没提到会清掉，保留。 */
-  reset(pet, op, random) { while (P.pets[P.pets[pet.id].from]) pet.id = P.pets[pet.id].from; if (pet.form !== pet.id) delete pet.form; Object.assign(pet, { level: 1, exp: P.expAt(1), ev: [0, 0, 0, 0, 0, 0], nature: die(25, random), dv: die(MAX_DV + 1, random), moves: P.defaultMoves(pet.id, 1).map(id => ({ id, pp: P.moves[id].pp })) }); },
+  reset(pet, op, random) { while (P.pets[P.pets[pet.id].from]) pet.id = P.pets[pet.id].from; if (pet.form !== pet.id) delete pet.form; delete pet.locked; Object.assign(pet, { level: 1, exp: P.expAt(1), ev: [0, 0, 0, 0, 0, 0], nature: die(25, random), dv: die(MAX_DV + 1, random), moves: P.defaultMoves(pet.id, 1).map(id => ({ id, pp: P.moves[id].pp })) }); },
 };
 const apply = (pet, op, random = Math.random) => P.keepHp(pet, () => OPS[op.do](pet, op, random)) || 0;
 /** 用药：满了就不浪费；倒下的精灵喝体力药剂会醒过来。 */

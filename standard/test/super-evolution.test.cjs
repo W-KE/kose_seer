@@ -10,8 +10,8 @@ function setup(t) {
 }
 const nums = b => Array.from({ length: b.length / 4 }, (_, i) => b.readUInt32BE(i * 4));
 
-test('官方表 450 条都做得了：来源、目标和材料都是真实的；圣灵谱尼的凭证是付费购买用的，改收原石', () => {
-  assert.equal(S.entries.length, 450); assert.deepEqual(S.blocked, []); assert.deepEqual(S.routes[PUNI].map(r => [r.to, r.cost]), [[5000, [[STONE, Rule.stones]]]]);
+test('官方表 450 条，加上漏掉的炽焰金刚完全体，都做得了：来源、目标和材料都是真实的；圣灵谱尼的凭证是付费购买用的，改收原石', () => {
+  assert.equal(S.entries.length, 451); assert.deepEqual(S.blocked, []); assert.deepEqual(S.routes[PUNI].map(r => [r.to, r.cost]), [[5000, [[STONE, Rule.stones]]]]);
   for (const e of S.entries.filter(e => !S.blocked.includes(e))) { assert.ok(P.pets[e.to].moves.length, e.id); for (const id of e.from) assert.ok(P.pets[id] && id !== e.to, e.id); }
   for (const id of Object.keys(Rule.targets)) assert.ok(S.entries.some(e => e.id === +id), id);
 });

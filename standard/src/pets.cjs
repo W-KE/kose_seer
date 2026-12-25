@@ -25,8 +25,8 @@ function create(id, level, catchTime, extra = {}) {
 }
 /** 全部可用的技能，含第五技能。 */
 const movesOf = pet => pet.fifth ? [...pet.moves, pet.fifth] : pet.moves;
-/** 已经学会的第五技能，第一个是初始的。 */
-const fifths = pet => (pets[pet.id].fifth || []).filter(([id, l]) => l <= pet.level && moves[id]).map(([id]) => id);
+/** 已经学会的第五技能，第一个是初始的。三主宠的要在面板里激活，见 main-pets.cjs。 */
+const fifths = pet => (pet.locked?.fifth ? [] : pets[pet.id].fifth || []).filter(([id, l]) => l <= pet.level && moves[id]).map(([id]) => id);
 /** 官方表里第五技能写着学习等级，所以到级就学会；进化、重置后现在的不适用了就换成初始的。 */
 function learnFifth(pet) { const all = fifths(pet); if (all.includes(pet.fifth?.id)) return; if (all.length) pet.fifth = { id: all[0], pp: moves[all[0]].pp }; else delete pet.fifth; }
 function heal(pet) { pet.hp = statsOf(pet)[0]; for (const m of movesOf(pet)) m.pp = maxPp(pet, m.id); }
