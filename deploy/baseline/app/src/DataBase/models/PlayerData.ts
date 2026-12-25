@@ -33,7 +33,7 @@ const NO_SAVE_FIELDS = new Set([
   '_dirtyFields',     // 内部状态
   '_expAllocation',
   '_publishingExp',
-  '_balanceReward', '_currencyOperations', '_currencyWait', '_currencyDone'
+  '_balanceReward', '_currencyOperations', '_currencyWait', '_currencyDone', '_consumableTail'
 ]);
 
 /** Holds wallet fields stable until a transaction publishes its committed balances. */
@@ -58,6 +58,30 @@ export class PlayerData implements IPlayerInfo {
   private _currencyOperations = 0;
   private _currencyWait: Promise<void> | null = null;
   private _currencyDone: (() => void) | null = null;
+
+  private _consumableTail: Promise<void> = Promise.resolve();
+
+  /** 使用、开关和结算扣除战斗辅助次数时互斥，避免互相覆盖。 */
+  public async AcquireConsumableMutation(): Promise<() => void> {
+    const previous = this._consumableTail;
+    let release!: () => void;
+    this._consumableTail = new Promise<void>(resolve => { release = resolve; });
+    await previous;
+    return release;
+  }
+
+  /** 次数已经由事务写进数据库，这里只同步内存，不再触发一次自动保存。 */
+  public PublishBattleAids(values: Partial<Pick<PlayerData,
+    'twoTimes' | 'threeTimes' | 'autoFight' | 'autoFightTimes' | 'energyTimes' | 'learnTimes'>>): void {
+    Object.assign(this, values);
+    this.ClearDirtyFields(Object.keys(values));
+  }
+
+  /** NoNo 芯片操作已经写进数据库，这里只同步内存。 */
+  public PublishNoNo(values: Partial<PlayerData>): void {
+    Object.assign(this, values);
+    this.ClearDirtyFields(Object.keys(values));
+  }
 
   public async WaitForCurrencyOperations(): Promise<void> { await this._currencyWait; }
 
@@ -222,6 +246,9 @@ export class PlayerData implements IPlayerInfo {
   nonoAi: number;
   nonoBirth: number;
   nonoChargeTime: number;
+  nonoFunctions: string;
+  nonoChipClaims: number;
+  nonoGrowthDay: number;
   // func字段（160位）在数据库中不存储，默认全部开启
   nonoSuperEnergy: number;
   nonoSuperLevel: number;
@@ -365,6 +392,9 @@ export class PlayerData implements IPlayerInfo {
     this.nonoAi = data.nonoAi;
     this.nonoBirth = data.nonoBirth;
     this.nonoChargeTime = data.nonoChargeTime;
+    this.nonoFunctions = data.nonoFunctions;
+    this.nonoChipClaims = data.nonoChipClaims;
+    this.nonoGrowthDay = data.nonoGrowthDay;
     this.nonoSuperEnergy = data.nonoSuperEnergy || 0;
     this.nonoSuperLevel = data.nonoSuperLevel || 0;
     this.nonoSuperStage = data.nonoSuperStage || 0;

@@ -25,7 +25,7 @@ class ItemListRspProto extends BaseProto_1.BaseProto {
             offset += 4;
             buffer.writeUInt32BE(item.expireTime, offset);
             offset += 4;
-            buffer.writeUInt32BE(item.unknown, offset);
+            buffer.writeUInt32BE(item.level, offset);
             offset += 4;
         }
         return buffer;

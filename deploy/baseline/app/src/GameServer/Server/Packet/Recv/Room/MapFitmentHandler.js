@@ -3,7 +3,15 @@ const { Opcode, InjectType } = require('../../../../../shared/decorators');
 const { CommandID } = require('../../../../../shared/protocol/CommandID');
 const { BaseProto } = require('../../../../../shared/proto/base/BaseProto');
 const { PacketEmpty } = require('../../Send/PacketEmpty');
-const { Grant, MapFitmentAlreadyOwned } = require('../../../../Game/Item/MapFitmentRewards');
+const { Grant, IsMapPickup, MapFitmentAlreadyOwned } = require('../../../../Game/Item/MapFitmentRewards');
+const { BuyFitment, FitmentError } = require('../../../../Game/Item/RoomFitments');
+const { InsufficientCoins } = require('../../../../Game/Reward/CommitBalanceReward');
+
+function errorCode(error) {
+    if (error instanceof MapFitmentAlreadyOwned) return 103240;
+    if (error instanceof InsufficientCoins) return 10016;
+    return error instanceof FitmentError ? error.code : 5001;
+}
 const { Logger } = require('../../../../../shared/utils');
 
 class PacketMapFitment extends BaseProto {
@@ -23,11 +31,16 @@ class MapFitmentHandler {
         let reward;
         try {
             if (body.length !== 8) throw new Error('Invalid map furniture request');
-            reward = await Grant(player, body.readUInt32BE(0), body.readUInt32BE(4));
+            const itemId = body.readUInt32BE(0), count = body.readUInt32BE(4);
+            if (IsMapPickup(itemId)) reward = await Grant(player, itemId, count);
+            else {
+                await BuyFitment(player, itemId, count);
+                reward = { itemId, count };
+            }
         } catch (error) {
             Logger.Error('[MapFitmentHandler] Furniture request rejected', error);
             if (player.Session === session && !session.Socket.destroyed)
-                await player.SendPacket(new PacketEmpty(CommandID.BUY_FITMENT).setResult(error instanceof MapFitmentAlreadyOwned ? 103240 : 5001));
+                await player.SendPacket(new PacketEmpty(CommandID.BUY_FITMENT).setResult(errorCode(error)));
             return;
         }
         if (player.Session !== session || session.Socket.destroyed) return;

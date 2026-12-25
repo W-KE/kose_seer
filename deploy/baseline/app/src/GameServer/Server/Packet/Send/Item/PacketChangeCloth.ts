@@ -9,9 +9,9 @@ import { ChangeClothRspProto } from '../../../../../shared/proto/packets/rsp/ite
 export class PacketChangeCloth extends BaseProto {
   private _data: Buffer;
 
-  constructor(userId: number, clothIds: number[]) {
+  constructor(userId: number, clothes: Array<{ id: number; level: number }>) {
     super(CommandID.CHANGE_CLOTH);
-    const proto = new ChangeClothRspProto(userId, clothIds);
+    const proto = new ChangeClothRspProto(userId, clothes);
     this._data = proto.serialize();
   }
 

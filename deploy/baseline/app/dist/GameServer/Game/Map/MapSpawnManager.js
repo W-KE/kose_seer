@@ -81,7 +81,8 @@ class MapSpawnManager extends BaseManager_1.BaseManager {
                 result[ogre.slot] = {
                     petId: ogre.petId,
                     shiny: ogre.shiny,
-                    originalPetId: ogre.originalPetId
+                    originalPetId: ogre.originalPetId,
+                    visitor: ogre.visitor // 节日来访的精灵自带等级
                 };
             }
         }
@@ -186,12 +187,20 @@ class MapSpawnManager extends BaseManager_1.BaseManager {
         }
         return true;
     }
+    /** 整点换了来访精灵：重抽当前地图的野怪，站位 BOSS 不动。 */
+    Redraw(mapId) {
+        if (this._currentMapId === mapId) this._ogres = this.GenerateOgres(mapId);
+    }
+    /** 普通野怪加上节日来访的稀有精灵。 */
+    GenerateOgres(mapId) {
+        return require("../Festival/SpringFestival").AddVisitors(this.Player, mapId, this.GenerateOrdinaryOgres(mapId));
+    }
     /**
      * 生成地图野怪列表
      * @param mapId 地图ID
      * @returns 野怪列表
      */
-    GenerateOgres(mapId) {
+    GenerateOrdinaryOgres(mapId) {
         const mapConfig = GameConfig_1.GameConfig.GetMapConfigById(mapId);
         if (!mapConfig) {
             Logger_1.Logger.Debug(`[MapSpawnManager] 地图无野怪配置: mapId=${mapId}`);

@@ -90,15 +90,16 @@ function diff(before, after) { return Object.fromEntries(EV.map(k => [k, after[k
     assert.deepEqual(diff(before, evOf(lead(ctx))), Object.fromEntries(EV.map((k, i) => [k, yields[i] * 10]).filter(([, v]) => v)));
     results.push({ case: 'learning-card-x10', room474: 100, spt: enemy.id });
   }
-  // 2b. 遗留 learnTimes（仅 GM 可设）不再参与结算：不翻倍、不扣次数、不导致结算失败
+  // 2b. 学习力双倍仪（300035）的剩余次数：本场加点 ×2，并扣掉一次
   {
     const ctx = await account('LegacyLearn', 7, 30);
-    ctx.player.Data.learnTimes = 3;
+    await db.Execute('UPDATE players SET learn_times = 3 WHERE user_id = ?', [ctx.player.Uid]);
+    ctx.player.Data.PublishBattleAids({ learnTimes: 3 });
     const before = evOf(lead(ctx));
     await victory(ctx, 470, 0);
-    assert.deepEqual(diff(before, evOf(lead(ctx))), { evAtk: 10 });
-    assert.equal(ctx.player.Data.learnTimes, 3);
-    results.push({ case: 'legacy-learn-times-ignored', gain: 10 });
+    assert.deepEqual(diff(before, evOf(lead(ctx))), { evAtk: 20 });
+    assert.equal(ctx.player.Data.learnTimes, 2);
+    results.push({ case: 'learning-doubler-item', gain: 20 });
   }
   // 3. 上限：单项 255 截断，不转移到其他项
   {

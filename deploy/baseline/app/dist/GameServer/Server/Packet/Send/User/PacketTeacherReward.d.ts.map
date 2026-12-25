@@ -1,0 +1,1 @@
+{"version":3,"file":"PacketTeacherReward.d.ts","sourceRoot":"","sources":["../../../../../../src/GameServer/Server/Packet/Send/User/PacketTeacherReward.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,SAAS,EAAE,MAAM,4CAA4C,CAAC;AAGvE;;;GAGG;AACH,qBAAa,mBAAoB,SAAQ,SAAS;IAChD,OAAO,CAAC,KAAK,CAAS;gBAEV,eAAe,EAAE,MAAM,EAAE,OAAO,EAAE,MAAM,EAAE;IAM/C,SAAS,IAAI,MAAM;CAG3B"}

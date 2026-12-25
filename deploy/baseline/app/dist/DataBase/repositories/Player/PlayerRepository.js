@@ -442,7 +442,7 @@ class PlayerRepository extends BaseRepository_1.BaseRepository {
         return result.affectedRows >= 0;
     }
     /** Commit battle-owned player counters together with the complete pet snapshot. */
-    async CommitBattlePetReward(userId, petList, experience, learning) {
+    async CommitBattlePetReward(userId, petList, experience, learning, experienceAid) {
         await this._db.Transaction(async (driver) => {
             const assignments = [];
             const conditions = [];
@@ -459,6 +459,12 @@ class PlayerRepository extends BaseRepository_1.BaseRepository {
                 conditions.push('learn_times = ?');
                 values.push(learning.remaining);
                 expected.push(learning.expected);
+            }
+            if (experienceAid) {
+                assignments.push(`${experienceAid.column} = ?`);
+                conditions.push(`${experienceAid.column} = ?`);
+                values.push(experienceAid.remaining);
+                expected.push(experienceAid.expected);
             }
             if (assignments.length) {
                 const player = await driver.execute(`UPDATE players SET ${assignments.join(', ')} WHERE user_id = ? AND ${conditions.join(' AND ')}`, [...values, userId, ...expected]);
@@ -514,6 +520,12 @@ class PlayerRepository extends BaseRepository_1.BaseRepository {
         player.curFreshStage = Number(row.cur_fresh_stage || 0);
         player.maxFreshStage = Number(row.max_fresh_stage || 0);
         player.maxArenaWins = row.max_arena_wins;
+        player.twoTimes = Number(row.two_times || 0);
+        player.threeTimes = Number(row.three_times || 0);
+        player.autoFight = Number(row.auto_fight || 0);
+        player.autoFightTimes = Number(row.auto_fight_times || 0);
+        player.energyTimes = Number(row.energy_times || 0);
+        player.learnTimes = Number(row.learn_times || 0);
         player.hasNono = row.has_nono === 1;
         player.superNono = row.super_nono === 1;
         player.nonoState = row.nono_state;
@@ -526,6 +538,9 @@ class PlayerRepository extends BaseRepository_1.BaseRepository {
         player.nonoAi = row.nono_ai;
         player.nonoBirth = row.nono_birth;
         player.nonoChargeTime = row.nono_charge_time;
+        player.nonoFunctions = row.nono_functions;
+        player.nonoChipClaims = Number(row.nono_chip_claims);
+        player.nonoGrowthDay = Number(row.nono_growth_day);
         player.nonoSuperEnergy = row.nono_super_energy;
         player.nonoSuperLevel = row.nono_super_level;
         player.nonoSuperStage = row.nono_super_stage;

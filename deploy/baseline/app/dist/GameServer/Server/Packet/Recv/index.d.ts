@@ -13,4 +13,5 @@ export * from './Exchange';
 export * from './User';
 export * from './Config';
 export * from './Room';
+export * from './Gacha/GachaHandler';
 //# sourceMappingURL=index.d.ts.map

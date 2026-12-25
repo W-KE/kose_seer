@@ -968,6 +968,17 @@
       "goldReward": 0,
       "vipOnly": false,
       "once": true
+    },
+    {
+      "productId": 200247,
+      "name": "极速孵化剂",
+      "itemIds": [
+        400082
+      ],
+      "coins": 2000,
+      "vipCoins": 2000,
+      "goldReward": 0,
+      "vipOnly": false
     }
   ]
 }

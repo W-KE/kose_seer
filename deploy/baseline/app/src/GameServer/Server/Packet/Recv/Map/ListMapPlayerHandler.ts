@@ -14,5 +14,6 @@ export class ListMapPlayerHandler implements IHandler {
     if (!player) return;
 
     await player.MapManager.HandleListMapPlayer();
+    require('../../../../Game/Festival/Festivals').OnMapReady(player);
   }
 }

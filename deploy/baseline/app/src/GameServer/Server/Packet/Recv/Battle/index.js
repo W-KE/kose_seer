@@ -34,3 +34,5 @@ __exportStar(require("./ArenaHandlers"), exports);
 __exportStar(require("./StarArenaHandlers"), exports);
 
 __exportStar(require("./BattleExperienceHandlers"), exports);
+
+__exportStar(require("./FightSpecialPetHandler"), exports);

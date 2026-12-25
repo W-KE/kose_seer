@@ -43,7 +43,9 @@ class MapManager extends BaseManager_1.BaseManager {
     /**
      * Build map appearance from equipped clothing, never inventory ownership.
      */
-    BuildWornClothes(playerData) {
+    BuildWornClothes(playerData, playerInstance) {
+        if (playerInstance)
+            return playerInstance.ItemManager.GetWornClothes();
         const wornIds = playerData?.clothIds;
         if (Array.isArray(wornIds)) {
             return wornIds
@@ -94,12 +96,12 @@ class MapManager extends BaseManager_1.BaseManager {
         this.Player.MapSpawnManager.OnEnterMap(mapId);
         utils_1.Logger.Debug(`[MapManager] HandleEnterMap clothIds=${JSON.stringify(this.Player.Data.clothIds)}`);
         const userInfo = this.buildUserInfo(this.UserID, this.Player.Data, x, y, this.Player);
-        const currentWornClothIds = this.BuildWornClothes(this.Player.Data).map(c => c.id);
+        const currentWornClothes = userInfo.clothes;
         await this.Player.SendPacket(new Send_1.PacketEnterMap(userInfo, 0, this.Player.ClientProtocol));
         utils_1.Logger.Info('[MapManager] enter map response sent');
-        if (currentWornClothIds.length > 0) {
-            utils_1.Logger.Debug(`[MapManager] enter map self cloth sync=${JSON.stringify(currentWornClothIds)}`);
-            await this.Player.SendPacket(new PacketChangeCloth_1.PacketChangeCloth(this.UserID, currentWornClothIds));
+        if (currentWornClothes.length > 0) {
+            utils_1.Logger.Debug(`[MapManager] enter map self cloth sync=${JSON.stringify(currentWornClothes)}`);
+            await this.Player.SendPacket(new PacketChangeCloth_1.PacketChangeCloth(this.UserID, currentWornClothes));
         }
         await this.sendMapPlayerList(mapId);
         await this.sendMapOgreList(mapId);
@@ -120,9 +122,8 @@ class MapManager extends BaseManager_1.BaseManager {
         });
         if (sent > 0) {
             utils_1.Logger.Info(`[MapManager] broadcast enter map to ${sent} players`);
-            const clothIds = this.Player.Data.clothIds;
-            if (Array.isArray(clothIds) && clothIds.length > 0) {
-                await this._mapVisibility.BroadcastToMap(mapId, new PacketChangeCloth_1.PacketChangeCloth(this.UserID, clothIds), { excludeUserId: this.UserID });
+            if (currentWornClothes.length > 0) {
+                await this._mapVisibility.BroadcastToMap(mapId, new PacketChangeCloth_1.PacketChangeCloth(this.UserID, currentWornClothes), { excludeUserId: this.UserID });
             }
         }
         else {
@@ -132,6 +133,7 @@ class MapManager extends BaseManager_1.BaseManager {
             excludeUserId: this.UserID
         });
         utils_1.Logger.Debug(`[MapManager] enter map refresh player list: mapId=${mapId}, refreshed=${refreshed}`);
+        require('../Festival/Festivals').OnEnterMap(this.Player);
         utils_1.Logger.Info('[MapManager] ===== enter map done =====');
     }
     async HandleLeaveMap() {
@@ -213,6 +215,9 @@ class MapManager extends BaseManager_1.BaseManager {
             utils_1.Logger.Warn(`[MapManager] 鐜╁鏁版嵁涓嶅瓨鍦?${queryId}`);
             return;
         }
+        const tasks = queryId === this.UserID
+            ? this.Player.TaskManager.TaskData
+            : await require("../../../DataBase/DatabaseHelper").DatabaseHelper.Instance.GetInstanceOrCreateNew_TaskData(queryId);
         await this.Player.SendPacket(new GetSimUserInfoRspProto_1.GetSimUserInfoRspProto()
             .setUserId(queryId)
             .setNick(playerData.nick)
@@ -222,14 +227,14 @@ class MapManager extends BaseManager_1.BaseManager {
             .setStatus(0)
             .setMapType(this._onlineTracker.GetPlayerMap(queryId) > 0 ? 1 : 0)
             .setMapId(playerData.mapID)
-            .setIsCanBeTeacher(0)
+            .setIsCanBeTeacher(tasks.IsTaskCompleted(201) ? 1 : 0) // 教官考核通过后资料面板显示教官勋章
             .setTeacherID(playerData.teacherID)
             .setStudentID(playerData.studentID)
             .setGraduationCount(playerData.graduationCount)
             .setVipLevel(playerData.vipStage)
             .setTeamId(playerData.teamInfo.id)
             .setTeamIsShow(playerData.teamInfo.isShow ? 1 : 0)
-            .setClothes(this.BuildWornClothes(playerData)));
+            .setClothes(this.BuildWornClothes(playerData, queryId === this.UserID ? this.Player : this._onlineTracker.GetPlayerSession(queryId)?.Player)));
     }
     /**
      * 澶勭悊淇敼鏄电О
@@ -336,7 +341,7 @@ class MapManager extends BaseManager_1.BaseManager {
         // 鏈嶈鍒楄〃
         const wornClothIds = playerData.clothIds;
         utils_1.Logger.Debug(`[MapManager] buildUserInfo clothIds: ${JSON.stringify(wornClothIds)}`);
-        userInfo.clothes = this.BuildWornClothes(playerData);
+        userInfo.clothes = this.BuildWornClothes(playerData, playerInstance);
         // 绉板彿
         userInfo.curTitle = playerData.curTitle;
         return userInfo;

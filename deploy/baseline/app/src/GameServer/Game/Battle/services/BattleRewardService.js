@@ -8,6 +8,9 @@ const BossSpecialRules_1 = require("../BossSpecialRules");
 const EventTypes_1 = require("../../Event/EventTypes");
 const RewardBoost_1 = require("../../Reward/RewardBoost");
 const SaveTaskState_1 = require("../../Task/SaveTaskState");
+const { ExperienceAid, SpendBattleAid } = require("../../Player/BattleAids");
+// 能量吸收器只作用于野外能源和矿石掉落
+const ENERGY_DROPS = { first: 400001, last: 400040 };
 /**
  * 战斗奖励服务
  * 负责处理战斗胜利后的奖励：经验、金币、捕获等
@@ -54,9 +57,18 @@ class BattleRewardService {
                 const expTier = (trainRoom || trainMapId === 485) && trainParam2 >= 111 && trainParam2 <= 265 && trainParam2 % 10 >= 1 && trainParam2 % 10 <= 5 ? trainParam2 % 10 : 0;
                 const evTrain = !expTier && trainRoom && trainParam2 >= 0 && trainParam2 <= 4 ? trainRoom : undefined;
                 const dexAura = await require("../../Progression/PlayModes").GetDexAura(userId);
-                const learningMultiplier = boosts.learning.multiplier * (dexAura.evMult || 1);
+                // 次数类加速器与限时加成不叠加，取倍率高的；没用上的不扣次数。
+                const aid = ExperienceAid(this._player.Data);
+                const experienceUse = aid && aid.multiplier > boosts.experience.multiplier ? aid : undefined;
+                const experienceMultiplier = experienceUse ? experienceUse.multiplier : boosts.experience.multiplier;
+                const learner = this._player.PetManager.GetPetByCatchTime(battle.player.catchTime);
+                const effort = learner ? learner.evHp + learner.evAtk + learner.evDef + learner.evSpAtk + learner.evSpDef + learner.evSpeed : 510;
+                const learnTimes = this._player.Data.learnTimes || 0;
+                const learningUse = learnTimes > 0 && boosts.learning.multiplier < 2 && !expTier && effort < 510
+                    ? { expected: learnTimes, remaining: learnTimes - 1 } : undefined;
+                const learningMultiplier = (learningUse ? 2 : boosts.learning.multiplier) * (dexAura.evMult || 1);
                 const coinExpScale = 1 + (dexAura.coinExpBonus || 0);
-                expGained = Math.floor((expTier ? [0, 1800, 5400, 12000, 24000, 42000][expTier] : this.CalculateExpReward(battle.enemy.level, battle.enemy.id, mapId, slot)) * boosts.experience.multiplier * coinExpScale);
+                expGained = Math.floor((expTier ? [0, 1800, 5400, 12000, 24000, 42000][expTier] : this.CalculateExpReward(battle.enemy.level, battle.enemy.id, mapId, slot)) * experienceMultiplier * coinExpScale * require("../../NoNo/NoNoChips").BattleExperienceScale(this._player.Data));
                 coinsGained = Math.floor(this.CalculateCoinsReward(battle.enemy.level) * boosts.coins.multiplier * coinExpScale);
                 const catchTime = battle.player.catchTime;
                 if (!this._player.PetManager.GetPetByCatchTime(catchTime))
@@ -65,7 +77,8 @@ class BattleRewardService {
                     noEvGain: expTier > 0,
                     fixedEv: evTrain ? { field: evTrain[0], amount: evTrain[1] * learningMultiplier } : undefined,
                     learningMultiplier,
-                    storedExperience: boosts.experience.multiplier > 1 ? expGained : Math.floor(expGained * 0.5),
+                    storedExperience: experienceMultiplier > 1 ? expGained : Math.floor(expGained * 0.5),
+                    experienceUse, learningUse,
                 });
                 const rewardedPet = this._player.PetManager.GetPetByCatchTime(catchTime);
                 if (!rewardedPet)
@@ -86,6 +99,9 @@ class BattleRewardService {
             stage = 'items';
             const droppedItems = this.ProcessDropItems(mapId, slot, originalPetId || battle.enemy.id);
 droppedItems.push(...require("./BossMaterialDrops").GetBossMaterialDrops(battle, this._player));
+            const energyDrops = droppedItems.filter(drop => drop.itemId >= ENERGY_DROPS.first && drop.itemId <= ENERGY_DROPS.last);
+            if (energyDrops.length && await SpendBattleAid(this._player, 'energyTimes'))
+                for (const drop of energyDrops) drop.count *= 2;
             for (const drop of droppedItems) {
                 if (!await this._player.ItemManager.GiveItem(drop.itemId, drop.count, EventTypes_1.ItemGainSource.DROP)) {
                     throw new Error(`Drop reward was not persisted: ${drop.itemId}`);
@@ -94,6 +110,8 @@ droppedItems.push(...require("./BossMaterialDrops").GetBossMaterialDrops(battle,
                 utils_1.Logger.Info(`[BattleRewardService] 掉落物品已添加到背包: ItemId=${drop.itemId}, Count=${drop.count}`);
             }
             result.droppedItems.push(...await require("../../Map/MysteryMonActivity").GrantMysteryFragments(this._player, battle, mapId, slot));
+            result.droppedItems.push(...await require("../../Festival/Festivals").GrantSantaGift(this._player, battle, mapId));
+            await require("../../Festival/IceKing").WinFight(this._player, battle, mapId);
             // 刻印掉落：须在本场首胜登记（下面 spt 阶段）之前判断是否已首胜
             stage = 'countermarks';
             const markBoss = battle.bossMapId === undefined || battle.universeBoss ? null : BossAbilityConfig_1.BossAbilityConfig.Instance.GetBossConfigByMapAndParam(battle.bossMapId, battle.bossParam2);
@@ -184,6 +202,7 @@ droppedItems.push(...require("./BossMaterialDrops").GetBossMaterialDrops(battle,
             this._player.ChallengeProgressManager.MarkSPTBossDefeated(sptInfo.sptId);
             if (sptInfo.sptId === 1) {
                 await (0, SaveTaskState_1.SaveFinishedTask)(this._player.TaskManager.TaskData, 301);
+                settlement.finishedTaskId = 301;
             }
             utils_1.Logger.Info(`[BattleRewardService] SPT BOSS首次击败: MapId=${battle.bossMapId}, Param2=${battle.bossParam2}, SPTId=${sptInfo.sptId}, PetName=${bossConfig.petName}`);
             if (sptInfo.rewardItemId && sptInfo.rewardItemId > 0) {

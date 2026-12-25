@@ -19,7 +19,14 @@
       "name": "防寒套装制作",
       "type": "normal",
       "requiredProgress": 3,
-      "rewards": {}
+      "rewards": {
+        "items": [
+          {
+            "itemId": 400052,
+            "count": 1
+          }
+        ]
+      }
     },
     "8": {
       "name": "西塔的珍贵回忆",
@@ -180,6 +187,11 @@
           }
         ]
       }
+    },
+    "62": {
+      "name": "冰系精灵争霸赛开幕式",
+      "type": "story",
+      "rewards": {}
     },
     "79": {
       "name": "寻访哈莫雷特的族人",
@@ -387,6 +399,20 @@
             "value": 4000
           }
         ]
+      },
+      "choiceSuitItems": {
+        "1": [
+          100346,
+          100347,
+          100348,
+          100349
+        ],
+        "2": [
+          100350,
+          100351,
+          100352,
+          100353
+        ]
       }
     },
     "96": {
@@ -453,7 +479,17 @@
     "201": {
       "name": "教官考核",
       "type": "story",
-      "rewards": {}
+      "parentTaskId": 301,
+      "requiredProgress": 7,
+      "orderedProgress": true,
+      "rewards": {
+        "items": [
+          {
+            "itemId": 100062,
+            "count": 1
+          }
+        ]
+      }
     },
     "300": {
       "name": "领普尼真身",
@@ -463,37 +499,86 @@
     "401": {
       "name": "每日任务之毛毛",
       "type": "daily",
-      "rewards": {}
+      "rewards": {
+        "special": [
+          {
+            "type": 3,
+            "value": 2000
+          }
+        ]
+      }
     },
     "402": {
       "name": "每日任务之小火猴武学梦想",
       "type": "daily",
-      "rewards": {}
+      "rewards": {
+        "special": [
+          {
+            "type": 3,
+            "value": 2000
+          }
+        ]
+      }
     },
     "403": {
       "name": "布布种子每日任务",
       "type": "daily",
-      "rewards": {}
+      "rewards": {
+        "special": [
+          {
+            "type": 3,
+            "value": 2000
+          }
+        ]
+      }
     },
     "404": {
       "name": "每日任务之伊优环保任务",
       "type": "daily",
-      "rewards": {}
+      "rewards": {
+        "special": [
+          {
+            "type": 3,
+            "value": 2000
+          }
+        ]
+      }
     },
     "405": {
       "name": "每日任务之比比鼠的发电能源",
       "type": "daily",
-      "rewards": {}
+      "rewards": {
+        "special": [
+          {
+            "type": 3,
+            "value": 2000
+          }
+        ]
+      }
     },
     "406": {
       "name": "每日任务之爱捉迷藏的幽浮",
       "type": "daily",
-      "rewards": {}
+      "rewards": {
+        "special": [
+          {
+            "type": 3,
+            "value": 2000
+          }
+        ]
+      }
     },
     "407": {
       "name": "利牙鱼的口腔护理",
       "type": "daily",
-      "rewards": {}
+      "rewards": {
+        "special": [
+          {
+            "type": 3,
+            "value": 2000
+          }
+        ]
+      }
     },
     "461": {
       "name": "领NoNo",
@@ -515,7 +600,7 @@
     },
     "463": {
       "name": "斯诺星的米鲁",
-      "type": "daily",
+      "type": "story",
       "rewards": {
         "special": [
           {

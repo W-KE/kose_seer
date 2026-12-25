@@ -19,6 +19,7 @@ let ListMapPlayerHandler = class ListMapPlayerHandler {
         if (!player)
             return;
         await player.MapManager.HandleListMapPlayer();
+        require('../../../../Game/Festival/Festivals').OnMapReady(player);
     }
 };
 exports.ListMapPlayerHandler = ListMapPlayerHandler;

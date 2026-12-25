@@ -148,7 +148,7 @@ class PetManager extends BaseManager_1.BaseManager {
      */
     async HandleGetPetList() {
         // 获取所有精灵（背包+仓库）
-        const allPets = this.PetData.PetList;
+        const allPets = this.PetData.PetList.filter(pet => !pet.isReleased);
         // 排序：首发精灵第一个，其他按 catchTime 升序
         const sortedPets = [...allPets].sort((a, b) => {
             // 首发精灵排在最前面
@@ -220,7 +220,7 @@ class PetManager extends BaseManager_1.BaseManager {
             for (let i = 0; i < count; i++) {
                 const catchTime = body.readUInt32BE(4 + i * 8);
                 const pet = this.PetData.GetPetByCatchTime(catchTime);
-                if (!pet || pet.isInBag || pet.petId !== body.readUInt32BE(8 + i * 8) || selected.has(catchTime)) {
+                if (!pet || pet.isInBag || pet.isReleased || Number(pet.course) > 0 || pet.petId !== body.readUInt32BE(8 + i * 8) || selected.has(catchTime)) {
                     await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(command).setResult(5001));
                     return;
                 }
@@ -336,7 +336,7 @@ class PetManager extends BaseManager_1.BaseManager {
             }
             const pet = this.PetData.GetPetByCatchTime(catchTime);
             const bagCount = this.PetData.GetPetsInBag().length;
-            if (!pet || (!pet.isInBag && bagCount >= 6)) {
+            if (!pet || pet.isReleased || Number(pet.course) > 0 || (!pet.isInBag && bagCount >= 6)) {
                 await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.PET_RELEASE).setResult(5001));
                 return;
             }
@@ -599,7 +599,7 @@ class PetManager extends BaseManager_1.BaseManager {
         }
         const pet = this.PetData.GetPet(petId);
         const { inBag } = this.PetData.GetPetCount();
-        if (pet && !pet.isInBag && inBag < 6) {
+        if (pet && !pet.isInBag && !(Number(pet.course) > 0) && inBag < 6) {
             pet.isInBag = true;
             await DatabaseHelper_1.DatabaseHelper.Instance.SavePetData(this.PetData);
             await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.PET_BARGE_LIST));
@@ -622,7 +622,7 @@ class PetManager extends BaseManager_1.BaseManager {
     /**
      * 处理增加精灵经验（按catchTime查找）
      */
-    async HandleAddPetExpByCatchTime(catchTime, expAmount, defeatedPetId, boost) {
+    async HandleAddPetExpByCatchTime(catchTime, expAmount, defeatedPetId, boost, prepare) {
         const release = await this.PetData.AcquireMutation();
         let releasePool;
         try {
@@ -639,6 +639,7 @@ class PetManager extends BaseManager_1.BaseManager {
                 return false;
             }
             const candidate = JSON.parse(JSON.stringify(pet));
+            prepare?.(candidate); // 随经验一起保存的其他改动
             // 仅胜利结算传入被击败精灵 ID；直接加经验和经验分配不附赠学习力。
             // 与经验共用一个候选快照、变更锁和严格持久化边界。
             // 学习力训练室只加本室单项；经验特训不加学习力。其余战斗按被击败精灵产出。
@@ -678,11 +679,13 @@ class PetManager extends BaseManager_1.BaseManager {
                     publishPool = () => pool.publish(balance);
                 }
             }
-            if (poolChange || boost?.learningUse) {
-                await this.PetData.CommitPetUpdate(pet, candidate, staged => new PlayerRepository_1.PlayerRepository().CommitBattlePetReward(this.UserID, staged.ToRow().pet_list, poolChange, boost?.learningUse), () => {
+            if (poolChange || boost?.learningUse || boost?.experienceUse) {
+                await this.PetData.CommitPetUpdate(pet, candidate, staged => new PlayerRepository_1.PlayerRepository().CommitBattlePetReward(this.UserID, staged.ToRow().pet_list, poolChange, boost?.learningUse, boost?.experienceUse), () => {
                     publishPool?.();
                     if (boost?.learningUse)
-                        this.Player.Data.PublishLearnTimes(boost.learningUse.remaining);
+                        this.Player.Data.PublishBattleAids({ learnTimes: boost.learningUse.remaining });
+                    if (boost?.experienceUse)
+                        this.Player.Data.PublishBattleAids({ [boost.experienceUse.field]: boost.experienceUse.remaining });
                 });
             }
             else {
@@ -939,7 +942,7 @@ class PetManager extends BaseManager_1.BaseManager {
         try {
             // 1. 验证精灵存在
             const pet = this.PetData.GetPetByCatchTime(catchTime);
-            if (!pet) {
+            if (!pet || Number(pet.course) > 0) {
                 utils_1.Logger.Warn(`[PetManager] 精灵不存在: UserID=${this.UserID}, CatchTime=${catchTime}`);
                 await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.PET_SET_EXP).setResult(5001));
                 return;

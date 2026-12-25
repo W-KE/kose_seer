@@ -40,6 +40,7 @@ export declare const CommandID: {
     readonly CHANGE_COLOR: 2063;
     readonly GET_REQUEST_AWARD: 2064;
     readonly EXCHANGE_NEXYEAR: 2065;
+    readonly PET_SCHEDULE: 1109;
     readonly PEOPLE_WALK: 2101;
     readonly CHAT: 2102;
     readonly DANCE_ACTION: 2103;

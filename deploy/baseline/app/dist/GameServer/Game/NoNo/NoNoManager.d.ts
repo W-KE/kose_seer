@@ -24,10 +24,6 @@ export declare class NoNoManager extends BaseManager {
      */
     HandleNoNoCure(): Promise<void>;
     /**
-     * 处理 NoNo 玩�?
-     */
-    HandleNoNoPlay(): Promise<void>;
-    /**
      * 处理 NoNo 跟随或回家
      */
     HandleNoNoFollowOrHoom(action: number): Promise<void>;
@@ -40,25 +36,13 @@ export declare class NoNoManager extends BaseManager {
      */
     HandleNoNoChangeName(newName: string): Promise<void>;
     /**
-     * 处理NoNo芯片合成
-     */
-    HandleNoNoChipMixture(): Promise<void>;
-    /**
      * 处理NoNo经验管理
      */
     HandleNoNoExpadm(): Promise<void>;
     /**
-     * 处理NoNo使用工具
-     */
-    HandleNoNoImplementTool(toolId?: number): Promise<void>;
-    /**
      * 处理修改NoNo颜色
      */
     HandleNoNoChangeColor(newColor?: number): Promise<void>;
-    /**
-     * 处理获取NoNo芯片
-     */
-    HandleNoNoGetChip(chipType: number): Promise<void>;
     /**
      * 处理增加NoNo能量和心�?
      */
@@ -83,30 +67,6 @@ export declare class NoNoManager extends BaseManager {
      * 处理NoNo帮助经验
      */
     HandleNoNoHelpExp(): Promise<void>;
-    /**
-     * 处理NoNo心情变化
-     */
-    HandleNoNoMateChange(delta?: number): Promise<void>;
-    /**
-     * 处理NoNo充电
-     */
-    HandleNoNoCharge(): Promise<void>;
-    /**
-     * 处理NoNo开始执行任�?
-     */
-    HandleNoNoStartExe(): Promise<void>;
-    /**
-     * 处理NoNo结束执行任务
-     */
-    HandleNoNoEndExe(): Promise<void>;
-    /**
-     * 处理NoNo开�?关闭
-     */
-    HandleNoNoCloseOpen(_action: number): Promise<void>;
-    /**
-     * 处理NoNo执行列表
-     */
-    HandleNoNoExeList(): Promise<void>;
     /**
      * 处理开启超级NoNo (CMD 80001)
      */

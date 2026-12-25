@@ -11,6 +11,7 @@ function GetStoryEncounter(player, mapId, region) {
     if (player.Data.mapID !== mapId) return null;
     if (encounter.activity === true) {
         if (player.Data.actionType === 1 || player.BattleManager.GetCurrentBattle()) return null;
+        if (encounter.festival && !require("../Festival/Festivals").IsOpen(encounter.festival)) return null;
         if (encounter.requiresSuperNoNo && !player.Data.superNono) return null;
         if (encounter.requiredClothId && !player.Data.clothIds.includes(encounter.requiredClothId)) return null;
         if (encounter.requiredRecord !== undefined) {

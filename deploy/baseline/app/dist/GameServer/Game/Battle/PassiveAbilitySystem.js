@@ -9,6 +9,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.PassiveAbilitySystem = void 0;
 const utils_1 = require("../../../shared/utils");
 const BossAbilityManager_1 = require("./BossAbility/BossAbilityManager");
+const EnergyBeads_1 = require("../Pet/EnergyBeads");
 const GameConfig_1 = require("../../../shared/config/game/GameConfig");
 /**
  * 被动能力系统类
@@ -47,7 +48,8 @@ class PassiveAbilitySystem {
         }
         for (const effect of effectList) {
             // 特性状态2表示已激活
-            if (effect.status !== 2) {
+            // 能量珠也存在 effectList 里，由 EnergyBeads 直接加到能力值上
+            if (effect.status !== 2 || (0, EnergyBeads_1.IsBead)(effect)) {
                 continue;
             }
             const abilityId = effect.itemId ?? effect.effectID;

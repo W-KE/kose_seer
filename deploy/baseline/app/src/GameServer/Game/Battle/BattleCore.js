@@ -235,7 +235,7 @@ class BattleCore {
             }
         }
         // 基础暴击率计算
-        let critRate = skill.critRate || 1;
+        let critRate = (skill.critRate || 1) + (attacker.beadCritRate || 0);
         const speedStage = attacker.battleLv[4] || 0;
         const bonusCrit = Math.max(0, speedStage); // 速度等级正值增加暴击
         // 应用暴击率修正效果

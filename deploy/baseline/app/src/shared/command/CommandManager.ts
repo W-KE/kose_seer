@@ -141,10 +141,9 @@ export class CommandManager {
       }
     });
 
-    // 处理 Ctrl+C
+    // readline 会截走 Ctrl+C，转给进程的 SIGINT 处理：存档后退出，与 exit 命令相同
     this.rl.on('SIGINT', () => {
-      console.log('\n\x1b[33m⚠ 按 Ctrl+C 再次或输入 "exit" 退出\x1b[0m');
-      this.rl.prompt();
+      process.emit('SIGINT' as any);
     });
   }
 

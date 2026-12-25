@@ -1,11 +1,15 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.InsufficientCoins = void 0;
 exports.CommitBalanceReward = CommitBalanceReward;
 const DatabaseManager_1 = require("../../../DataBase/DatabaseManager");
+class InsufficientCoins extends Error {
+}
+exports.InsufficientCoins = InsufficientCoins;
 /** Caller provides the durable claim/task write; both it and balances commit together. */
-async function CommitBalanceReward(player, reward, record) {
+async function CommitBalanceReward(player, reward, record, cost = { coins: 0 }) {
     const amounts = [reward.coins ?? 0, reward.gold ?? 0, reward.experience ?? 0];
-    if (amounts.some(n => !Number.isSafeInteger(n) || n < 0 || n > 0x7FFFFFFF)) {
+    if ([...amounts, cost.coins].some(n => !Number.isSafeInteger(n) || n < 0 || n > 0x7FFFFFFF)) {
         throw new Error('Invalid balance reward');
     }
     const releaseInventory = await player.ItemManager.ItemData.AcquireReward();
@@ -30,8 +34,10 @@ async function CommitBalanceReward(player, reward, record) {
                     if (!dirty.includes(key) && cached !== stored[i])
                         throw new Error('Reward wallet cache is stale');
                     const base = dirty.includes(key) ? cached : stored[i];
-                    const result = base + amounts[i];
-                    if (!Number.isSafeInteger(base) || base < 0 || !Number.isSafeInteger(result) || result > 0x7FFFFFFF) {
+                    const result = base + amounts[i] - (key === 'coins' ? cost.coins : 0);
+                    if (key === 'coins' && cost.coins && result < 0)
+                        throw new InsufficientCoins('Not enough coins');
+                    if (!Number.isSafeInteger(base) || base < 0 || !Number.isSafeInteger(result) || result < 0 || result > 0x7FFFFFFF) {
                         throw new Error('Reward balance out of range');
                     }
                     return result;

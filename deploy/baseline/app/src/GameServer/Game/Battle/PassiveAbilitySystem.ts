@@ -10,6 +10,7 @@ import { IBattlePet } from '../../../shared/models/BattleModel';
 import { IEffectResult } from './effects/core/EffectContext';
 import { BossAbilityManager } from './BossAbility/BossAbilityManager';
 import { IAbilityEntry } from './BossAbility/BossAbilityConfig';
+import { IsBead } from '../Pet/EnergyBeads';
 import { GameConfig } from '../../../shared/config/game/GameConfig';
 
 /**
@@ -58,7 +59,8 @@ export class PassiveAbilitySystem {
 
     for (const effect of effectList) {
       // 特性状态2表示已激活
-      if (effect.status !== 2) {
+      // 能量珠也存在 effectList 里，由 EnergyBeads 直接加到能力值上
+      if (effect.status !== 2 || IsBead(effect)) {
         continue;
       }
 

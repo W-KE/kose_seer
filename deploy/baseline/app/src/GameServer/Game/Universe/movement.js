@@ -188,7 +188,7 @@ function clothesChanged(player) { changeActorSpeed(player, footSpeed(player)); }
 function petShown(player, pet) {
     const pos = positions.get(player);
     if (!pos) return;
-    const mounted = Number(player.Data.actionType) === 1 ? null : mountSpeed(pet);
+    const mounted = Number(player.Data.actionType) > 0 ? null : mountSpeed(pet);
     if (mounted !== null) changeActorSpeed(player, mounted, true);
     else if (pos.mountShown) changeActorSpeed(player, footSpeed(player), false);
 }
@@ -304,8 +304,8 @@ function accept(player, request) {
     if (mapId < 9700 || mapId > 9794) return true;
     const config = catalog(), scene = config.scenes.find(item => item.mapId === mapId), pos = positions.get(player);
     if (!scene || !pos || pos.mapId !== mapId || !walkable(scene, request.x, request.y)) return false;
-    const now = Date.now(), flying = Number(player.Data.actionType) === 1;
-    if (Number(request.walkType) !== (flying ? 1 : 0)) return false;
+    const now = Date.now(), flying = Number(player.Data.actionType) > 0;
+    if (Number(request.walkType) !== (Number(player.Data.actionType) || 0)) return false;
     let result;
     if (flying) {
         const estimated = positionAt(pos, now);

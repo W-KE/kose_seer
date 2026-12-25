@@ -9,6 +9,7 @@ exports.assignInnateTrait = assignInnateTrait;
 exports.isTraitItem = isTraitItem;
 exports.applyTraitItem = applyTraitItem;
 const GameConfig_1 = require("../../../shared/config/game/GameConfig");
+const { IsBead } = require("./EnergyBeads");
 const TRAIT_MIN = 1006;
 const TRAIT_MAX = 1045;
 function num(value) {
@@ -40,7 +41,7 @@ function rollTrait(exceptId = 0) {
     return list[Math.floor(Math.random() * list.length)];
 }
 function currentTraitId(pet) {
-    const effect = pet.effectList && pet.effectList[0];
+    const effect = pet.effectList?.find(entry => !IsBead(entry));
     return num(effect?.effectID || effect?.itemId);
 }
 function applyTrait(pet, ability) {
@@ -50,11 +51,11 @@ function applyTrait(pet, ability) {
             leftCount: -1,
             effectID: ability.abilityId,
             args: (ability.args || []).join(' '),
-        }];
-    pet.effectCount = 1;
+        }, ...(pet.effectList || []).filter(IsBead)];
+    pet.effectCount = pet.effectList.length;
 }
 function assignInnateTrait(pet) {
-    if (pet.effectList && pet.effectList.length > 0)
+    if (currentTraitId(pet) > 0)
         return;
     if (!speciesAllowsTrait(pet.petId))
         return;

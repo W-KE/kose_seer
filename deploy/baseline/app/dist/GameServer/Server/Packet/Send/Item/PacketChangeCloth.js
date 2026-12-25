@@ -10,9 +10,9 @@ const ChangeClothRspProto_1 = require("../../../../../shared/proto/packets/rsp/i
  */
 class PacketChangeCloth extends BaseProto_1.BaseProto {
     _data;
-    constructor(userId, clothIds) {
+    constructor(userId, clothes) {
         super(CommandID_1.CommandID.CHANGE_CLOTH);
-        const proto = new ChangeClothRspProto_1.ChangeClothRspProto(userId, clothIds);
+        const proto = new ChangeClothRspProto_1.ChangeClothRspProto(userId, clothes);
         this._data = proto.serialize();
     }
     serialize() {

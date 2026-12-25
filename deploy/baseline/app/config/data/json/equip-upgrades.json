@@ -1,0 +1,26 @@
+{
+  "说明": "upgrades 与客户端 EquipXmlConfig 一致（sendId、level、材料和催化剂），概率在官方表里都是 100%；percentByLevel 与客户端 ItemTipXMLInfo 的“精灵属性”说明一致。改动时两边要一起改。400054 是强化合成剂。",
+  "equips": [
+    {
+      "itemId": 100266, "name": "灵能束腰", "stat": "maxHp", "percentByLevel": [3, 4, 5],
+      "upgrades": [
+        { "sendId": 1, "level": 2, "cost": [[400054, 1], [400002, 5], [400001, 8], [400016, 3]] },
+        { "sendId": 2, "level": 3, "cost": [[400054, 1], [400002, 10], [400001, 15], [400016, 5]] }
+      ]
+    },
+    {
+      "itemId": 100267, "name": "金布甲", "stat": "def", "percentByLevel": [3, 4, 5],
+      "upgrades": [
+        { "sendId": 3, "level": 2, "cost": [[400054, 1], [400010, 3], [400006, 2], [400007, 2]] },
+        { "sendId": 4, "level": 3, "cost": [[400054, 1], [400010, 5], [400006, 4], [400007, 4]] }
+      ]
+    },
+    {
+      "itemId": 100268, "name": "无敌之气", "stat": "spDef", "percentByLevel": [3, 4, 5],
+      "upgrades": [
+        { "sendId": 5, "level": 2, "cost": [[400054, 1], [400012, 1], [400004, 5], [400008, 2]] },
+        { "sendId": 6, "level": 3, "cost": [[400054, 1], [400012, 2], [400004, 8], [400008, 4]] }
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { Opcode, InjectType } from '../../../../../shared/decorators';
 import { CommandID } from '../../../../../shared/protocol/CommandID';
 import { FitmentUseringReqProto } from '../../../../../shared/proto/packets/req/room/FitmentUseringReqProto';
 import { FitmentUseringRspProto, IFitmentInfo } from '../../../../../shared/proto/packets/rsp/room/FitmentUseringRspProto';
+import { GetPlaced } from '../../../../Game/Item/RoomFitments';
 import { Logger } from '../../../../../shared/utils/Logger';
 
 /**
@@ -30,9 +31,7 @@ export class FitmentUseringHandler implements IHandler {
         `owner=${targetUserId}`
       );
 
-      // TODO: 从数据库加载目标用户的家具列表
-      // 暂时返回空列表
-      const fitments: IFitmentInfo[] = [];
+      const fitments: IFitmentInfo[] = await GetPlaced(targetUserId);
 
       // 构建响应
       const rsp = new FitmentUseringRspProto();

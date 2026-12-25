@@ -258,7 +258,7 @@ class PetData extends BaseData_1.BaseData {
      */
     GetPetsInStorage() {
         return this.PetList
-            .filter(p => !p.isInBag)
+            .filter(p => !p.isInBag && !p.isReleased)
             .sort((a, b) => a.catchTime - b.catchTime);
     }
     /**

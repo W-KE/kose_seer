@@ -267,14 +267,7 @@ class LoginManager {
                 utils_1.Logger.Warn(`[LoginManager] 玩家没有背包精灵！UserID=${userID}`);
             }
             // 当前穿戴只取 clothIds；背包拥有不等于已经装备。
-            const wornClothIds = playerInstance.Data.clothIds;
-            const clothList = (Array.isArray(wornClothIds)
-                ? wornClothIds.map(id => Number(id) || 0).filter(id => id > 0)
-                : [])
-                .map(id => ({
-                id,
-                level: 0
-            }));
+            const clothList = playerInstance.ItemManager.GetWornClothes();
             proto.clothList = clothList;
             utils_1.Logger.Info(`[LoginManager] 服装数据: 共${clothList.length}个服装`);
             // 加载挑战进度数据并填充到 Proto

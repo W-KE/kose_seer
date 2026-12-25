@@ -21,3 +21,12 @@ __exportStar(require("./ItemListHandler"), exports);
 __exportStar(require("./RewardBoostHandler"), exports);
 __exportStar(require("./MultiItemBuyHandler"), exports);
 //# sourceMappingURL=index.js.map
+
+__exportStar(require("./ExchangeClothHandler"), exports);
+__exportStar(require("./OreSaleHandler"), exports);
+__exportStar(require("./ItemClaimHandlers"), exports);
+__exportStar(require("./BattleAidHandlers"), exports);
+__exportStar(require("./EquipUpgradeHandler"), exports);
+
+__exportStar(require("./NewYearEggHandler"), exports);
+__exportStar(require("./PetScheduleHandler"), exports);

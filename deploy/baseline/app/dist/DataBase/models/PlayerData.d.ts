@@ -26,6 +26,13 @@ export declare class PlayerData implements IPlayerInfo {
     private _currencyOperations;
     private _currencyWait;
     private _currencyDone;
+    private _consumableTail;
+    /** 使用、开关和结算扣除战斗辅助次数时互斥，避免互相覆盖。 */
+    AcquireConsumableMutation(): Promise<() => void>;
+    /** 次数已经由事务写进数据库，这里只同步内存，不再触发一次自动保存。 */
+    PublishBattleAids(values: Partial<Pick<PlayerData, 'twoTimes' | 'threeTimes' | 'autoFight' | 'autoFightTimes' | 'energyTimes' | 'learnTimes'>>): void;
+    /** NoNo 芯片操作已经写进数据库，这里只同步内存。 */
+    PublishNoNo(values: Partial<PlayerData>): void;
     WaitForCurrencyOperations(): Promise<void>;
     /** Covers DB-first currency writes until their cache publication finishes. */
     BeginCurrencyOperation(): (() => void) | null;
@@ -116,6 +123,9 @@ export declare class PlayerData implements IPlayerInfo {
     nonoAi: number;
     nonoBirth: number;
     nonoChargeTime: number;
+    nonoFunctions: string;
+    nonoChipClaims: number;
+    nonoGrowthDay: number;
     nonoSuperEnergy: number;
     nonoSuperLevel: number;
     nonoSuperStage: number;

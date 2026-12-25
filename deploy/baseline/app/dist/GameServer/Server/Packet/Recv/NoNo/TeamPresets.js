@@ -41,7 +41,7 @@ class TeamPresets {
     const learnable = new Set((Array.isArray(moves) ? moves : moves ? [moves] : []).filter(move => move.LearningLv <= pet?.level).map(move => move.ID));
     // GivePet and level-up use SPT moves as well as PET_CONFIG; preserve those legitimately granted moves.
     if (pet) for (const move of SptSystem.GetLearnableMovesByLevel(pet.petId, pet.level)) learnable.add(move.id);
-    let error = !pet ? '精灵已不在仓库' : pet.petId !== entry.petId ? '精灵形态已变化，请重新保存' : '';
+    let error = !pet || pet.isReleased ? '精灵已不在仓库' : Number(pet.course) > 0 ? label + '正在模拟训练' : pet.petId !== entry.petId ? '精灵形态已变化，请重新保存' : '';
     if (!error && (!Array.isArray(entry.skills) || entry.skills.length < 1 || entry.skills.length > 4 || new Set(entry.skills).size !== entry.skills.length)) error = '配招为空或重复，请重新保存';
     if (!error) {
       const invalid = entry.skills.find(id => !Number.isInteger(id) || !GameConfig.GetSkillById(id) || !learnable.has(id));

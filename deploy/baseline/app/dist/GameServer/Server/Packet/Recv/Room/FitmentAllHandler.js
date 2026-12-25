@@ -10,6 +10,8 @@ exports.FitmentAllHandler = void 0;
 const decorators_1 = require("../../../../../shared/decorators");
 const CommandID_1 = require("../../../../../shared/protocol/CommandID");
 const FitmentAllRspProto_1 = require("../../../../../shared/proto/packets/rsp/room/FitmentAllRspProto");
+const RoomFitments_1 = require("../../../../Game/Item/RoomFitments");
+const Breeding_1 = require("../../../../Game/Pet/Breeding");
 const Logger_1 = require("../../../../../shared/utils/Logger");
 /**
  * 获取所有家具处理器（仓库家具列表）
@@ -22,9 +24,8 @@ let FitmentAllHandler = class FitmentAllHandler {
             return;
         try {
             Logger_1.Logger.Info(`[FitmentAllHandler] 玩家 ${player.Uid} 请求仓库家具列表`);
-            // TODO: 从数据库加载玩家的仓库家具列表
-            // 暂时返回空列表
-            const fitments = [];
+            await (0, Breeding_1.EnsurePod)(player);
+            const fitments = await (0, RoomFitments_1.GetStorage)(player);
             // 构建响应
             const rsp = new FitmentAllRspProto_1.FitmentAllRspProto();
             rsp.setFitments(fitments);

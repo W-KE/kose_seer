@@ -6,7 +6,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.AchieveTitleListHandler = exports.ArenaGetInfoHandler = void 0;
+exports.ArenaGetInfoHandler = void 0;
 const decorators_1 = require("../../../../../shared/decorators");
 const CommandID_1 = require("../../../../../shared/protocol/CommandID");
 const BaseProto_1 = require("../../../../../shared/proto/base/BaseProto");
@@ -37,27 +37,4 @@ exports.ArenaGetInfoHandler = ArenaGetInfoHandler = __decorate([
     (0, decorators_1.Opcode)(CommandID_1.CommandID.ARENA_GET_INFO, decorators_1.InjectType.NONE)
 ], ArenaGetInfoHandler);
 
-class PacketAchieveTitleList extends BaseProto_1.BaseProto {
-    data;
-    constructor(data) {
-        super(CommandID_1.CommandID.ACHIEVETITLELIST);
-        this.data = data;
-    }
-    serialize() {
-        return this.data;
-    }
-}
 
-let AchieveTitleListHandler = class AchieveTitleListHandler {
-    async Handle(session, _head, _body) {
-        const player = session.Player;
-        if (!player)
-            return;
-        const buf = Buffer.alloc(4);
-        await player.SendPacket(new PacketAchieveTitleList(buf));
-    }
-};
-exports.AchieveTitleListHandler = AchieveTitleListHandler;
-exports.AchieveTitleListHandler = AchieveTitleListHandler = __decorate([
-    (0, decorators_1.Opcode)(CommandID_1.CommandID.ACHIEVETITLELIST, decorators_1.InjectType.NONE)
-], AchieveTitleListHandler);

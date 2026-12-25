@@ -149,8 +149,8 @@ class MapActionManager extends BaseManager_1.BaseManager {
         utils_1.Logger.Info(`[MapActionManager] change color userId=${this.UserID}, color=0x${newColor.toString(16)}`);
     }
     async HandleOnOrOffFlying(flyMode) {
-        const normalizedFlyMode = flyMode > 0 ? 1 : 0;
-        // Persist actor flying state via PlayerData.actionType (0=walk, 1=fly).
+        // 0=走路，1–4=四种飞行器；客户端按这个数字选外观，必须原样保留
+        const normalizedFlyMode = flyMode >= 0 && flyMode <= 4 ? flyMode : 1;
         this.Player.Data.actionType = normalizedFlyMode;
         const packet = new PacketOnOrOffFlying_1.PacketOnOrOffFlying(this.UserID, normalizedFlyMode);
         await this.Player.SendPacket(packet);

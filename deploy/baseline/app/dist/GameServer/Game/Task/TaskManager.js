@@ -138,6 +138,9 @@ class TaskManager extends BaseManager_1.BaseManager {
                 await this.Player.SendPacket(new PacketCompleteTask_1.PacketCompleteTask(taskId, 0, 0, [], 5001, commandId));
                 return;
             }
+            // 首次打开培育仓的动画放完后，客户端不先接受就直接提交任务 123。
+            if (taskId === 123 && !this.TaskData.IsTaskAccepted(taskId))
+                await this.AcceptTask(taskId);
             const dailyDay = daily ? await this.EnsureDailyTaskDay(taskId) : undefined;
             if (!this.TaskData.IsTaskAccepted(taskId)) {
                 await this.Player.SendPacket(new PacketCompleteTask_1.PacketCompleteTask(taskId, 0, 0, [], 5002, commandId));
@@ -152,6 +155,7 @@ class TaskManager extends BaseManager_1.BaseManager {
             const inventoryIds = new Set([
                 ...(taskConfig.rewards?.items ?? []).map(item => item.itemId),
                 ...(taskConfig.rewards?.fitments ?? []).map(item => item.fitmentId),
+                ...(taskConfig.choiceSuitItems?.[String(param)] ?? []),
             ]);
             for (const item of reward.items.filter(item => inventoryIds.has(item.itemId))) {
                 try {

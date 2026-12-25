@@ -1,6 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BattleManager = void 0;
+const EnergyBeads = require("../Pet/EnergyBeads");
+const EquipUpgrades = require("../Item/EquipUpgrades");
+const { SpendBattleAid } = require("../Player/BattleAids");
 const PetPP_1 = require("../Pet/PetPP");
 const Champion = require("./ChampionPetRuntime").ChampionPetRuntime;
 const DatabaseManager_1 = require("../../../DataBase/DatabaseManager");
@@ -25,6 +28,7 @@ const BossAbility_1 = require("./BossAbility");
 const DatabaseHelper_1 = require("../../../DataBase/DatabaseHelper");
 const BattleCaptureSystem_1 = require("./BattleCaptureSystem");
 const PacketGetBossMonster_1 = require("../../Server/Packet/Send/System/PacketGetBossMonster");
+const PacketCompleteTask_1 = require("../../Server/Packet/Send/Task/PacketCompleteTask");
 const ItemSystem_1 = require("../Item/ItemSystem");
 /**
  * 战斗管理器
@@ -78,6 +82,7 @@ class BattleManager extends BaseManager_1.BaseManager {
     _currentBattleOriginalPetId = -1; // 原始精灵ID（用于查找配置）
     // 记录战斗中所有参与过的精灵HP（用于战斗结束时同步）
     _battlePetHPMap = new Map(); // catchTime -> HP
+    _beadsSpent = new WeakSet(); // 已经扣过能量珠场次的战斗
     _battlePetPPMap = new Map(); // PVE catchTime -> skillId -> PP
     _emittedDeadCatchTimes = new Set();
     constructor(player) {
@@ -373,7 +378,7 @@ class BattleManager extends BaseManager_1.BaseManager {
         const playerPets = this.Player.PetManager.GetPetsInBag();
         const currentCatchTime = this._currentBattle.player.catchTime;
         // 一对一的BOSS（布莱克）：出战精灵倒下即失败
-        const hasHealthyPet = !this._currentBattle.enemy.bossMechanics?.singlePet && playerPets.some(p => p.hp > 0 && p.catchTime !== currentCatchTime);
+        const hasHealthyPet = !this._currentBattle.singlePet && !this._currentBattle.enemy.bossMechanics?.singlePet && playerPets.some(p => p.hp > 0 && p.catchTime !== currentCatchTime);
         if (!hasHealthyPet) {
             utils_1.Logger.Info(`[BattleManager] 所有精灵阵亡，战斗失败: UserID=${this.UserID}`);
             this._currentBattle.isOver = true;
@@ -484,6 +489,8 @@ class BattleManager extends BaseManager_1.BaseManager {
      */
     UpdateBattlePet(battlePet, newPet, petConfig) {
     newPet = require("../Pet/Countermarks").BattlePet(newPet);
+    // 装备加成和能量珠一样，对赛尔间对战无效
+    if (!this._currentBattle?.isPvp) newPet = EquipUpgrades.BattlePet(this.Player, newPet);
     battlePet.countermarks = require("../Pet/Countermarks").Slots(newPet);
 
         this.RememberBattlePetPP(battlePet);
@@ -516,6 +523,8 @@ class BattleManager extends BaseManager_1.BaseManager {
         battlePet.spAtk = newPet.spAtk;
         battlePet.spDef = newPet.spDef;
         battlePet.speed = newPet.speed;
+        // 能量珠对赛尔间对战无效
+        if (!this._currentBattle?.isPvp) EnergyBeads.ApplyToBattlePet(battlePet, newPet);
         battlePet.type = petConfig.Type || 0;
         battlePet.skills = finalSkills;
         battlePet.catchTime = newPet.catchTime;
@@ -548,6 +557,8 @@ class BattleManager extends BaseManager_1.BaseManager {
         this._battlePetHPMap.set(currentBattlePet.catchTime, currentBattlePet.hp);
         // 2. 同步所有参与过战斗的精灵HP
         const playerPets = this.Player.PetManager.GetPetsInBag();
+        const spendBeads = !this._currentBattle.isPvp && !this._beadsSpent.has(this._currentBattle);
+        this._beadsSpent.add(this._currentBattle);
         for (const [catchTime, battleHP] of this._battlePetHPMap.entries()) {
             const playerPet = playerPets.find(p => p.catchTime === catchTime);
             if (!playerPet) {
@@ -558,6 +569,11 @@ class BattleManager extends BaseManager_1.BaseManager {
             // 同步HP（确保不超过最大值，不低于0）
             const newHp = Math.max(0, Math.min(battleHP, playerPet.maxHp));
             playerPet.hp = newHp;
+            const remainingEffects = spendBeads ? EnergyBeads.AfterBattle(playerPet.effectList) : null;
+            if (remainingEffects) {
+                playerPet.effectList = remainingEffects;
+                playerPet.effectCount = remainingEffects.length;
+            }
             utils_1.Logger.Info(`[BattleManager] 同步精灵HP: PetId=${playerPet.petId}, ` +
                 `CatchTime=${catchTime}, HP=${newHp}/${playerPet.maxHp}`);
         }
@@ -682,6 +698,9 @@ class BattleManager extends BaseManager_1.BaseManager {
                     utils_1.Logger.Warn(`[BattleManager] 未找到精灵配置: mapId=${mapId}, petId=${monsterId}, originalPetId=${originalPetId}, slot=${monsterIndex}`);
                 }
             }
+            const visitor = ogres[monsterIndex].visitor;
+            if (visitor)
+                monsterLevel = Math.floor(Math.random() * (visitor.maxLevel - visitor.minLevel + 1)) + visitor.minLevel;
             // 限制等级范围 1-100
             monsterLevel = Math.max(1, Math.min(monsterLevel, 100));
             // 创建战斗实例
@@ -699,6 +718,8 @@ class BattleManager extends BaseManager_1.BaseManager {
                 }
                 return;
             }
+            if (visitor && battle.enemy.id === monsterId)
+                battle.springVisit = { petId: monsterId, hourStart: visitor.hourStart };
             // 保存战斗槽位信息（用于战斗结束后刷新）
             this._currentBattleSlot = monsterIndex;
             this._currentBattleMapId = mapId;
@@ -823,6 +844,10 @@ class BattleManager extends BaseManager_1.BaseManager {
             }
             const story = require("./StoryEncounters").GetStoryEncounter(this.Player, mapId, param2);
             if (story === null) {
+                if (await require("../Festival/Festivals").ExplainAway(this.Player, mapId, param2)) {
+                    await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.CHALLENGE_BOSS).setResult(900));
+                    return;
+                }
                 await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.CHALLENGE_BOSS).setResult(5001));
                 return;
             }
@@ -843,6 +868,11 @@ class BattleManager extends BaseManager_1.BaseManager {
                     await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.CHALLENGE_BOSS).setResult(healthy ? 5001 : 10017));
                     return;
                 }
+                if (story.festival === "iceKing" && !await require("../Festival/IceKing").AcceptFighter(this.Player, battle)) {
+                    await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.CHALLENGE_BOSS).setResult(900));
+                    return;
+                }
+                if (story.singlePet) battle.singlePet = true;
                 // Original encounters use species stats, without SPT balance or first-defeat rewards.
                 battle.battleType = story.capture === true ? BattleModel_1.BattleType.PVE : BattleModel_1.BattleType.BOSS;
                 if (story.requiredItems) {
@@ -1175,6 +1205,14 @@ class BattleManager extends BaseManager_1.BaseManager {
         }
         utils_1.Logger.Info(`[BattleManager] 使用技能: UserID=${this.UserID}, SkillId=${skillId}, Turn=${currentTurn}`);
     }
+    /** 回到地图后再提示新成就，避免弹窗盖在战斗结算上。 */
+    NotifyAchievements() {
+        const player = this.Player;
+        setTimeout(() => {
+            if (player.Session?.Player === player && !player.Session.Socket?.destroyed)
+                void require('../../Server/Packet/Recv/User/AchievementHandlers').NotifyAfterBattle(player);
+        }, 2500).unref();
+    }
     // ==================== 战斗结束 ====================
     /**
      * 处理战斗结束
@@ -1196,6 +1234,7 @@ class BattleManager extends BaseManager_1.BaseManager {
         // PVE胜利奖励
         let rewardItems = [];
         let rewardPet;
+        let finishedTaskId;
         let rewardSettlement;
         if (!isPvp && winnerId === this.UserID && battle.freshTowerLevel) {
             await (0, FreshTower_1.AdvanceFreshTower)(this.UserID, this.Player.Data, battle.freshTowerLevel);
@@ -1210,11 +1249,15 @@ class BattleManager extends BaseManager_1.BaseManager {
             await (0, BraveTower_1.AdvanceBraveTower)(this.UserID, this.Player.Data, battle.braveTowerFloor);
         }
         if (!isPvp && winnerId === this.UserID) {
+            // 要在发奖之前：发奖会写入首胜标记，之后就分不清是不是第一次
+            try { await require('../Achievement/Achievements').RecordVictory(this.Player, battle); }
+            catch (error) { utils_1.Logger.Error('[BattleManager] Achievement count was not saved', error); }
             const reward = await this._rewardService.ProcessVictoryReward(this.UserID, battle, this._currentBattleMapId >= 0 ? this._currentBattleMapId : undefined, this._currentBattleSlot >= 0 ? this._currentBattleSlot : undefined, this._currentBattleOriginalPetId >= 0 ? this._currentBattleOriginalPetId : undefined);
             if (!isCurrent())
                 return;
             rewardItems = reward.rewardItems;
             rewardPet = reward.rewardPet;
+            finishedTaskId = reward.finishedTaskId;
             rewardSettlement = { rewardStatus: reward.status, rewardFailedStage: reward.failedStage };
             if (reward.status !== 'complete') {
                 utils_1.Logger.Error(`[BattleManager] Reward settlement ${reward.status}: Stage=${reward.failedStage}; committed rewards retained, automatic replay disabled`);
@@ -1229,6 +1272,12 @@ class BattleManager extends BaseManager_1.BaseManager {
         if (!isPvp && winnerId === this.UserID && battle.universeWild) {
             try { await require('../Universe/battle').ordinaryResult(this, battle, 'victory'); }
             catch (error) { utils_1.Logger.Error('[Universe] Victory event failed', error); }
+        }
+        if (!isPvp) {
+            try { await SpendBattleAid(this.Player, 'autoFightTimes'); }
+            catch (error) { utils_1.Logger.Error('[BattleManager] Automatic battle use was not saved', error); }
+            if (!isCurrent())
+                return;
         }
         // 发送战斗结束包
         await this.SendFightOverPacket(this.Player, reason, winnerId);
@@ -1252,7 +1301,10 @@ class BattleManager extends BaseManager_1.BaseManager {
                     return;
                 if (rewardItems.length > 0)
                     await this.Player.SendPacket(new Battle_1.PacketBattleReward(rewardItems));
-                if (rewardPet)
+                // 蘑菇怪：客户端靠任务 301 的完成包把小蘑菇放进背包并记下“已完成”，否则要重新登录才能报名教官考核
+                if (rewardPet && finishedTaskId && this.Player.ClientProtocol !== 'xin-20261013')
+                    await this.Player.SendPacket(new PacketCompleteTask_1.PacketCompleteTask(finishedTaskId, rewardPet.petId, rewardPet.catchTime, []));
+                else if (rewardPet)
                     await this.Player.SendPacket(new PacketGetBossMonster_1.PacketGetBossMonster(rewardPet.petId, rewardPet.catchTime));
                 utils_1.Logger.Info(`[BattleManager] 推送物品奖励弹窗: RewardItems=${rewardItems.length}`);
             }, 1200);
@@ -1279,6 +1331,7 @@ class BattleManager extends BaseManager_1.BaseManager {
         if (!isCurrent())
             return;
         this.CleanupBattle();
+        this.NotifyAchievements();
         utils_1.Logger.Info(`[BattleManager] 战斗结束: Winner=${winnerId}, Reason=${reason}, IsPvp=${isPvp}`);
     }
     // ==================== 道具/换精灵/捕捉/逃跑 ====================
@@ -1518,7 +1571,7 @@ class BattleManager extends BaseManager_1.BaseManager {
             // PVE模式：立即执行
             // 一对一的BOSS（布莱克）不能换精灵；招牌特性（如黑色束带）可暂时禁止主动换精灵
             const switchBlocked = require("./BossSignatures").blockSwitch(this._currentBattle);
-            if (this._currentBattle.enemy.bossMechanics?.singlePet || switchBlocked) {
+            if (this._currentBattle.singlePet || this._currentBattle.enemy.bossMechanics?.singlePet || switchBlocked) {
                 const message = Buffer.from(switchBlocked || `${this._currentBattle.enemy.name}只接受一对一的决斗，不能更换精灵！`, 'utf8');
                 const body = Buffer.concat([Buffer.alloc(4), message]);
                 body.writeUInt32BE(message.length, 0);
@@ -1614,6 +1667,7 @@ class BattleManager extends BaseManager_1.BaseManager {
             if (success) {
                 battle.isOver = true;
                 const enemyId = battle.enemy.id;
+                await require("../Festival/SpringFestival").Caught(this.Player, battle);
                 if (battle.universeWild) {
                     try { await require('../Universe/battle').ordinaryResult(this, battle, 'capture'); }
                     catch (error) { utils_1.Logger.Error('[Universe] Capture event failed', error); }
@@ -1633,6 +1687,7 @@ class BattleManager extends BaseManager_1.BaseManager {
                 if (!isCurrent())
                     return;
                 this.CleanupBattle();
+                this.NotifyAchievements();
                 utils_1.Logger.Info(`[BattleManager] 捕获成功: UserID=${this.UserID}, PetId=${enemyId}, ` +
                     `捕获率=${catchResult.catchRate.toFixed(2)}%, 摇晃次数=${catchResult.shakeCount}`);
             }
@@ -1842,4 +1897,5 @@ class BattleManager extends BaseManager_1.BaseManager {
     }
 }
 exports.BattleManager = BattleManager;
+require("./ClosedSpaceXita").Install(BattleManager);
 //# sourceMappingURL=BattleManager.js.map

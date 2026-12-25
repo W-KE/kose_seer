@@ -50,7 +50,7 @@ exports.ItemModuleMetadata = [
                 arrayCountField: 'clothCount',
                 arrayFields: [
                     { name: 'clothId', type: 'uint32', desc: '服装ID' },
-                    { name: 'clothType', type: 'uint32', desc: '服装类型' }
+                    { name: 'level', type: 'uint32', desc: '服装等级' }
                 ],
                 desc: '服装列表'
             }
@@ -67,7 +67,7 @@ exports.ItemModuleMetadata = [
         ],
         response: [
             { name: 'itemCount', type: 'uint32', desc: '物品数量' },
-            { name: 'items', type: 'bytes', desc: '物品列表 [itemId(4) + count(4) + expireTime(4) + unknown(4)]...' }
+            { name: 'items', type: 'bytes', desc: '物品列表 [itemId(4) + count(4) + expireTime(4) + level(4)]...' }
         ]
     }
 ];

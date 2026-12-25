@@ -7,8 +7,9 @@ const tree = JSON.parse(fs.readFileSync(path.join(__dirname, 'resource-tree.json
 if (tree.sha !== commit) throw new Error('Unexpected resource commit');
 const entries = new Map(tree.tree.filter(e => e.type === 'blob').map(e => [e.path, e]));
 const pending = new Map();
-const manifestPath = path.join(__dirname, 'download-manifest.json');
-const manifest = JSON.parse(fs.readFileSync(manifestPath));
+// 运行时记录写进 assets/（不入库）；仓库里的那份只作初始内容
+const manifestPath = path.join(__dirname, 'assets', 'download-manifest.json');
+const manifest = JSON.parse(fs.readFileSync(fs.existsSync(manifestPath) ? manifestPath : path.join(__dirname, 'download-manifest.json')));
 module.exports = async function fetchAsset(relative) {
   const source = 'gameres/root/' + relative;
   const entry = entries.get(source);

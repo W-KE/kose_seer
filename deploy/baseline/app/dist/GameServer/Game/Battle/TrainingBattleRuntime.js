@@ -72,7 +72,7 @@ function npcActors(leader, slot, players) {
     const init = new BattleInitService(leader);
     return slots.map((spawnSlot, position) => {
         const spawn = spawns[spawnSlot];
-        const rule = config.ogres.find(value => value.petId === spawn.petId) ||
+        const rule = spawn.visitor || config.ogres.find(value => value.petId === spawn.petId) ||
             config.ogres.find(value => value.petId === spawn.originalPetId);
         requireRequest(rule, '训练精灵等级配置缺失。');
         let level;

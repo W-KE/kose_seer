@@ -4493,6 +4493,27 @@
       "catchable": false
     },
     {
+      "mapId": 3,
+      "param2": 0,
+      "petId": 31,
+      "petName": "阿布",
+      "level": 15,
+      "dv": 15,
+      "ev": 0,
+      "nature": 0,
+      "abilities": [],
+      "skills": [
+        10005,
+        20001,
+        10013,
+        10068
+      ],
+      "customHP": 120,
+      "drops": [],
+      "comment": "教官考核的二楼卫兵。怀旧服实录为15级阿布、会用缩头、经验410：https://www.bilibili.com/video/BV1Fe4y1H7wv/ 。录像不显示对手体力数值；35级波克尔一次飞翼拍击打掉约三分之二，按伤害公式反推体力约105～135，取120。招式为该等级最后学会的四招：泡沫、缩头、水枪、突破。经验按图鉴产出结算（411）。非SPT，不可捕获。",
+      "catchable": false
+    },
+    {
       "mapId": 677,
       "param2": 1,
       "petId": 1000,

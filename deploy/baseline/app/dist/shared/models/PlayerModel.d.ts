@@ -272,6 +272,9 @@ export interface IPlayerInfo {
     nonoAi: number;
     nonoBirth: number;
     nonoChargeTime: number;
+    nonoFunctions: string;
+    nonoChipClaims: number;
+    nonoGrowthDay: number;
     nonoSuperEnergy: number;
     nonoSuperLevel: number;
     nonoSuperStage: number;

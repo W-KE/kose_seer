@@ -190,6 +190,8 @@ class PlayerInstance {
         await this.NoNoManager.Initialize();
         await this.ChallengeProgressManager.Initialize();
         await this.GachaManager.Initialize();
+        await require("../Festival/IceKing").LoadMedals(this);
+        await require("../Festival/SpringFestival").LoadCatches(this);
         // 同步服装数据：从 ItemData 提取服装物品到 PlayerData.clothes
         this.syncClothesData();
         this.Initialized = true;
@@ -203,7 +205,7 @@ class PlayerInstance {
         // 转换为 clothes 格式
         this.Data.clothes = clothItems.map(item => ({
             id: item.itemId,
-            level: 0, // 服装没有等级概念，默认为0
+            level: item.level,
             count: item.count
         }));
         this.Data.clothCount = this.Data.clothes.length;

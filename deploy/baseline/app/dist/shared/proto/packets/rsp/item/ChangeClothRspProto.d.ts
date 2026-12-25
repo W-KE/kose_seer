@@ -5,8 +5,11 @@ import { BaseProto } from '../../../base/BaseProto';
  */
 export declare class ChangeClothRspProto extends BaseProto {
     private userId;
-    private clothIds;
-    constructor(userId: number, clothIds: number[]);
+    private clothes;
+    constructor(userId: number, clothes: Array<{
+        id: number;
+        level: number;
+    }>);
     serialize(): Buffer;
 }
 //# sourceMappingURL=ChangeClothRspProto.d.ts.map

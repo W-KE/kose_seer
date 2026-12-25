@@ -16,6 +16,8 @@ const SuperAnalyzer_1 = require("../../../../Game/NoNo/SuperAnalyzer");
 const SuperNonoCoins_1 = require("../../../../Game/NoNo/SuperNonoCoins");
 const Mining_1 = require("../../../../Game/Item/Mining");
 const GachaTicket_1 = require("../../../../Game/Item/GachaTicket");
+const { HelkaCapsule, HelkaCapsuleAlreadyClaimed } = require('../../../../Game/Item/HelkaCapsule');
+const MapDayGifts = require('../../../../Game/Item/MapDayGifts');
 const utils_1 = require("../../../../../shared/utils");
 class PacketReceiverCount extends BaseProto_1.BaseProto {
     count;
@@ -54,8 +56,8 @@ let TalkCountHandler = class TalkCountHandler {
             await player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.TALK_COUNT).setResult(5001));
             return;
         }
+        const type = body.readUInt32BE(0);
         try {
-            const type = body.readUInt32BE(0);
             let count;
             if (type === 2001)
                 count = await new SuperNonoCoins_1.SuperNonoCoins(player).Count();
@@ -65,11 +67,21 @@ let TalkCountHandler = class TalkCountHandler {
                 count = await new SuperAnalyzer_1.SuperAnalyzer(player).Count(type);
             else if (type === 2051)
                 count = await new GachaTicket_1.GachaTicket(player).Count();
+            else if (type === 1502)
+                count = await new HelkaCapsule(player).Count();
+            else if (type === 200014)
+                count = await require('../../../../Game/Battle/ClosedSpaceXita').Count(player);
+            else if (MapDayGifts.IsType(type))
+                count = await MapDayGifts.Count(player, session, type);
             else
                 count = await new Mining_1.Mining(player).Count(type);
+            if (MapDayGifts.IsType(type) && (player.Session !== session || session.Socket.destroyed))
+                return;
             await player.SendPacket(new PacketReceiverCount(count));
         }
         catch {
+            if (MapDayGifts.IsType(type) && (player.Session !== session || session.Socket.destroyed))
+                return;
             await player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.TALK_COUNT).setResult(5001));
         }
     }
@@ -87,9 +99,9 @@ let TalkCateHandler = class TalkCateHandler {
             await player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.TALK_CATE).setResult(5001));
             return;
         }
+        const type = body.readUInt32BE(0);
         let rewards;
         try {
-            const type = body.readUInt32BE(0);
             if (type === 1004 || type === 2002) {
                 // The original receiver reads count only; id 0 is its existing placeholder.
                 rewards = [{ itemId: 0, count: await new ExperienceReceiver_1.ExperienceReceiver(player).Claim(type) }];
@@ -103,14 +115,25 @@ let TalkCateHandler = class TalkCateHandler {
             else if (type === 2051) {
                 rewards = [await new GachaTicket_1.GachaTicket(player).Claim()];
             }
+            else if (type === 1502) {
+                rewards = [await new HelkaCapsule(player).Claim()];
+            }
+            else if (MapDayGifts.IsType(type)) {
+                rewards = [await MapDayGifts.Claim(player, session, type)];
+            }
             else
                 rewards = await new Mining_1.Mining(player).Claim(type);
         }
         catch (error) {
+            if (MapDayGifts.IsType(type) && (player.Session !== session || session.Socket.destroyed))
+                return;
             await player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.TALK_CATE).setResult(error instanceof ExperienceReceiver_1.ReceiverAlreadyClaimed || error instanceof SuperAnalyzer_1.AnalyzerAlreadyClaimed ||
-                error instanceof GachaTicket_1.GachaTicketAlreadyClaimed ? 5002 : 5000));
+                error instanceof GachaTicket_1.GachaTicketAlreadyClaimed || error instanceof HelkaCapsuleAlreadyClaimed ||
+                error instanceof MapDayGifts.MapDayGiftLimit ? 5002 : 5000));
             return;
         }
+        if (MapDayGifts.IsType(type) && (player.Session !== session || session.Socket.destroyed))
+            return;
         try {
             await player.SendPacket(new PacketReceiverReward(rewards));
         }
@@ -123,4 +146,3 @@ exports.TalkCateHandler = TalkCateHandler;
 exports.TalkCateHandler = TalkCateHandler = __decorate([
     (0, decorators_1.Opcode)(CommandID_1.CommandID.TALK_CATE, decorators_1.InjectType.NONE)
 ], TalkCateHandler);
-//# sourceMappingURL=ExperienceReceiverHandlers.js.map

@@ -1,0 +1,18 @@
+{
+  "说明": "eggs 与客户端 EggsXMLInfo 一致（male/female 是父母，outputs/weights 是孵出的精灵和概率）。cost、minLevel、cooldownHours 写死在客户端提示里，改动时两边要一起改；hatchHours 和 talentPerCare 只在这里生效：每多照顾一种，孵出精灵六项天赋的下限提高 talentPerCare（上限 31）。",
+  "cost": 5000,
+  "minLevel": 50,
+  "cooldownHours": 72,
+  "hatchHours": 24,
+  "talentPerCare": 5,
+  "eggs": [
+    { "id": 1, "male": 450, "female": 447, "outputs": [445, 448, 512], "weights": [35, 35, 30] },
+    { "id": 2, "male": 253, "female": 256, "outputs": [252, 254, 519], "weights": [35, 35, 30] },
+    { "id": 3, "male": 516, "female": 470, "outputs": [515, 469, 517], "weights": [35, 35, 30] },
+    { "id": 4, "male": 525, "female": 295, "outputs": [523, 293, 533], "weights": [35, 35, 30] },
+    { "id": 5, "male": 337, "female": 549, "outputs": [335, 547, 550], "weights": [35, 35, 30] },
+    { "id": 6, "male": 597, "female": 599, "outputs": [596, 598, 600], "weights": [50, 45, 5] },
+    { "id": 7, "male": 67, "female": 606, "outputs": [65, 604, 607], "weights": [30, 30, 40] },
+    { "id": 8, "male": 962, "female": 965, "outputs": [960, 963, 977], "weights": [5, 5, 90] }
+  ]
+}

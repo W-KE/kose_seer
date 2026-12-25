@@ -18,4 +18,6 @@ __exportStar(require("./GetMoreUserInfoHandler"), exports);
 __exportStar(require("./GoldCheckRemainHandler"), exports);
 __exportStar(require("./GoldBuyProductHandler"), exports);
 __exportStar(require("./MoneyBuyProductHandler"), exports);
+__exportStar(require("./AchievementHandlers"), exports);
+__exportStar(require("./TeacherRewardHandler"), exports);
 //# sourceMappingURL=index.js.map

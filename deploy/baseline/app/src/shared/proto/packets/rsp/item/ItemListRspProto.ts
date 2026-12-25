@@ -8,7 +8,7 @@ export interface IItemData {
   itemId: number;
   count: number;
   expireTime: number;
-  unknown: number;
+  level: number;
 }
 
 /**
@@ -37,7 +37,7 @@ export class ItemListRspProto extends BaseProto {
       offset += 4;
       buffer.writeUInt32BE(item.expireTime, offset);
       offset += 4;
-      buffer.writeUInt32BE(item.unknown, offset);
+      buffer.writeUInt32BE(item.level, offset);
       offset += 4;
     }
 

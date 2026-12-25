@@ -37,3 +37,7 @@ docs/
 
 # 本地运行时
 .runtime/
+
+# 客户端素材缓存与清单（运行时下载）
+deploy/baseline/client/assets/
+deploy/baseline/client/resource-tree.json

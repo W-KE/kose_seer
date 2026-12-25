@@ -548,6 +548,8 @@ class BattleTurnExecutor {
         // ==================== 阶段6: 伤害结算 ====================
         const actualDamage = !battle.universeBoss || universeBudgetedDirect ? damage : require("./UniverseBossBudget").damage(battle, attacker, defender, universeDamageKind, damage);
         const oldDefenderHP = defender.hp;
+        // “秒杀”成就：首领从满血被一击打倒
+        if (defender === battle.enemy && defender.hp === defender.maxHp && actualDamage >= defender.hp) battle.enemyOneHit = true;
         defender.hp = Math.max(0, defender.hp - actualDamage);
         const hpDamage = oldDefenderHP - defender.hp;
         require("./AlderSealBattle").OnDamageApplied(battle, attacker, defender, hpDamage);

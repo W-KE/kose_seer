@@ -39,7 +39,7 @@ const {GrantMapVictory} = load('GameServer/Game/Map/GameplayRewards');
 const {GetStoryEncounter} = load('GameServer/Game/Battle/StoryEncounters');
 const {SaveAcceptedTask, SaveFinishedTask, SaveTaskBuffer} = load('GameServer/Game/Task/SaveTaskState');
 const {CompleteConfiguredTask} = load('GameServer/Game/Task/CompleteConfiguredTask');
-const {Task7DeleteHandler} = load('GameServer/Server/Packet/Recv/Task/Task7DeleteHandler');
+const {DeleteTaskHandler} = load("GameServer/Server/Packet/Recv/Task/DeleteTaskHandler");
 const {ExchangeClothHandler} = load('GameServer/Server/Packet/Recv/Item/ExchangeClothHandler');
 const taskDefinitions = require(path.join(temporary, 'config/data/json/tasks.json')).tasks;
 const task7 = taskDefinitions['7'], task33 = taskDefinitions['33'], task94 = taskDefinitions['94'];
@@ -436,7 +436,7 @@ async function run(name, scenario) { await scenario(); passed.push(name); }
         await p.TaskManager.AcceptTask(7);
         p.Data.mapID = 12;
         await p.TaskManager.SetTaskProgressBytes(7, Buffer.from([1, 0, ...Array(18).fill(0)]));
-        const handler = new Task7DeleteHandler();
+        const handler = new DeleteTaskHandler();
         const request = Buffer.alloc(4);
         request.writeUInt32BE(7);
         p.packets.length = 0;

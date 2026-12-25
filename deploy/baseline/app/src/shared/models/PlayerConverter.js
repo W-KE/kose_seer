@@ -48,8 +48,8 @@ function PlayerInfoToLoginProto(player, sessionKey) {
     const isSuper = player.superNono || false;
     proto.vipEndTime = player.vipEndTime || (isSuper ? 0x7FFFFFFF : 0);
     proto.freshManBonus = 0;
-    // nonoChipList (80 bytes) - all false for now
-    proto.nonoChipList = new Array(80).fill(false);
+    // nonoChipList (80 bytes)：第 n 个表示领取编号 n + 1 的芯片已领过
+    proto.nonoChipList = Array.from({ length: 80 }, (_, bit) => bit < 31 && ((player.nonoChipClaims || 0) & (1 << bit)) !== 0);
     // dailyResArr (50 bytes) - all 0 for now
     proto.dailyResArr = new Array(50).fill(0);
     proto.teacherID = player.teacherID || 0;
@@ -64,13 +64,13 @@ function PlayerInfoToLoginProto(player, sessionKey) {
     proto.curFreshStage = player.curFreshStage || 0;
     proto.maxFreshStage = player.maxFreshStage || 0;
     proto.maxArenaWins = player.maxArenaWins || 0;
-    proto.twoTimes = 0;
-    proto.threeTimes = 0;
-    proto.autoFight = 0;
-    proto.autoFightTimes = 0;
-    proto.energyTimes = 0;
-    proto.learnTimes = 0;
-    proto.monBtlMedal = 0;
+    proto.twoTimes = player.twoTimes || 0;
+    proto.threeTimes = player.threeTimes || 0;
+    proto.autoFight = player.autoFight || 0;
+    proto.autoFightTimes = player.autoFightTimes || 0;
+    proto.energyTimes = player.energyTimes || 0;
+    proto.learnTimes = player.learnTimes || 0;
+    proto.monBtlMedal = player.monBtlMedal || 0;
     proto.recordCnt = 0;
     proto.obtainTm = 0;
     proto.soulBeadItemID = 0;

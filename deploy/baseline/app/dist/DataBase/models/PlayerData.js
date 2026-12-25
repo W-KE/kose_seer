@@ -33,7 +33,7 @@ const NO_SAVE_FIELDS = new Set([
     '_dirtyFields', // 内部状态
     '_expAllocation',
     '_publishingExp',
-    '_balanceReward', '_currencyOperations', '_currencyWait', '_currencyDone'
+    '_balanceReward', '_currencyOperations', '_currencyWait', '_currencyDone', '_consumableTail'
 ]);
 /**
  * 玩家数据（对应数据库表 players）
@@ -51,6 +51,25 @@ class PlayerData {
     _currencyOperations = 0;
     _currencyWait = null;
     _currencyDone = null;
+    _consumableTail = Promise.resolve();
+    /** 使用、开关和结算扣除战斗辅助次数时互斥，避免互相覆盖。 */
+    async AcquireConsumableMutation() {
+        const previous = this._consumableTail;
+        let release;
+        this._consumableTail = new Promise(resolve => { release = resolve; });
+        await previous;
+        return release;
+    }
+    /** 次数已经由事务写进数据库，这里只同步内存，不再触发一次自动保存。 */
+    PublishBattleAids(values) {
+        Object.assign(this, values);
+        this.ClearDirtyFields(Object.keys(values));
+    }
+    /** NoNo 芯片操作已经写进数据库，这里只同步内存。 */
+    PublishNoNo(values) {
+        Object.assign(this, values);
+        this.ClearDirtyFields(Object.keys(values));
+    }
     async WaitForCurrencyOperations() { await this._currencyWait; }
     /** Covers DB-first currency writes until their cache publication finishes. */
     BeginCurrencyOperation() {
@@ -207,6 +226,9 @@ class PlayerData {
     nonoAi;
     nonoBirth;
     nonoChargeTime;
+    nonoFunctions;
+    nonoChipClaims;
+    nonoGrowthDay;
     // func字段（160位）在数据库中不存储，默认全部开启
     nonoSuperEnergy;
     nonoSuperLevel;
@@ -327,6 +349,9 @@ class PlayerData {
         this.nonoAi = data.nonoAi;
         this.nonoBirth = data.nonoBirth;
         this.nonoChargeTime = data.nonoChargeTime;
+        this.nonoFunctions = data.nonoFunctions;
+        this.nonoChipClaims = data.nonoChipClaims;
+        this.nonoGrowthDay = data.nonoGrowthDay;
         this.nonoSuperEnergy = data.nonoSuperEnergy || 0;
         this.nonoSuperLevel = data.nonoSuperLevel || 0;
         this.nonoSuperStage = data.nonoSuperStage || 0;

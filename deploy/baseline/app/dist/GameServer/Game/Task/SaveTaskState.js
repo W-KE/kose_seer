@@ -7,6 +7,7 @@ exports.SaveTaskBuffer = SaveTaskBuffer;
 exports.EnsureDailyTaskDay = EnsureDailyTaskDay;
 exports.SaveAcceptedDailyTask = SaveAcceptedDailyTask;
 exports.DeleteDailyTask = DeleteDailyTask;
+exports.SaveAbandonedTask = SaveAbandonedTask;
 const DatabaseManager_1 = require("../../../DataBase/DatabaseManager");
 const TaskData_1 = require("../../../DataBase/models/TaskData");
 async function SaveTaskColumn(tasks, column, stage) {
@@ -112,6 +113,22 @@ async function EnsureDailyTaskDay(tasks, taskId, day) {
                 await driver.rollback();
             throw error;
         }
+    });
+}
+/** 放弃普通任务：任务条目和进度一起删掉。 */
+async function SaveAbandonedTask(tasks, taskId) {
+    await DatabaseManager_1.DatabaseManager.Instance.WithConnection(async (driver) => {
+        const task = tasks.GetTask(taskId);
+        if (!task || task.status === TaskData_1.TaskStatus.COMPLETED)
+            throw new Error('Task is not active');
+        const list = JSON.parse(tasks.ToRow().task_list), buffers = JSON.parse(tasks.ToRow().task_buffers);
+        delete list[taskId];
+        delete buffers[taskId];
+        const result = await driver.execute('UPDATE player_tasks SET task_list = ?, task_buffers = ? WHERE owner_id = ?', [JSON.stringify(list), JSON.stringify(buffers), tasks.Uid]);
+        if (result.affectedRows !== 1)
+            throw new Error('Task data missing');
+        tasks.TaskList.delete(taskId);
+        tasks.TaskBuffers.delete(taskId);
     });
 }
 async function SaveAcceptedDailyTask(tasks, taskId, day) {

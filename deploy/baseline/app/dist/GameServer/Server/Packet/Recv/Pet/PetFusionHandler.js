@@ -348,7 +348,7 @@ let PetFusionHandler = class PetFusionHandler {
         const slotted = [8, 12, 16, 20].map(offset => readU32(body, offset)).filter(id => id > 0);
         const main = player.PetManager.GetPetByCatchTime(mainTime);
         const sub = player.PetManager.GetPetByCatchTime(subTime);
-        if (!main || !sub || mainTime === subTime) {
+        if (!main || !sub || mainTime === subTime || Number(main.course) > 0 || Number(sub.course) > 0) {
             await fail(13028);
             return;
         }

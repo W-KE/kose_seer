@@ -125,5 +125,48 @@
     "taskId": 658,
     "stage": 2,
     "source": "https://news.4399.com/seer/saiergonglue/201106-08-99324.html"
+  },
+  {
+    "mapId": 461,
+    "region": 0,
+    "petId": 1042,
+    "level": 40,
+    "activity": true,
+    "festival": "christmas",
+    "capture": false,
+    "source": "客户端 NpcClass_90002（圣诞老人）在赫鲁卡城发起这场对战。官方用什么精灵没有记录；铃儿的铃铛是圣诞节道具，精灵和等级是本项目自己定的。"
+  },
+  {
+    "mapId": 51,
+    "region": 1,
+    "petId": 159,
+    "level": 55,
+    "activity": true,
+    "festival": "iceKing",
+    "singlePet": true,
+    "capture": false,
+    "source": "冰系精灵争霸赛的三族勇士，等级见 https://news.4399.com/seer/saiergonglue/200912-31-60674.html"
+  },
+  {
+    "mapId": 51,
+    "region": 2,
+    "petId": 161,
+    "level": 50,
+    "activity": true,
+    "festival": "iceKing",
+    "singlePet": true,
+    "capture": false,
+    "source": "冰系精灵争霸赛的三族勇士，等级见 https://news.4399.com/seer/saiergonglue/200912-31-60674.html"
+  },
+  {
+    "mapId": 51,
+    "region": 3,
+    "petId": 157,
+    "level": 60,
+    "activity": true,
+    "festival": "iceKing",
+    "singlePet": true,
+    "capture": false,
+    "source": "冰系精灵争霸赛的三族勇士，等级见 https://news.4399.com/seer/saiergonglue/200912-31-60674.html"
   }
 ]

@@ -39,13 +39,14 @@ let MaterialGameOverHandler = class MaterialGameOverHandler {
         const score = body.readUInt32BE(0);
         let rewards;
         try {
-            rewards = await MaterialGames_1.MaterialGames.Finish(player, score);
+            rewards = await MaterialGames_1.MaterialGames.Finish(player, score, body.readUInt32BE(4));
         }
         catch {
             await player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.GAME_OVER).setResult(5001));
             return;
         }
         await player.SendPacket(new MaterialPacket(CommandID_1.CommandID.GAME_OVER, [score, 0, 0, 0, rewards.length, ...rewards.flatMap(item => [item.itemId, item.count])]));
+        await require('../../../../Game/Festival/IceKing').FinishGame(player, score);
     }
 };
 exports.MaterialGameOverHandler = MaterialGameOverHandler;

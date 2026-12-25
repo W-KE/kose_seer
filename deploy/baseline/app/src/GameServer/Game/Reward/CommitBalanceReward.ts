@@ -3,15 +3,17 @@ import type { BalanceRewardGate } from '../../../DataBase/models/PlayerData';
 import { IDriver } from '../../../DataBase/drivers/IDriver';
 import { PlayerInstance } from '../Player/PlayerInstance';
 
+export class InsufficientCoins extends Error {}
 export interface BalanceReward { coins?: number; experience?: number; gold?: number; }
 
 /** Caller provides the durable claim/task write; both it and balances commit together. */
 export async function CommitBalanceReward(
   player: PlayerInstance, reward: BalanceReward,
-  record: (driver: IDriver, now: number) => Promise<() => void>
+  record: (driver: IDriver, now: number) => Promise<() => void>,
+  cost: { coins: number } = { coins: 0 }
 ): Promise<void> {
   const amounts = [reward.coins ?? 0, reward.gold ?? 0, reward.experience ?? 0];
-  if (amounts.some(n => !Number.isSafeInteger(n) || n < 0 || n > 0x7FFFFFFF)) {
+  if ([...amounts, cost.coins].some(n => !Number.isSafeInteger(n) || n < 0 || n > 0x7FFFFFFF)) {
     throw new Error('Invalid balance reward');
   }
   const releaseInventory = await player.ItemManager.ItemData.AcquireReward();
@@ -36,8 +38,9 @@ export async function CommitBalanceReward(
           const cached = player.Data[key];
           if (!dirty.includes(key) && cached !== stored[i]) throw new Error('Reward wallet cache is stale');
           const base = dirty.includes(key) ? cached : stored[i];
-          const result = base + amounts[i];
-          if (!Number.isSafeInteger(base) || base < 0 || !Number.isSafeInteger(result) || result > 0x7FFFFFFF) {
+          const result = base + amounts[i] - (key === 'coins' ? cost.coins : 0);
+          if (key === 'coins' && cost.coins && result < 0) throw new InsufficientCoins('Not enough coins');
+          if (!Number.isSafeInteger(base) || base < 0 || !Number.isSafeInteger(result) || result < 0 || result > 0x7FFFFFFF) {
             throw new Error('Reward balance out of range');
           }
           return result;

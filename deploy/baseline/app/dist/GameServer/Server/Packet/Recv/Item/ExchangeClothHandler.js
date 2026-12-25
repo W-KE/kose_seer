@@ -3,13 +3,20 @@ const { Opcode, InjectType } = require("../../../../../shared/decorators/Opcode"
 const { ConfigLoader } = require("../../../../../shared/config/ConfigLoader");
 const { DatabaseManager } = require("../../../../../DataBase/DatabaseManager");
 const { PacketEmpty } = require("../../Send/PacketEmpty");
+const { GameConfig } = require("../../../../../shared/config/game/GameConfig");
 const { Logger } = require("../../../../../shared/utils/Logger");
 
-const COMMAND = 2901;
+const { MaterialPacket } = require("../Map/MaterialHandlers");
+
+const COMMAND = 2901, WORKSHOP = 6;
+const { SendForestAlert } = require("../../../../Game/Map/ForestMechanisms");
+class NotEnough extends Error {}
 const busy = new WeakSet();
 
-async function exchange(player, session, id) {
-    const recipe = ConfigLoader.Instance.LoadJson("data/json/material-sources.json")?.clothExchanges?.[String(id)];
+const findRecipe = id => ConfigLoader.Instance.LoadJson("data/json/material-sources.json")?.clothExchanges?.[String(id)];
+
+async function exchange(player, session, recipe) {
+    const mapId = recipe?.mapId ?? WORKSHOP;
     if (!recipe || !recipe.input || !Array.isArray(recipe.outputs) || !recipe.outputs.length) throw new Error("Unknown clothing exchange");
     const valid = value => Number.isSafeInteger(value) && value > 0 && value <= 0xffffffff;
     if (!valid(recipe.input.itemId) || !valid(recipe.input.count) || recipe.outputs.some(item =>
@@ -21,19 +28,19 @@ async function exchange(player, session, id) {
     const inventory = player.ItemManager.ItemData;
     const release = await inventory.AcquireReward();
     try {
-        if (session.Player !== player || player.Session !== session || session.Socket.destroyed || player.Data.mapID !== 6) {
+        if (session.Player !== player || player.Session !== session || session.Socket.destroyed || player.Data.mapID !== mapId) {
             throw new Error("Clothing exchange unavailable");
         }
         const staged = inventory.ItemList.map(item => ({ ...item }));
         const inputIndex = staged.findIndex(item => item.itemId === recipe.input.itemId);
         if (inputIndex < 0 || !Number.isSafeInteger(staged[inputIndex].count) || staged[inputIndex].count < recipe.input.count) {
-            throw new Error("Insufficient exchange material");
+            throw new NotEnough(GameConfig.GetItemById(recipe.input.itemId)?.Name + "不够，要" + recipe.input.count + "个才能兑换哦！");
         }
         for (const output of recipe.outputs) {
             const item = staged.find(entry => entry.itemId === output.itemId);
             const count = item?.count ?? 0;
             if (!Number.isSafeInteger(count) || count < 0 || count + output.count > output.max) {
-                throw new Error("Exchange output is full");
+                throw new NotEnough("你已经有" + GameConfig.GetItemById(output.itemId)?.Name + "了，不用再兑换啦！");
             }
         }
         staged[inputIndex].count -= recipe.input.count;
@@ -44,7 +51,7 @@ async function exchange(player, session, id) {
             else staged.push({ itemId: output.itemId, count: output.count, expireTime: 0x057E40 });
         }
         await DatabaseManager.Instance.WithConnection(async driver => {
-            if (session.Player !== player || player.Session !== session || session.Socket.destroyed || player.Data.mapID !== 6) {
+            if (session.Player !== player || player.Session !== session || session.Socket.destroyed || player.Data.mapID !== mapId) {
                 throw new Error("Clothing exchange unavailable");
             }
             await driver.beginTransaction();
@@ -76,10 +83,17 @@ class ExchangeClothHandler {
         busy.add(player);
         let committed = false;
         try {
-            await exchange(player, session, body.readUInt32BE(0));
+            const recipe = findRecipe(body.readUInt32BE(0));
+            await exchange(player, session, recipe);
             committed = true;
-            await player.SendPacket(new PacketEmpty(COMMAND));
+            // 斯诺星的面板要读徽章余额和得到的物品，动力室的面板只看成功与否
+            await player.SendPacket(recipe.mapId ? new MaterialPacket(COMMAND, [0, 0, player.Data.fightBadge || 0, recipe.outputs.length, ...recipe.outputs.flatMap(item => [item.itemId, item.count])]) : new PacketEmpty(COMMAND));
         } catch (error) {
+            if (error instanceof NotEnough && player.Data.mapID !== WORKSHOP) {
+                await SendForestAlert(player, error.message);
+                await player.SendPacket(new PacketEmpty(COMMAND).setResult(900));
+                return;
+            }
             Logger.Error(committed ? "[ExchangeCloth] Saved; response failed" : "[ExchangeCloth] Exchange failed",
                 error instanceof Error ? error : new Error(String(error)));
             if (!committed) await player.SendPacket(new PacketEmpty(COMMAND).setResult(5001));

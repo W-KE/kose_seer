@@ -26,3 +26,4 @@ __exportStar(require("./GetDailyTaskBufHandler"), exports);
 __exportStar(require("./AddDailyTaskBufHandler"), exports);
 __exportStar(require("./StoryStateHandlers"), exports);
 //# sourceMappingURL=index.js.map
+__exportStar(require("./DeleteTaskHandler"), exports);

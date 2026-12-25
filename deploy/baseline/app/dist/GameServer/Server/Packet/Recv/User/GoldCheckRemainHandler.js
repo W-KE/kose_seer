@@ -14,23 +14,24 @@ const utils_1 = require("../../../../../shared/utils");
 const PacketEmpty_1 = require("../../Send/PacketEmpty");
 const GoldCurrency_1 = require("../../../../../shared/protocol/GoldCurrency");
 /**
- * [CMD: 1105 GOLD_CHECK_REMAIN] 查询金豆余额
+ * [CMD: 1105 GOLD_CHECK_REMAIN] 查询余额
+ * 本客户端只在金豆商品的确认框里用它，框里写的是“目前你拥有 N 赛尔豆”，所以回赛尔豆余额；XIN 客户端仍按金豆百分单位。
  */
 let GoldCheckRemainHandler = class GoldCheckRemainHandler {
     async Handle(session, head, body) {
         const player = session.Player;
         if (!player)
             return;
-        const gold = player.Data.gold;
+        let balance;
         try {
-            (0, GoldCurrency_1.GoldToWire)(gold);
+            balance = player.ClientProtocol === 'xin-20261013' ? (0, GoldCurrency_1.GoldToWire)(player.Data.gold) : player.Data.coins;
         }
         catch {
             await player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.GOLD_CHECK_REMAIN).setResult(5000));
             return;
         }
-        await player.SendPacket(new PacketGoldCheckRemain_1.PacketGoldCheckRemain(gold));
-        utils_1.Logger.Info(`[GoldCheckRemainHandler] 查询金豆余额: UserID=${player.Data.userID}, Gold=${gold}`);
+        await player.SendPacket(new PacketGoldCheckRemain_1.PacketGoldCheckRemain(balance));
+        utils_1.Logger.Info(`[GoldCheckRemainHandler] 查询余额: UserID=${player.Data.userID}, Balance=${balance}`);
     }
 };
 exports.GoldCheckRemainHandler = GoldCheckRemainHandler;

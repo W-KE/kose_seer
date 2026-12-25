@@ -26,7 +26,8 @@ export class PacketNoNoInfo extends BaseProto {
     chargeTime: number,
     superEnergy: number,
     superLevel: number,
-    superStage: number
+    superStage: number,
+    func: boolean[] = []
   ) {
     super(CommandID.NONO_INFO);
     
@@ -43,7 +44,7 @@ export class PacketNoNoInfo extends BaseProto {
     proto.ai = ai;
     proto.birth = birth;
     proto.chargeTime = chargeTime;
-    proto.func = new Array(160).fill(true);  // 所有功能默认开启
+    proto.func = func;
     proto.superEnergy = superEnergy;
     proto.superLevel = superLevel;
     proto.superStage = superStage;

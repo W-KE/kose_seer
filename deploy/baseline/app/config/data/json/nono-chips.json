@@ -1,0 +1,45 @@
+{
+  "description": "NoNo 芯片。配方、模板价格、领取顺序、训练加成和超能成长来自官方芯片手册与客户端；projectRules 里的数值官方资料查不到，由本项目自定。",
+  "templateCoins": { "1": 100, "2": 200, "3": 500 },
+  "recipes": [
+    { "chip": 700004, "template": 3, "materials": [400001, 400002, 400009] },
+    { "chip": 700005, "template": 3, "materials": [400006, 400002, 400001] },
+    { "chip": 700006, "template": 2, "materials": [400005, 400006, 400002] },
+    { "chip": 700007, "template": 2, "materials": [400007, 400006, 400002] },
+    { "chip": 700008, "template": 3, "materials": [400003, 400002] },
+    { "chip": 700009, "template": 2, "materials": [400007, 400004, 400008] },
+    { "chip": 700010, "template": 2, "materials": [400001, 400006, 400005] },
+    { "chip": 700013, "template": 3, "materials": [400005, 400007, 400002] },
+    { "chip": 700017, "template": 3, "materials": [400026, 400027, 400034] },
+    { "chip": 700018, "template": 3, "materials": [400012, 400009, 400010] },
+    { "chip": 700061, "template": 2, "materials": [400006, 400003, 400008] },
+    { "chip": 700451, "template": 2, "materials": [400006] },
+    { "chip": 700451, "template": 2, "materials": [400003] },
+    { "chip": 700451, "template": 2, "materials": [400005] },
+    { "chip": 700401, "template": 1, "materials": [400001] },
+    { "chip": 700301, "template": 1, "materials": [400007] },
+    { "chip": 700302, "template": 1, "materials": [400004] },
+    { "chip": 700303, "template": 1, "materials": [400009] },
+    { "chip": 700304, "template": 1, "materials": [400006] },
+    { "chip": 700305, "template": 1, "materials": [400005] },
+    { "chip": 700306, "template": 1, "materials": [400008, 400016] },
+    { "chip": 700307, "template": 1, "materials": [400011, 400016] },
+    { "chip": 700308, "template": 1, "materials": [400003, 400010] },
+    { "chip": 700309, "template": 1, "materials": [400012, 400001] },
+    { "chip": 700310, "template": 1, "materials": [400026] },
+    { "chip": 700311, "template": 1, "materials": [400024] },
+    { "chip": 700312, "template": 1, "materials": [400012, 400005] }
+  ],
+  "defaultFunctions": [700001, 700002, 700003],
+  "claims": { "1": 700004, "2": 700007, "3": 700009, "4": 700010, "5": 700011, "6": 700012, "7": 700014, "8": 700015, "9": 700016, "11": 700018, "12": 700019, "13": 700005 },
+  "training": {
+    "bonusPercentByDays": { "1": 20, "3": 15, "5": 10, "7": 0 },
+    "powerPerDay": 10
+  },
+  "superGrowth": { "energyPerDay": 5, "levelEnergy": [0, 100, 250, 450, 700, 1300, 1900, 2600, 3400, 5000] },
+  "projectRules": {
+    "trainingLevelsPerDay": 1,
+    "battleExperiencePercent": 10,
+    "chargePowerPerMinute": 1
+  }
+}

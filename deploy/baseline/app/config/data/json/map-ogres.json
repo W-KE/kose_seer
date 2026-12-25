@@ -265,6 +265,36 @@
           "dropItems": [],
           "isBoss": false,
           "petName": "埃尔特"
+        },
+        {
+          "slot": 2,
+          "petId": 604,
+          "shiny": 0,
+          "weight": 5,
+          "refreshConfig": {
+            "enabled": true,
+            "refreshInterval": 10,
+            "refreshOnEmpty": false,
+            "refreshAtNight": true,
+            "refreshAtDay": true,
+            "startTime": "00:00",
+            "endTime": "23:59",
+            "useInterval": true,
+            "useSchedule": false,
+            "scheduleTime": [],
+            "shinyRate": 0,
+            "shinyPetId": -1
+          },
+          "minLevel": 9,
+          "maxLevel": 14,
+          "level": null,
+          "expReward": 100,
+          "catchRate": 1,
+          "expMultiplier": 1,
+          "catchable": true,
+          "dropItems": [],
+          "isBoss": false,
+          "petName": "莎莉"
         }
       ]
     },
@@ -549,6 +579,36 @@
           ],
           "isBoss": false,
           "petName": "利牙鱼"
+        },
+        {
+          "slot": 1,
+          "petId": 960,
+          "shiny": 0,
+          "weight": 5,
+          "refreshConfig": {
+            "enabled": true,
+            "refreshInterval": 10,
+            "refreshOnEmpty": false,
+            "refreshAtNight": true,
+            "refreshAtDay": true,
+            "startTime": "00:00",
+            "endTime": "23:59",
+            "useInterval": true,
+            "useSchedule": false,
+            "scheduleTime": [],
+            "shinyRate": 0,
+            "shinyPetId": -1
+          },
+          "minLevel": 13,
+          "maxLevel": 18,
+          "level": null,
+          "expReward": 100,
+          "catchRate": 1,
+          "expMultiplier": 1,
+          "catchable": true,
+          "dropItems": [],
+          "isBoss": false,
+          "petName": "哲克"
         }
       ]
     },
@@ -1520,6 +1580,36 @@
           ],
           "isBoss": false,
           "petName": "基摩"
+        },
+        {
+          "slot": 1,
+          "petId": 445,
+          "shiny": 0,
+          "weight": 5,
+          "refreshConfig": {
+            "enabled": true,
+            "refreshInterval": 10,
+            "refreshOnEmpty": false,
+            "refreshAtNight": true,
+            "refreshAtDay": true,
+            "startTime": "00:00",
+            "endTime": "23:59",
+            "useInterval": true,
+            "useSchedule": false,
+            "scheduleTime": [],
+            "shinyRate": 0,
+            "shinyPetId": -1
+          },
+          "minLevel": 13,
+          "maxLevel": 18,
+          "level": null,
+          "expReward": 100,
+          "catchRate": 1,
+          "expMultiplier": 1,
+          "catchable": true,
+          "dropItems": [],
+          "isBoss": false,
+          "petName": "兰妮"
         }
       ]
     },
@@ -1603,6 +1693,36 @@
           ],
           "isBoss": false,
           "petName": "托尼"
+        },
+        {
+          "slot": 2,
+          "petId": 448,
+          "shiny": 0,
+          "weight": 5,
+          "refreshConfig": {
+            "enabled": true,
+            "refreshInterval": 10,
+            "refreshOnEmpty": false,
+            "refreshAtNight": true,
+            "refreshAtDay": true,
+            "startTime": "00:00",
+            "endTime": "23:59",
+            "useInterval": true,
+            "useSchedule": false,
+            "scheduleTime": [],
+            "shinyRate": 0,
+            "shinyPetId": -1
+          },
+          "minLevel": 15,
+          "maxLevel": 20,
+          "level": null,
+          "expReward": 100,
+          "catchRate": 1,
+          "expMultiplier": 1,
+          "catchable": true,
+          "dropItems": [],
+          "isBoss": false,
+          "petName": "卡拉"
         }
       ]
     },
@@ -1649,6 +1769,66 @@
           ],
           "isBoss": false,
           "petName": "瑞特"
+        },
+        {
+          "slot": 1,
+          "petId": 598,
+          "shiny": 0,
+          "weight": 5,
+          "refreshConfig": {
+            "enabled": true,
+            "refreshInterval": 10,
+            "refreshOnEmpty": false,
+            "refreshAtNight": true,
+            "refreshAtDay": true,
+            "startTime": "00:00",
+            "endTime": "23:59",
+            "useInterval": true,
+            "useSchedule": false,
+            "scheduleTime": [],
+            "shinyRate": 0,
+            "shinyPetId": -1
+          },
+          "minLevel": 15,
+          "maxLevel": 20,
+          "level": null,
+          "expReward": 100,
+          "catchRate": 1,
+          "expMultiplier": 1,
+          "catchable": true,
+          "dropItems": [],
+          "isBoss": false,
+          "petName": "米娅"
+        },
+        {
+          "slot": 2,
+          "petId": 963,
+          "shiny": 0,
+          "weight": 5,
+          "refreshConfig": {
+            "enabled": true,
+            "refreshInterval": 10,
+            "refreshOnEmpty": false,
+            "refreshAtNight": true,
+            "refreshAtDay": true,
+            "startTime": "00:00",
+            "endTime": "23:59",
+            "useInterval": true,
+            "useSchedule": false,
+            "scheduleTime": [],
+            "shinyRate": 0,
+            "shinyPetId": -1
+          },
+          "minLevel": 15,
+          "maxLevel": 20,
+          "level": null,
+          "expReward": 100,
+          "catchRate": 1,
+          "expMultiplier": 1,
+          "catchable": true,
+          "dropItems": [],
+          "isBoss": false,
+          "petName": "尼坦"
         }
       ]
     },
@@ -1862,6 +2042,36 @@
           ],
           "isBoss": false,
           "petName": "查斯"
+        },
+        {
+          "slot": 1,
+          "petId": 596,
+          "shiny": 0,
+          "weight": 5,
+          "refreshConfig": {
+            "enabled": true,
+            "refreshInterval": 10,
+            "refreshOnEmpty": false,
+            "refreshAtNight": true,
+            "refreshAtDay": true,
+            "startTime": "00:00",
+            "endTime": "23:59",
+            "useInterval": true,
+            "useSchedule": false,
+            "scheduleTime": [],
+            "shinyRate": 0,
+            "shinyPetId": -1
+          },
+          "minLevel": 31,
+          "maxLevel": 36,
+          "level": null,
+          "expReward": 100,
+          "catchRate": 1,
+          "expMultiplier": 1,
+          "catchable": true,
+          "dropItems": [],
+          "isBoss": false,
+          "petName": "史克"
         }
       ]
     },
@@ -1914,6 +2124,66 @@
           ],
           "isBoss": false,
           "petName": "伊娃"
+        },
+        {
+          "slot": 1,
+          "petId": 469,
+          "shiny": 0,
+          "weight": 5,
+          "refreshConfig": {
+            "enabled": true,
+            "refreshInterval": 10,
+            "refreshOnEmpty": false,
+            "refreshAtNight": true,
+            "refreshAtDay": true,
+            "startTime": "00:00",
+            "endTime": "23:59",
+            "useInterval": true,
+            "useSchedule": false,
+            "scheduleTime": [],
+            "shinyRate": 0,
+            "shinyPetId": -1
+          },
+          "minLevel": 27,
+          "maxLevel": 32,
+          "level": null,
+          "expReward": 100,
+          "catchRate": 1,
+          "expMultiplier": 1,
+          "catchable": true,
+          "dropItems": [],
+          "isBoss": false,
+          "petName": "米奈"
+        },
+        {
+          "slot": 2,
+          "petId": 515,
+          "shiny": 0,
+          "weight": 5,
+          "refreshConfig": {
+            "enabled": true,
+            "refreshInterval": 10,
+            "refreshOnEmpty": false,
+            "refreshAtNight": true,
+            "refreshAtDay": true,
+            "startTime": "00:00",
+            "endTime": "23:59",
+            "useInterval": true,
+            "useSchedule": false,
+            "scheduleTime": [],
+            "shinyRate": 0,
+            "shinyPetId": -1
+          },
+          "minLevel": 27,
+          "maxLevel": 32,
+          "level": null,
+          "expReward": 100,
+          "catchRate": 1,
+          "expMultiplier": 1,
+          "catchable": true,
+          "dropItems": [],
+          "isBoss": false,
+          "petName": "奈落"
         }
       ]
     },

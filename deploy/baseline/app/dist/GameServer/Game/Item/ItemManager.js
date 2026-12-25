@@ -16,6 +16,7 @@ const CommandID_1 = require("../../../shared/protocol/CommandID");
 const GoldCurrency_1 = require("../../../shared/protocol/GoldCurrency");
 const RewardBoost_1 = require("../Reward/RewardBoost");
 const CoinProductPurchase_1 = require("./CoinProductPurchase");
+const EquipUpgrades = require("./EquipUpgrades");
 /**
  * 物品管理器
  * 处理物品相关的所有逻辑：购买物品、更换服装、物品列表等
@@ -47,7 +48,7 @@ class ItemManager extends BaseManager_1.BaseManager {
         const clothItems = this.GetClothItems();
         this.Player.Data.clothes = clothItems.map(item => ({
             id: item.itemId,
-            level: 0,
+            level: item.level,
             count: item.count
         }));
         this.Player.Data.clothCount = this.Player.Data.clothes.length;
@@ -236,7 +237,15 @@ class ItemManager extends BaseManager_1.BaseManager {
         return this.ItemData.ItemList
             .filter(item => (item.itemId >= 100001 && item.itemId <= 200000 && (item.itemId < 1000001 || item.itemId > 1000022)) ||
             (item.itemId >= 1300001 && item.itemId <= 1400000))
-            .map(item => ({ itemId: item.itemId, count: item.count }));
+            .map(item => ({ itemId: item.itemId, count: item.count, level: EquipUpgrades.LevelOf(item) }));
+    }
+    /**
+     * 当前穿戴的服装和等级，等级决定客户端显示哪一级的外观
+     */
+    GetWornClothes() {
+        const levels = new Map(this.GetClothItems().map(item => [item.itemId, item.level]));
+        return (this.Player.Data.clothIds || []).map(id => Number(id) || 0).filter(id => id > 0)
+            .map(id => ({ id, level: levels.get(id) || 0 }));
     }
     /**
      * 处理更换服装
@@ -249,12 +258,13 @@ class ItemManager extends BaseManager_1.BaseManager {
         this.Player.Data.clothIds = clothIds;
         utils_1.Logger.Debug(`[ItemManager] 保存服装ID到数据库: ${JSON.stringify(clothIds)}`);
         // 发送响应给自己
-        await this.Player.SendPacket(new Send_1.PacketChangeCloth(this.UserID, clothIds));
+        const clothes = this.GetWornClothes();
+        await this.Player.SendPacket(new Send_1.PacketChangeCloth(this.UserID, clothes));
         require('../Universe/movement').clothesChanged(this.Player);
         // 广播给同地图其他玩家
         const mapId = OnlineTracker_1.OnlineTracker.Instance.GetPlayerMap(this.UserID);
         if (mapId > 0) {
-            const sentCount = await this._broadcastService.BroadcastToMap(mapId, new Send_1.PacketChangeCloth(this.UserID, clothIds), this.UserID);
+            const sentCount = await this._broadcastService.BroadcastToMap(mapId, new Send_1.PacketChangeCloth(this.UserID, clothes), this.UserID);
             utils_1.Logger.Info(`[ItemManager] 广播服装变更到地图 ${mapId}，发送给 ${sentCount} 个玩家`);
         }
         utils_1.Logger.Info(`[ItemManager] 玩家 ${this.UserID} 更换服装完成`);
@@ -290,13 +300,14 @@ class ItemManager extends BaseManager_1.BaseManager {
             if (inRange) {
                 if (!addedItems.has(itemId)) {
                     addedItems.add(itemId);
-                    // 第四个 uint32 是客户端 itemLevel，不是分类标记；当前库存无等级字段，0 表示基础图标。
-                    utils_1.Logger.Debug(`[ItemManager] 物品详情: itemId=${itemId}, count=${item.count}, expireTime=${item.expireTime}, level=0, range=${itemType1}-${itemType2}`);
+                    // 第四个 uint32 是客户端 itemLevel，不是分类标记；0 表示没有等级的普通物品。
+                    const level = EquipUpgrades.LevelOf(item);
+                    utils_1.Logger.Debug(`[ItemManager] 物品详情: itemId=${itemId}, count=${item.count}, expireTime=${item.expireTime}, level=${level}, range=${itemType1}-${itemType2}`);
                     filteredItems.push({
                         itemId: item.itemId,
                         count: item.count,
                         expireTime: item.expireTime,
-                        unknown: 0
+                        level
                     });
                 }
             }

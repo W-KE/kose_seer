@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.NoNoManager = void 0;
 const DefaultSuperNono_1 = require("./DefaultSuperNono");
+const NoNoChips_1 = require("./NoNoChips");
 const DatabaseHelper_1 = require("../../../DataBase/DatabaseHelper");
 const ServerConfig_1 = require("../../../shared/config/ServerConfig");
 const BaseManager_1 = require("../Base/BaseManager");
@@ -29,6 +30,8 @@ class NoNoManager extends BaseManager_1.BaseManager {
         if ((0, DefaultSuperNono_1.ApplyDefaultSuperNono)(playerData))
             await DatabaseHelper_1.DatabaseHelper.Instance.SavePlayerData(playerData);
         if (playerData.hasNono) {
+            await (0, NoNoChips_1.SettleOfflineCharge)(this.Player);
+            await (0, NoNoChips_1.GrowSuperEnergy)(this.Player);
             // nonoState 是32位标志:
             // Bit 0 (值 1) = HasNoNo - 是否拥有NoNo
             // Bit 1 (值 2) = Show/Follow - NoNo是否显示/跟随
@@ -80,12 +83,13 @@ class NoNoManager extends BaseManager_1.BaseManager {
             return;
         }
         // 有 NoNo：返回完整数据
+        await (0, NoNoChips_1.GrowSuperEnergy)(this.Player);
         const flag = playerData.nonoFlag || 1; // 默认 flag=1
         const state = playerData.nonoState; // 从数据库加载的状态（0/1/3）
         const nick = playerData.nonoNick || 'NoNo';
         const superNono = playerData.superNono ? 1 : 0;
         const color = playerData.nonoColor || 0xFFFFFF;
-        const power = playerData.nonoPower || 0;
+        const power = (0, NoNoChips_1.CurrentPower)(playerData);
         const mate = playerData.nonoMate || 0;
         const iq = playerData.nonoIq || 0;
         const ai = playerData.nonoAi || 0;
@@ -95,7 +99,7 @@ class NoNoManager extends BaseManager_1.BaseManager {
         const superLevel = playerData.nonoSuperLevel || 0;
         const superStage = playerData.nonoSuperStage || 0;
         utils_1.Logger.Debug(`[NoNoManager] 发送NoNo信息: UserID=${userId}, hasNono=true, flag=${flag}, state=${state} (0b${state.toString(2).padStart(8, '0')}), state[1]=${(state & 0x02) !== 0 ? 'true(跟随)' : 'false(回家)'}`);
-        await this.Player.SendPacket(new NoNo_1.PacketNoNoInfo(userId, flag, state, nick, superNono, color, power, mate, iq, ai, birth, chargeTime, superEnergy, superLevel, superStage));
+        await this.Player.SendPacket(new NoNo_1.PacketNoNoInfo(userId, flag, state, nick, superNono, color, power, mate, iq, ai, birth, chargeTime, superEnergy, superLevel, superStage, (0, NoNoChips_1.FunctionFlags)(playerData)));
         // 如果 NoNo 处于跟随状态（state bit 1 = 1），推送 NONO_FOLLOW_OR_HOOM 让客户端显示 NoNo
         const isFollowing = (state & 0x02) !== 0; // 检查 bit 1
         if (isFollowing) {
@@ -127,19 +131,6 @@ class NoNoManager extends BaseManager_1.BaseManager {
         playerData.nonoPower = 100000;
         playerData.nonoMate = 100000;
         await this.Player.SendPacket(new NoNo_1.PacketNoNoCure());
-    }
-    /**
-     * 处理 NoNo 玩�?
-     */
-    async HandleNoNoPlay() {
-        const playerData = this.Player.Data;
-        if (!playerData.hasNono) {
-            await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_PLAY).setResult(5001));
-            return;
-        }
-        playerData.nonoMate = Math.min(100000, playerData.nonoMate + 1000);
-        playerData.nonoPower = Math.max(0, playerData.nonoPower - 500);
-        await this.Player.SendPacket(new NoNo_1.PacketNoNoPlay(playerData.nonoPower, playerData.nonoAi, playerData.nonoMate, playerData.nonoIq));
     }
     /**
      * 处理 NoNo 跟随或回家
@@ -219,7 +210,7 @@ class NoNoManager extends BaseManager_1.BaseManager {
         playerData.nonoIq = 0;
         playerData.nonoAi = 0;
         playerData.nonoBirth = now;
-        playerData.nonoChargeTime = 500;
+        playerData.nonoChargeTime = 0;
         playerData.superNono = false;
         playerData.nonoSuperEnergy = 0;
         playerData.nonoSuperLevel = 0;
@@ -259,44 +250,10 @@ class NoNoManager extends BaseManager_1.BaseManager {
         await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_CHANGE_NAME));
     }
     /**
-     * 处理NoNo芯片合成
-     */
-    async HandleNoNoChipMixture() {
-        const playerData = this.Player.Data;
-        if (!playerData.hasNono) {
-            await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_CHIP_MIXTURE).setResult(5001));
-            return;
-        }
-        // NoNo芯片功能已移除（官方包中没有此字段）
-        await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_CHIP_MIXTURE));
-    }
-    /**
      * 处理NoNo经验管理
      */
     async HandleNoNoExpadm() {
         await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_EXPADM));
-    }
-    /**
-     * 处理NoNo使用工具
-     */
-    async HandleNoNoImplementTool(toolId = 1) {
-        const playerData = this.Player.Data;
-        if (!playerData.hasNono) {
-            await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_IMPLEMENT_TOOL).setResult(5001));
-            return;
-        }
-        switch (toolId) {
-            case 1:
-                playerData.nonoPower = Math.min(100000, playerData.nonoPower + 5000);
-                break;
-            case 2:
-                playerData.nonoMate = Math.min(100000, playerData.nonoMate + 5000);
-                break;
-            case 3:
-                playerData.nonoIq = Math.min(100000, playerData.nonoIq + 1000);
-                break;
-        }
-        await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_IMPLEMENT_TOOL));
     }
     /**
      * 处理修改NoNo颜色
@@ -309,20 +266,6 @@ class NoNoManager extends BaseManager_1.BaseManager {
         }
         playerData.nonoColor = newColor;
         await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_CHANGE_COLOR));
-    }
-    /**
-     * 处理获取NoNo芯片
-     */
-    async HandleNoNoGetChip(chipType) {
-        const playerData = this.Player.Data;
-        if (!playerData.hasNono) {
-            await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_GET_CHIP).setResult(5001));
-            return;
-        }
-        const chipId = chipType;
-        const chipCount = 1;
-        // NoNo芯片功能已移除（官方包中没有此字段）
-        await this.Player.SendPacket(new NoNo_1.PacketNoNoGetChip(chipId, chipCount));
     }
     /**
      * 处理增加NoNo能量和心�?
@@ -387,54 +330,6 @@ class NoNoManager extends BaseManager_1.BaseManager {
         }
         playerData.nonoPower -= 1000;
         await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_HELP_EXP));
-    }
-    /**
-     * 处理NoNo心情变化
-     */
-    async HandleNoNoMateChange(delta = 0) {
-        const playerData = this.Player.Data;
-        if (!playerData.hasNono) {
-            await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_MATE_CHANGE).setResult(5001));
-            return;
-        }
-        playerData.nonoMate = Math.max(0, Math.min(100000, playerData.nonoMate + delta));
-        await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_MATE_CHANGE));
-    }
-    /**
-     * 处理NoNo充电
-     */
-    async HandleNoNoCharge() {
-        const playerData = this.Player.Data;
-        if (!playerData.hasNono) {
-            await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_CHARGE).setResult(5001));
-            return;
-        }
-        playerData.nonoPower = 100000;
-        await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_CHARGE));
-    }
-    /**
-     * 处理NoNo开始执行任�?
-     */
-    async HandleNoNoStartExe() {
-        await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_START_EXE));
-    }
-    /**
-     * 处理NoNo结束执行任务
-     */
-    async HandleNoNoEndExe() {
-        await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_END_EXE));
-    }
-    /**
-     * 处理NoNo开�?关闭
-     */
-    async HandleNoNoCloseOpen(_action) {
-        await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_CLOSE_OPEN));
-    }
-    /**
-     * 处理NoNo执行列表
-     */
-    async HandleNoNoExeList() {
-        await this.Player.SendPacket(new PacketEmpty_1.PacketEmpty(CommandID_1.CommandID.NONO_EXE_LIST));
     }
     /**
      * 处理开启超级NoNo (CMD 80001)

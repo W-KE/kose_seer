@@ -380,6 +380,9 @@ export interface IPlayerInfo {
   nonoAi: number;           // NONO AI (2字节)
   nonoBirth: number;        // NONO出生时间
   nonoChargeTime: number;   // NONO充电时间
+  nonoFunctions: string;    // NONO已装入的功能芯片，逗号分隔
+  nonoChipClaims: number;   // NONO芯片领取标记（位图）
+  nonoGrowthDay: number;    // 超能值最近一次增长的日期
   // func字段（160位）在数据库中不存储，默认全部开启
   nonoSuperEnergy: number;  // NONO超能能量
   nonoSuperLevel: number;   // NONO超能等级
@@ -664,7 +667,10 @@ export function createDefaultPlayerInfo(userID: number, nick: string): IPlayerIn
     nonoIq: 0,
     nonoAi: 0,
     nonoBirth: Math.floor(Date.now() / 1000),
-    nonoChargeTime: 500,
+    nonoChargeTime: 0,
+    nonoFunctions: '700001,700002,700003',
+    nonoChipClaims: 0,
+    nonoGrowthDay: 0,
     nonoSuperEnergy: 0,
     nonoSuperLevel: 0,
     nonoSuperStage: 0,

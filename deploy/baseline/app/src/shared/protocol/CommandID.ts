@@ -52,6 +52,7 @@ export const CommandID = {
   CHANGE_COLOR: 2063,                // 修改颜色
   GET_REQUEST_AWARD: 2064,
   EXCHANGE_NEXYEAR: 2065,
+  PET_SCHEDULE: 1109,                // 稀有精灵大拜年时刻表
 
   // ============ 玩家行为 ============
   PEOPLE_WALK: 2101,                 // 玩家移动

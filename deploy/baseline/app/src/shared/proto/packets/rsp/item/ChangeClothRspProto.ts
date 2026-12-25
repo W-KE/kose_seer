@@ -7,27 +7,27 @@ import { CommandID } from '../../../../protocol/CommandID';
  */
 export class ChangeClothRspProto extends BaseProto {
   private userId: number;
-  private clothIds: number[];
+  private clothes: Array<{ id: number; level: number }>;
 
-  constructor(userId: number, clothIds: number[]) {
+  constructor(userId: number, clothes: Array<{ id: number; level: number }>) {
     super(CommandID.CHANGE_CLOTH);
     this.userId = userId;
-    this.clothIds = clothIds;
+    this.clothes = clothes;
   }
 
   public serialize(): Buffer {
-    const buffer = Buffer.alloc(8 + this.clothIds.length * 8);
+    const buffer = Buffer.alloc(8 + this.clothes.length * 8);
     let offset = 0;
 
     buffer.writeUInt32BE(this.userId, offset);
     offset += 4;
-    buffer.writeUInt32BE(this.clothIds.length, offset);
+    buffer.writeUInt32BE(this.clothes.length, offset);
     offset += 4;
 
-    for (const clothId of this.clothIds) {
-      buffer.writeUInt32BE(clothId, offset);
+    for (const cloth of this.clothes) {
+      buffer.writeUInt32BE(cloth.id, offset);
       offset += 4;
-      buffer.writeUInt32BE(0, offset);  // clothType (从XML获取，简化为0)
+      buffer.writeUInt32BE(cloth.level, offset);
       offset += 4;
     }
 

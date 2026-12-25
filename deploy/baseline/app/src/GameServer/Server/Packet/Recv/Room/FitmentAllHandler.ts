@@ -4,6 +4,8 @@ import { Opcode, InjectType } from '../../../../../shared/decorators';
 import { CommandID } from '../../../../../shared/protocol/CommandID';
 import { FitmentAllReqProto } from '../../../../../shared/proto/packets/req/room/FitmentAllReqProto';
 import { FitmentAllRspProto, IFitmentStorageInfo } from '../../../../../shared/proto/packets/rsp/room/FitmentAllRspProto';
+import { GetStorage } from '../../../../Game/Item/RoomFitments';
+import { EnsurePod } from '../../../../Game/Pet/Breeding';
 import { Logger } from '../../../../../shared/utils/Logger';
 
 /**
@@ -19,9 +21,8 @@ export class FitmentAllHandler implements IHandler {
     try {
       Logger.Info(`[FitmentAllHandler] 玩家 ${player.Uid} 请求仓库家具列表`);
 
-      // TODO: 从数据库加载玩家的仓库家具列表
-      // 暂时返回空列表
-      const fitments: IFitmentStorageInfo[] = [];
+      await EnsurePod(player);
+      const fitments: IFitmentStorageInfo[] = await GetStorage(player);
 
       // 构建响应
       const rsp = new FitmentAllRspProto();

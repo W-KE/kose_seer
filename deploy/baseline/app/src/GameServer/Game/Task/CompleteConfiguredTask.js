@@ -65,8 +65,13 @@ async function CompleteConfiguredTask(player, taskId, param, config, expectedDai
         throw new Error(`Unsupported task reward: ${unknown.join(',')}`);
     const bagPetLevelGain = rewards.bagPetLevelGain ?? 0;
     if (bagPetLevelGain !== 0 && bagPetLevelGain !== 1) throw new Error('Invalid quest bag level reward');
+    // 任务 95 完成时由玩家在两套套装里选一套，param 就是选项编号。
+    const selectedSuit = config.choiceSuitItems?.[String(param)];
+    if (config.choiceSuitItems && !selectedSuit)
+        throw new Error('Invalid suit choice');
     const itemRewards = [
         ...(rewards.items ?? []),
+        ...(selectedSuit ?? []).map(itemId => ({ itemId, count: 1 })),
         ...(rewards.fitments ?? []).map(item => ({ itemId: item.fitmentId, count: item.count })),
     ];
     for (const reward of itemRewards) {
@@ -105,7 +110,7 @@ async function CompleteConfiguredTask(player, taskId, param, config, expectedDai
             throw new Error('Invalid task pet reward');
         }
     }
-    if (config.type !== 'select_pet' && param !== 0 && param !== 1)
+    if (!config.choiceSuitItems && config.type !== 'select_pet' && param !== 0 && param !== 1)
         throw new Error('Invalid task completion parameter');
     if (config.type === 'get_item' && config.targetItemId !== itemRewards[0]?.itemId) {
         throw new Error('Get-item task reward does not match target item');
@@ -182,7 +187,7 @@ async function CompleteConfiguredTask(player, taskId, param, config, expectedDai
                 }
                 if (!mushroomTurnIn)
                     validateProgress(taskId, config, taskBuffers);
-                if (config.orderedProgress !== undefined) {
+                if (config.orderedProgress !== undefined || config.choiceSuitItems) {
                     const buffer = taskBuffers[taskId];
                     const stages = buffer.xinBytes ?? (0, Task96Buffer_1.DecodeTask96Buffer)(buffer);
                     stages[config.requiredProgress - 1] = 1;
@@ -289,6 +294,10 @@ async function CompleteConfiguredTask(player, taskId, param, config, expectedDai
                     throw new Error('Task player data disappeared');
                 if (taskId === 91) {
                     await driver.execute("INSERT INTO receiver_claims(owner_id,reward_key,period_start,claimed_at,amount) VALUES(?,?,0,?,1)", [player.Uid, require("./MoonlightEssenceReward").MOONLIGHT_ESSENCE_REWARD_KEY, Math.floor(Date.now() / 1000)]);
+                }
+                if (taskId === 123) {
+                    const Breeding = require("../Pet/Breeding");
+                    await Breeding.AddEgg(driver, player.Uid, Breeding.FirstEgg());
                 }
                 await driver.commit();
                 committed = true;

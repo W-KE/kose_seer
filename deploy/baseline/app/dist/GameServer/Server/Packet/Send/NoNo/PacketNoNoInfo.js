@@ -12,7 +12,7 @@ const NoNoInfoRspProto_1 = require("../../../../../shared/proto/packets/rsp/nono
  */
 class PacketNoNoInfo extends BaseProto_1.BaseProto {
     _data;
-    constructor(userID, flag, state, nick, superNono, color, power, mate, iq, ai, birth, chargeTime, superEnergy, superLevel, superStage) {
+    constructor(userID, flag, state, nick, superNono, color, power, mate, iq, ai, birth, chargeTime, superEnergy, superLevel, superStage, func = []) {
         super(CommandID_1.CommandID.NONO_INFO);
         const proto = new NoNoInfoRspProto_1.NoNoInfoRspProto();
         proto.userID = userID;
@@ -27,7 +27,7 @@ class PacketNoNoInfo extends BaseProto_1.BaseProto {
         proto.ai = ai;
         proto.birth = birth;
         proto.chargeTime = chargeTime;
-        proto.func = new Array(160).fill(true); // 所有功能默认开启
+        proto.func = func;
         proto.superEnergy = superEnergy;
         proto.superLevel = superLevel;
         proto.superStage = superStage;

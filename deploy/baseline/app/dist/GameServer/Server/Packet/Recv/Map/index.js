@@ -36,3 +36,4 @@ __exportStar(require("./CompassActivityHandlers"), exports);
 __exportStar(require("./MysteryMonHandler"), exports);
 __exportStar(require("./ForestMechanismHandlers"), exports);
 //# sourceMappingURL=index.js.map
+__exportStar(require("./ClosedSpaceTreasureHandler"), exports);

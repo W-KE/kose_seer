@@ -54,4 +54,5 @@ async function Grant(player, itemId, count) {
     return { itemId, count: 1 };
 }
 
-module.exports = { Grant, MapFitmentAlreadyOwned };
+const IsMapPickup = itemId => MAP_ITEMS.has(itemId);
+module.exports = { Grant, IsMapPickup, MapFitmentAlreadyOwned };

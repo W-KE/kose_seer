@@ -89,4 +89,4 @@ function compileClasses(baseBytes, coreBytes, sources, tagNames = Object.keys(so
   return {bytes, changed};
 }
 
-module.exports = {parseSwf, encodeSwf, compileClasses, sha, worktreeRoot};
+module.exports = {parseSwf, encodeSwf, longTag, compileClasses, sha, worktreeRoot};

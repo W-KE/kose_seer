@@ -5,7 +5,6 @@ package com.robot.app.mapProcess
    import com.robot.app.fightNote.*;
    import com.robot.app.task.UnbelievableSpriteScholar.*;
    import com.robot.app.task.process.*;
-   import com.robot.app.task.control.TaskController_28;
    import com.robot.core.aimat.*;
    import com.robot.core.event.*;
    import com.robot.core.info.AimatInfo;
@@ -247,7 +246,6 @@ package com.robot.app.mapProcess
       {
          var _loc1_:int = 0;
          this._disposed = true;
-         TaskController_28.destroy(this);
          LevelManager.stage.removeEventListener(MouseEvent.MOUSE_UP,this.onUphandler);
          if(this.curMc) { this.curMc.stopDrag(); this.curMc = null; }
          conLevel["lidMc"].removeEventListener(Event.ENTER_FRAME,this.onEntHandler);
@@ -393,7 +391,6 @@ package com.robot.app.mapProcess
       
       public function onClickShitou() : void
       {
-         TaskController_28.onStone(this);
       }
       
    }

@@ -6,7 +6,7 @@ export interface IItemData {
     itemId: number;
     count: number;
     expireTime: number;
-    unknown: number;
+    level: number;
 }
 /**
  * 物品列表响应

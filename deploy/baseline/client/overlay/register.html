@@ -16,6 +16,7 @@ button{width:100%;font:700 18px inherit;font-family:inherit;font-size:18px;font-
 <script>
 'use strict';
 const form=document.getElementById('register'),button=document.getElementById('submit'),status=document.getElementById('result');
+const invited=/^#invite=([a-fA-F0-9]{32})$/.exec(location.hash);if(invited)form.invite.value=invited[1];
 function message(text,kind='error'){status.className=kind;status.textContent=text}
 form.addEventListener('submit',event=>{
  event.preventDefault();

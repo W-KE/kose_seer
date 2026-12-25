@@ -7,6 +7,28 @@
 - `MANIFEST.tsv`：`路径 sha256 权限 属主`。git 不保存 640/属主，安装时按此文件设置。
 - 服务端源码在 `app/src`，`app/dist` 由 `npm run build` 生成，不要手改。`app/config` 直接修改。
 
+## 本地运行
+
+需要 Node.js 20 以上。Windows 双击仓库根目录的 `start-local.bat`；其他系统运行 `node scripts/start-local.cjs`。
+
+- 首次启动会安装依赖、下载素材清单（约 10 MB），然后启动游戏服务（9999）和网页服务（18760），并在 Windows 上打开 http://127.0.0.1:18760/ 。`--no-open` 不打开浏览器。
+- 注册要邀请码。每次启动都会打印一个已填好邀请码的注册链接，24 小时内可用一次。
+- 必须用 `127.0.0.1` 访问，`localhost` 会被网页服务拒绝。
+- 原版素材在首次用到时从 GitHub 下载到 `client/assets/`，第一次进场景较慢。
+- 存档是 `app/data/seer.db`，不进 git。备份前先停服。
+- 在窗口里按一次 Ctrl+C 或输入 `exit`，存档后退出。窗口也是 GM 控制台，输入 `help` 查看命令。
+- 网页服务日志在 `app/logs/web.log`。
+
+## 节日活动
+
+圣诞（12 月 25 日到 31 日）和跨年夜（12 月 31 日 20 点到 21 点）按服务器的北京时间每年自动开关，不用手动开启。日期、NPC 顺序和奖励都在 `app/config/data/json/festivals.json`，改完重启服务生效；哪些是官方记录、哪些是本项目自己定的，文件开头有说明。
+
+冰系精灵争霸赛（12 月 31 日到次年 1 月 14 日，斯诺星）也在同一个文件里：每日冰牌上限、小游戏和勇士的冰牌数、三座奖杯的门槛、三族勇士的等级都可以改。日期和勇士等级另外写在客户端的 NPC 台词里，打过补丁的 `NieoCore.swf` 不会随配置自动改，两边不一致时 `scripts/test-ice-king.cjs` 会报错。
+
+春节分三部分，配置在同一个文件的 `spring` 里：稀有精灵大拜年（2 月 5 日到 2 月 25 日，按官方时刻表整点换地图）、精灵邀请函（1 月 22 日起藏在各星球第一个场景，凭它在传送舱看时刻表）、船员红包（除夕前一天到正月十五）。正月初一的日期写在 `newYearDays` 表里，到 2050 年为止，不要改用 Node 自带的农历，它会把 2027 年和 2030 年算错一天。时刻表面板是官方原件，改了 `timetable` 面板不会跟着变，`scripts/test-spring-festival.cjs` 会报错。
+
+重新生成 `NieoCore.swf` 时按这个顺序运行：`build-festival-client.cjs`、`build-ice-king-client.cjs`、`build-spring-festival-client.cjs`。
+
 ## 服务端源码
 
 2026-11-18 曾删除 TS 源码、直接改 `dist`；2026-12-24 从 git 历史恢复。做法是把 `d2502b9`、`d97fe3a^` 和三个 `codex/*` 分支的源码分别编译，取编译结果与现有 `dist` 逻辑一致的版本。
@@ -20,7 +42,7 @@
 ## 每版流程
 
 1. 服务端改 `app/src` 后运行 `npm run build`；配置和客户端直接改目标文件（新增 dist 文件要 `git add -f`，因为 `app/.gitignore` 忽略 `dist/`）。
-2. 同一提交里更新 `MANIFEST.tsv` 中对应行。新文件权限：`app/` 下 640，`client/` 下 644，属主均为 `root:kose-seer`。
+2. 同一提交里更新 `MANIFEST.tsv`：先 `git add` 改动，运行 `node scripts/update-manifest.cjs`，再 `git add deploy/baseline/MANIFEST.tsv`。新文件权限：`app/` 下 640，`client/` 下 644，属主均为 `root:kose-seer`。
 3. 发布前在服务器跑 `deploy/verify-baseline.sh /opt/kose-seer <上一版 MANIFEST>`，确认现网等于上一版基线。
 4. 发布后跑 `deploy/verify-baseline.sh /opt/kose-seer`，确认现网等于本版基线。
 

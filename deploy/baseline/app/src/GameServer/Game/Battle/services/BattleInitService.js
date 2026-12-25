@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BattleInitService = void 0;
+const EnergyBeads = require("../../Pet/EnergyBeads");
+const EquipUpgrades = require("../../Item/EquipUpgrades");
 const PetPP_1 = require("../../Pet/PetPP");
 const ElementSystem_1 = require("../ElementSystem");
 const utils_1 = require("../../../../shared/utils");
@@ -52,7 +54,7 @@ class BattleInitService {
      */
     BuildPlayerBattlePet(playerData) {
     if (require("../../Pet/Countermarks").IsMutating(this._player)) throw new Error("Countermark mutation pending");
-    playerData = {...playerData, pet: require("../../Pet/Countermarks").BattlePet(playerData.pet)};
+    playerData = {...playerData, pet: EquipUpgrades.BattlePet(this._player, require("../../Pet/Countermarks").BattlePet(playerData.pet))};
 
         const battlePet = this.BuildBattlePet(playerData.pet.petId, playerData.pet.nick || playerData.config?.DefName || 'Player', playerData.pet.level, playerData.pet.hp, playerData.pet.maxHp, playerData.pet.atk, playerData.pet.def, playerData.pet.spAtk, playerData.pet.spDef, playerData.pet.speed, playerData.type, playerData.skills, playerData.pet.catchTime, 0);
         battlePet.effectList = playerData.pet.effectList || [];
@@ -60,6 +62,7 @@ class BattleInitService {
         battlePet.dv = Math.floor((playerData.pet.dvHp + playerData.pet.dvAtk + playerData.pet.dvDef + playerData.pet.dvSpAtk + playerData.pet.dvSpDef + playerData.pet.dvSpeed) / 6);
         battlePet.skillPP = playerData.skills.map(id => (0, PetPP_1.GetPetSkillPP)(playerData.pet, id));
         Object.assign(battlePet, {countermarks: require("../../Pet/Countermarks").Slots(playerData.pet)});
+        EnergyBeads.ApplyToBattlePet(battlePet, playerData.pet);
     return battlePet;
     }
     /**

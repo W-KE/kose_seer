@@ -11,6 +11,7 @@ const decorators_1 = require("../../../../../shared/decorators");
 const CommandID_1 = require("../../../../../shared/protocol/CommandID");
 const FitmentUseringReqProto_1 = require("../../../../../shared/proto/packets/req/room/FitmentUseringReqProto");
 const FitmentUseringRspProto_1 = require("../../../../../shared/proto/packets/rsp/room/FitmentUseringRspProto");
+const RoomFitments_1 = require("../../../../Game/Item/RoomFitments");
 const Logger_1 = require("../../../../../shared/utils/Logger");
 /**
  * 使用家具处理器（查看房间家具）
@@ -30,9 +31,7 @@ let FitmentUseringHandler = class FitmentUseringHandler {
             }
             Logger_1.Logger.Info(`[FitmentUseringHandler] 玩家 ${player.Uid} 访问房间: ` +
                 `owner=${targetUserId}`);
-            // TODO: 从数据库加载目标用户的家具列表
-            // 暂时返回空列表
-            const fitments = [];
+            const fitments = await (0, RoomFitments_1.GetPlaced)(targetUserId);
             // 构建响应
             const rsp = new FitmentUseringRspProto_1.FitmentUseringRspProto();
             rsp.setOwner(targetUserId, targetUserId); // roomId 默认使用 userId

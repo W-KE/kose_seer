@@ -42,3 +42,7 @@ __exportStar(require("./PetCollectionHandler"), exports);
 __exportStar(require("./PetBargeListHandler"), exports);
 
 __exportStar(require("./LeiyiTrainHandler"), exports);
+
+__exportStar(require("./PetRoweiHandlers"), exports);
+__exportStar(require("./PetSpecialItemHandlers"), exports);
+__exportStar(require("./PetBreedHandlers"), exports);
