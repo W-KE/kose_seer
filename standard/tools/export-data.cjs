@@ -268,11 +268,27 @@ function exportGear() {
   }
   return { suits: Object.values(suits), parts };
 }
+/**
+ * S 级精灵关卡（2021 年 7 月起的那套模板）。每只三档关卡，levels 依次是简单、困难、地狱：out 给几个因子，rules 用哪几条规则，foes 每场的 [对手, 1 单精灵 2 多精灵, 难度档 1～6, 官方说明]。
+ * rules：[种类, 参数...]，种类见 src/spet.cjs。progress、times、fails、gain 是面板来读的计数器编号。sweep 是每档扫荡能用的三种道具。
+ * factors 是因子背包里的兑换表：因子 → 精灵，要几个，前置形态，一个账号能不能换多只。
+ */
+function exportSpet(pets) {
+  const one = (body, tag) => attributes(body.match(new RegExp(`<${tag}\\s([^>]*)>`))?.[1] || ''), ids = s => numbers((s || '').replaceAll('_', ' ')), designs = {}, factors = {};
+  for (const m of xml('RobotCoreDLL/NewSuperdesignXmlInfo_xmlClass1.xml').matchAll(/<Design\s([^>]*)>([\s\S]*?)<\/Design>/g)) {
+    const a = attributes(m[1]), prize = one(m[2], 'Reward'), c = one(m[2], 'Configure'), rules = {}; if (!pets[prize.MonsterID]) continue;
+    for (const x of m[2].matchAll(/<Rule\s([^>]*)>/g)) { const v = attributes(x[1]); rules[v.ID] = [+v.MouldID, ...numbers(v.Args)]; }
+    const levels = ['Easy', 'Normal', 'Hard'].map(k => { const [, head, body] = m[2].match(new RegExp(`<${k}Battle\\s([^>]*)>([\\s\\S]*?)</${k}Battle>`)), h = attributes(head); return { out: +h.Out, rules: numbers(h.RuleID), foes: [...body.matchAll(/<Task\s([^>]*)>/g)].map(x => { const t = attributes(x[1]); return [+t.BattleBoss, +t.BattleType, +t.Battlelevel, t.Desc.replace(/^【|】$/g, '')]; }) }; });
+    designs[a.ID] = { name: a.Desc.replace(/^\d+\s*/, ''), pet: +prize.MonsterID, item: +prize.ItemID, mark: +prize.MintMarkID || 0, gain: +prize.GainValue, limit: +c.Times, progress: +c.ProgressValue, times: +c.TimeValue, fails: +c.FailTimes, price: { mark: +c.Exchange_mintmark || 0, trait: +c.Exchange_newse || 0, fifth: +c.Exchange_moves || 0 }, rules, levels, sweep: (one(m[2], 'Sweep').ItemID || '').trim().split(/\s+/).map(ids) };
+  }
+  for (const m of xml('RobotCoreDLL/SpiritFragmentXmlInfo.xml').matchAll(/<Fragment\s([^>]*)>/g)) { const a = attributes(m[1]); if (pets[a.MonsterID]) factors[a.ID] = { pet: +a.MonsterID, cost: +a.PetConsume, trait: +a.NewseConsume || 0, traits: ids(a.effectId).filter(Boolean), fifth: +a.MoveID ? +a.MovesConsume || 0 : 0, need: +a.NeedmonID || 0, once: a.PetLimit === '1' }; }
+  return { designs, factors };
+}
 function run() {
   fs.mkdirSync(generated, { recursive: true }); const all = [...tables()], moves = exportMoves(all), pets = exportPets(), maps = exportMaps();
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
   const stones = exportStones(moves, stoneLevels());
-  for (const [n, v] of Object.entries({ gear: exportGear(), moves, pets, types: exportTypes(), effects: exportEffects(), kinds: exportKinds(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), marks: exportMarks(), stones })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
+  for (const [n, v] of Object.entries({ gear: exportGear(), moves, pets, types: exportTypes(), effects: exportEffects(), kinds: exportKinds(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), marks: exportMarks(), stones, spet: exportSpet(pets) })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
   require('./super-evolution.cjs').run(); require('../src/archive-check.cjs').stamp(generated);
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }

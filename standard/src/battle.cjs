@@ -15,7 +15,7 @@ class Battle {
     this.random = random; this.boss = boss; this.missing = new Set(); this.prize = {}; this.round = 0; this.over = null;
     this.me = this.side(userId, bag, Math.max(0, bag.findIndex(p => p.hp > 0))); this.foe = this.side(0, [enemy], 0);
     if (gear) { this.me.gear = gear; Gear.run('lead', this, this.me); }
-    if (boss) { Object.assign(this.foe, { rules: boss.rules || {}, lives: boss.rules?.lives || 0, step: 0 }); this.foe.stats[0] = enemy.hp = boss.hp; if (boss.rules?.stages) this.foe.stages = [...boss.rules.stages]; }
+    if (boss) { Object.assign(this.foe, { rules: boss.rules || {}, lives: boss.rules?.lives || 0, step: 0 }); this.foe.stats[0] = enemy.hp = boss.hp; if (boss.rules?.stages) this.foe.stages = [...boss.rules.stages]; if (boss.hooks) this.foe.eff.level = boss.hooks; if (boss.flatProof) this.foe.resist = { ...this.foe.resist, flat: 100 }; }
   }
   side(userId, pets, index) { const s = { userId, pets, rules: {}, used: new Set(), later: [], taken: 0, loss: 0, gain: 0 }; this.send(s, pets[index]); return s; }
   /** 换上场：能力变化、异常和回合类效果都清空，再结算上一只留下的效果（59、67）。 */
@@ -112,7 +112,7 @@ class Battle {
     const acts = order.map(([a, b, m], i) => { a.acted = true; return this.act(a, b, m, i === 0); });
     this.actor = null; this.endRound(order.map(o => o[0])); this.revive(this.foe);
     for (const a of acts) Object.assign(a, { remain: a.side.pet.hp, gain: a.side.gain, loss: a.side.loss }); // 每条结算都带整个回合结束后的体力
-    this.me.switched = false; if (this.foe.pet.hp <= 0) this.over = 'win'; else if (!this.me.pets.some(p => p.hp > 0)) this.over = 'lose';
+    this.me.switched = false; if (this.foe.pet.hp <= 0) this.over = 'win'; else if (!this.me.pets.some(p => p.hp > 0)) this.over = 'lose'; else if (this.boss?.limit && this.round >= this.boss.limit) { this.over = 'lose'; this.late = true; }
     return acts;
   }
   /** 技能自带的和持续效果给的先制。 */
@@ -123,7 +123,7 @@ class Battle {
   /** 技能的每个效果和它自己的参数。 */
   effectsOf(m) { let p = 0; return m.effects.map(id => { const n = P.effects[id]?.args ?? 0, args = m.args.slice(p, p + n); p += n; const e = effectOf(id, args); if (!e) this.missing.add(id); return [e || {}, args]; }); }
   /** 还有命的 BOSS 倒下后满体力复活，能力变化、异常和回合类效果清空。 */
-  revive(s) { if (s.pet.hp > 0 || !(s.lives > 0)) return; s.lives--; s.pet.hp = s.stats[0]; s.gain += s.stats[0]; Object.assign(s, { status: Array(STATUS_COUNT).fill(0), stages: [0, 0, 0, 0, 0, 0], eff: {} }); }
+  revive(s) { if (s.pet.hp > 0 || !(s.lives > 0)) return; s.lives--; s.pet.hp = s.stats[0]; s.gain += s.stats[0]; Object.assign(s, { status: Array(STATUS_COUNT).fill(0), stages: [0, 0, 0, 0, 0, 0], eff: s.eff.level ? { level: s.eff.level } : {} }); }
   endRound(sides) {
     this.refresh();
     if (sides.every(s => s.pet.hp > 0)) for (const s of sides) {
@@ -179,7 +179,7 @@ class Battle {
   foiled(self, foe, m, attack) {
     for (const [k, e] of Object.entries(self.eff)) if (e.noPrioSkill?.includes(self.ahead)) { if (--e.left <= 0) delete self.eff[k]; return true; }
     if (!attack) {
-      if (foe.eff.soul?.seal?.(self)) return true;
+      if (foe.eff.soul?.seal?.(self) || foe.eff.level?.seal?.(self)) return true;
       if (self.status[DAZED] && this.roll(50)) return true;
       for (const e of Object.values(self.eff)) if (e.mute) { this.spend(self, e); if (this.roll(e.mute)) return true; e.failed?.(this, self, foe); } return false;
     }
@@ -210,7 +210,7 @@ class Battle {
     if (foe.status[RARE.BOIL] > 0) c.min = Math.max(c.min || 0, Math.floor(foe.stats[0] * (out.crit ? .5 : .3))); for (const e of Object.values(self.eff)) if (e.least) c.min = Math.max(c.min || 0, e.least);
     c.wasCrit = out.crit; for (const e of Object.values(self.eff)) if (e.flat && e.not !== c.id) c.flat += e.flat;
     if (out.rate !== 0) { value += Math.floor(c.flat * (1 - foe.resist.flat / 100)); if (c.min) value = Math.max(value, c.min); } if (c.exact) value = c.exact; value = Traits.damage(this, self, foe, m, value);
-    if (value > 0) for (const e of Object.values(E)) { if (value < e.floor || value > e.over || e.noCrit && out.crit) { e.onWard?.(this, foe, self, value); value = 0; e.saved = this.turnId; } if (e.minus) { value = Math.max(0, value - e.minus); this.spend(foe, e); } if (e.cap && !c.noCap && !Object.values(self.eff).some(x => x.noCap) && value > e.cap) { c.capped = true; e.onCap?.(this, foe, self, value - e.cap); value = e.cap; } } for (const e of Object.values(self.eff)) if (e.ownCap && !c.noCap) value = Math.min(value, e.ownCap); if (self.status[RARE.SUBMIT] > 0) value = 0;
+    if (value > 0) for (const e of Object.values(E)) { if (value < e.floor || value > e.over || e.noCrit && out.crit) { e.onWard?.(this, foe, self, value); value = 0; e.saved = this.turnId; } if (e.minus) { value = Math.max(0, value - e.minus); this.spend(foe, e); } if (e.cap && !c.noCap && !Object.values(self.eff).some(x => x.noCap) && value > e.cap) { c.capped = true; e.onCap?.(this, foe, self, value - e.cap); value = e.cap; } if (e.filter && value > 0) value = e.filter(this, foe, value, { m, crit: out.crit }); } for (const e of Object.values(self.eff)) if (e.ownCap && !c.noCap) value = Math.min(value, e.ownCap); if (self.status[RARE.SUBMIT] > 0) value = 0;
     if (!c.noWard && !Object.values(self.eff).some(e => e.noWard) && value > 0) { const w = Object.values(E).find(e => e.ward && !(e.onlyKind && e.onlyKind !== m.category) && !(e.calmOnly && out.crit) && !(e.whenFirst && !c.first) && !(e.notType && e.notType === m.type) && this.roll(e.ward)); if (w) { w.saved = this.turnId; w.onWard?.(this, foe, self, value); } if (w?.mirror) this.direct(self, value * w.mirror, true); if (E.immune || w) value = 0; } if (value > 0 && Object.values(E).some(e => e.convert)) { this.heal(foe, value); value = 0; } const bank = value > 0 && Object.values(E).find(e => e.toShield); if (bank) { E.shield = { ...E.shield, hp: (E.shield?.hp || 0) + Math.min(value, bank.top || Infinity) }; value = 0; } if (value > 0 && out.crit && E.e692) { this.lose(self, value); value = 0; }
     if (Object.values(self.eff).some(e => e.even)) value -= value % 2;
     if (foe.rules.order) { if (m.type === this.nextType(foe)) foe.step++; else value = 0; }
