@@ -40,7 +40,7 @@ npm test
 
 核对整个归档：`docker exec seer-standard check-archive`（本机 `node tools/check-archive.cjs`），默认只看文件在不在、大小对不对，加 `--full` 核对内容。它只读不写。
 
-归档更新后，先确认测试和补丁都没问题，再运行 `node tools/lock-archive.cjs 新版本号`。代码新用到归档里的文件时，把路径加在后面；漏加的话测试会失败。
+归档更新后，先确认测试和补丁都没问题，再运行 `node tools/lock-archive.cjs 官方版本日期`，例如 `2026-12-17`；同一天发布过两次的加上时间，写成 `2025-03-07_1428`。代码新用到归档里的文件时，把路径加在后面；漏加的话测试会失败。
 
 网页没有 https，密码在网络上是明文，只在局域网用；要给外面的人玩，请先套一层 https 反向代理。
 
