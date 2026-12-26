@@ -43,3 +43,8 @@ test('长效体力药剂：立刻恢复 100 点，之后 3 回合每回合 70 �
   const { Battle } = require('../src/battle.cjs'), me = P.create(2826, 100, 1, { dv: 31, nature: 0 }), foe = P.create(2826, 1, 0); foe.moves = []; me.hp = 1; const b = new Battle({ userId: 1, bag: [me], enemy: foe });
   assert.equal(b.useItem(P.items[300742]), 100); const seen = []; for (let i = 0; i < 4; i++) { b.turn(0); seen.push(me.hp); } assert.deepEqual(seen, [171, 241, 311, 311]);
 });
+test('新手剧情上线前的存档：客户端问进度时答已经做完，不会再进；新注册的从头开始', t => {
+  const { s, step } = setup(t), { store } = s; assert.equal(step(), 0); const old = { ...store.fresh(1002, '老兵') }; delete old.forever; fs.writeFileSync(store.file(1002), JSON.stringify(old));
+  const sent = [], o = new Session({ store, uid: 1002, log() {}, send: (cmd, u, result, body) => sent.push(body) }), ask = (cmd, ...v) => { const b = Buffer.alloc(v.length * 4); v.forEach((x, i) => b.writeUInt32BE(x, i * 4)); sent.length = 0; o.handle({ cmd, body: b }); return nums(sent[0]).at(-1); };
+  assert.equal(o.recruit, false); assert.equal(ask(46046, 1, N.FLAG), N.LAST); assert.equal(ask(41080, N.FLAG), N.LAST);
+});
