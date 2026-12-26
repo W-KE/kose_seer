@@ -54,7 +54,7 @@ function show(r) {
   const e = entries(r); if (e.length) out.push(el('h3', { textContent: '入口' }), ...e.map(([s, c]) => el('div', { className: c, textContent: s })));
   if (has(3)) { const same = (t.log || []).findLast(c => c.same); out.push(el('h3', { textContent: '改自哪一版' }), el('div', { textContent: t.origin ? `登记为改自 ${SOURCE[KEY[t.origin.from]]}${t.origin.note ? '：' + t.origin.note : ''}` : same ? `${same.date} 提交时与 ${SOURCE[KEY[same.same]]} 的内容相同` : '没有登记，也没有哪次提交与其他来源相同' })); }
   if (t.log) out.push(el('h3', { textContent: `我们的修改历史（${t.log.length} 次提交）` }), table(['日期', '提交', '说明'], t.log.map(c => [c.date, el('code', { textContent: c.commit }), el('span', { textContent: c.subject })])));
-  if (t.dates) out.push(el('h3', { textContent: '官方历次清单里的修改日期（标准版）' }), table(['从哪份清单起', '修改日期'], t.dates.map(([i, d]) => [info.shots[i], d || '清单里没有'])));
+  if (t.dates) out.push(el('h3', { textContent: '官方历次清单里的修改日期（标准版）' }), table(['从哪个官方版本起', '修改日期'], t.dates.map(([i, d]) => [info.shots[i], d || '清单里没有'])));
   $('one').replaceChildren(...out); $('one').scrollTop = 0; if (matchMedia('(max-width:800px)').matches) $('one').scrollIntoView();
 }
 let wait; $('q').oninput = () => { clearTimeout(wait); wait = setTimeout(() => { if ($('q').value) filter = 0; draw(); }, 150); }; draw();

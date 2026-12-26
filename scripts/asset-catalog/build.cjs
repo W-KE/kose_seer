@@ -37,7 +37,11 @@ function parseLog(text, prefix) {
 }
 /** 同一个素材的各来源归并成版本：内容相同算一版，按来源顺序编号。 */
 function versions(list) { const seen = []; return list.map(x => { const id = x.blob || x.sha; let i = seen.indexOf(id); if (i < 0) i = seen.push(id) - 1; return { ...x, version: i }; }); }
-module.exports = { roll, body, unzip, icons, removed, parseLog, versions, hint };
+/** 北京时间，“2026-12-17 21:59”；认不出来的返回空字符串。 */
+const time = s => { const d = new Date(new Date(s).getTime() + 288e5); return isNaN(d) ? '' : d.toISOString().slice(0, 16).replace('T', ' '); };
+/** 官方版本名：发布日期，同一天有几版的加上时间。 */
+const releases = list => { const all = list.map(time); return all.map(t => all.filter(x => x.slice(0, 10) === t.slice(0, 10)).length > 1 ? t.slice(0, 10) + '_' + t.slice(11).replace(':', '') : t.slice(0, 10)); };
+module.exports = { time, releases, roll, body, unzip, icons, removed, parseLog, versions, hint };
 if (!isMainThread) {
   parentPort.postMessage(workerData.map(([k, s, file, hash, scan]) => { const b = fs.readFileSync(file), r = [k, s, hash ? blobOf(b) : '', b.length, hash === 2 ? sha(b) : '']; let said = ''; if (scan) try { said = hint(body(b)); } catch { /* 个别文件本来就不完整 */ } return [...r, said]; }));
 } else if (require.main === module) main().catch(e => { console.error(e.message); process.exitCode = 1; });
@@ -49,7 +53,7 @@ async function main() {
   const treeFile = path.join(store, 'reseer/resource-tree.json'); for (const f of [...Object.values(roots), treeFile]) if (!fs.existsSync(f)) throw new Error(`找不到 ${f}`);
   const walk = (r, d = '') => fs.readdirSync(path.join(r, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(r, d + e.name + '/') : [d + e.name]);
   const all = new Map(), row = name => { const k = name.toLowerCase(); return all.get(k) || all.set(k, { name, from: {}, tags: {} }).get(k); };
-  const day = s => { const d = new Date(s); return isNaN(d) ? '' : d.toISOString().slice(0, 10); };
+  const day = s => time(s).slice(0, 10);
   for (const [n, x] of Object.entries(JSON.parse(fs.readFileSync(at('seer-classic/_archive/files.json'), 'utf8')))) row(n).from.classic = { size: x.size, sha: x.sha256, date: day(x.modified) };
   for (const l of fs.readFileSync(at('seer-standard/_archive/files.jsonl'), 'utf8').split('\n').filter(Boolean)) { const x = JSON.parse(l); row(x.name).from.standard = { size: x.size, sha: x.sha256, date: day(x.modified) }; }
   const tree = JSON.parse(fs.readFileSync(treeFile)), pinned = /const commit = '([0-9a-f]{40})'/.exec(fs.readFileSync(path.join(repo, 'deploy/baseline/client/asset-cache.cjs'), 'utf8'))?.[1];
@@ -82,7 +86,7 @@ async function main() {
   const order = ['classic', 'reseer', 'standard', 'overlay'], rows = [...all.values()].sort((a, b) => a.name < b.name ? -1 : 1).map(r => { const v = versions(order.filter(s => r.from[s]).map(s => ({ s, ...r.from[s] }))), known = new Map(v.filter(x => x.sha).map(x => [x.blob, x.sha]));
     if (r.tags.log) for (const c of r.tags.log) { const same = v.find(x => x.s !== 'overlay' && x.blob === c.blob); if (same) c.same = same.s; c.commit = c.commit.slice(0, 7); delete c.blob; }
     return [r.name, v.map(x => [order.indexOf(x.s), x.version, x.sha || known.get(x.blob) ? (x.sha || known.get(x.blob)).slice(0, 10) : 'git:' + x.blob.slice(0, 8), x.size, x.date || '']), Object.keys(r.tags).length ? r.tags : 0]; });
-  const count = f => rows.filter(f).length, info = { made: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', shots: files.map(f => day(/(\d+)\.swf$/.exec(f)[1] * 1000)), total: rows.length, several: count(r => new Set(r[1].map(v => v[1])).size > 1), removed: count(r => r[2]?.removed), missing: count(r => !r[1].length) };
+  const count = f => rows.filter(f).length, info = { made: time(Date.now()), shots: releases(files.map(f => /(\d+)\.swf$/.exec(f)[1] * 1000)), total: rows.length, several: count(r => new Set(r[1].map(v => v[1])).size > 1), removed: count(r => r[2]?.removed), missing: count(r => !r[1].length) };
   fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, 'data.js'), `window.CATALOG=${JSON.stringify({ info, rows, pets: names('PetXMLInfo.xml', /<Monster\s([^>]*)>/g), maps: names('MapXMLInfo.xml', /<map\s([^>]*)>/gi) })};`); fs.copyFileSync(path.join(__dirname, 'index.html'), path.join(out, 'index.html'));
   console.log(`素材 ${info.total}，有多个版本 ${info.several}，下架名单里的面板 ${info.removed}，缺文件的面板 ${info.missing}，标准版发送时修改 ${patched}，官方清单 ${files.length} 份\n${path.join(out, 'index.html')}`);
 }
