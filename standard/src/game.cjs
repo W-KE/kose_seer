@@ -1,6 +1,6 @@
 'use strict';
 const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Care = require('./care.cjs'), Bosses = require('./bosses.cjs'), Hatch = require('./hatch.cjs'), Clothes = require('./clothes.cjs'), Rewards = require('./rewards.cjs'), Tasks = require('./tasks.cjs'), Story = require('./story.cjs'), Daily = require('./daily.cjs'), Home = require('./home.cjs'), Materials = require('./materials.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
-const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Spet = require('./spet.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs'), Gear = require('./gear.cjs');
+const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Spet = require('./spet.cjs'), Trial = require('./trial.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs'), Gear = require('./gear.cjs');
 /** 告知最新赛尔豆数，客户端自己弹“获得多少” */
 const CHANGE_COINS = 11187;
 /** 部分主线看完后的抽奖面板：奖品只在官方服务端，这里报 4 次机会都用完，免得点了没反应。 */
@@ -286,12 +286,14 @@ const H = {
   /** 总览：最近达成的两条，各大类和合计的完成数。 */
   3454(s) { const [a = [0, 0], b = [0, 0]] = s.player.recent || []; return u32(...a, ...b, ...Achieve.summary(s.player).flat()); },
   /* —— 批量开关、计数：没有记录的都是 0 —— */
-  42023: (s, r) => { const n = Math.min(r.u32(), 20000), w = new Writer().u32(n); for (let i = 0; i < n; i++) { const id = r.u32(); w.u8(MainPets.flag(s.player, id) ?? s.player.bits[id] ? 1 : 0); } return w.done(); },
+  42023: (s, r) => { const n = Math.min(r.u32(), 20000), w = new Writer().u32(n); for (let i = 0; i < n; i++) { const id = r.u32(); w.u8(MainPets.flag(s.player, id) ?? Trial.flag(s.player, id) ?? s.player.bits[id] ? 1 : 0); } return w.done(); },
+  /** 这几种精灵有没有：几个，每个的种类；背包、仓库都算。 */
+  42033(s, r) { const n = Math.min(r.u32(), 5000), own = new Set(s.allPets().map(p => p.id)), w = new Writer().u32(n); for (let i = 0; i < n; i++) w.u8(own.has(r.u32()) ? 1 : 0); return w.done(); },
   /** 客户端记“看过这段引导了”，登录时带回去，不然每次登录都重播：几条，每条编号、是否。 */
   1013(s, r) { const on = new Set(s.player.seen); for (let n = r.u32(); n-- && r.left >= 8;) { const i = r.u32(); if (r.u32() && i < 1600) on.add(i); else on.delete(i); } s.player.seen = [...on]; s.changed(); return zero(0); },
   42019: (s, r) => { s.setBit(r.u32(), r.u32()); return zero(0); },
   42036: (s, r) => { for (let n = r.u32(); n-- && r.left >= 3;) s.setBit(r.u16(), r.u8()); return zero(0); },
-  46046: (s, r) => { const n = Math.min(r.u32(), 5000), w = new Writer().u32(n); for (let i = 0; i < n; i++) { const id = r.u32(); if (id === Newcomer.FLAG) s.lastLesson = Newcomer.lastLesson(s.player); w.u32(MainPets.value(s.player, id) ?? Spet.value(s.player, id) ?? s.player.forever[id] ?? (NO_DRAWS.has(id) ? DRAWS : 0)); } return w.done(); },
+  46046: (s, r) => { const n = Math.min(r.u32(), 5000), w = new Writer().u32(n); for (let i = 0; i < n; i++) { const id = r.u32(); if (id === Newcomer.FLAG) s.lastLesson = Newcomer.lastLesson(s.player); w.u32(MainPets.value(s.player, id) ?? Spet.value(s.player, id) ?? Trial.value(s.player, id) ?? s.player.forever[id] ?? (NO_DRAWS.has(id) ? DRAWS : 0)); } return w.done(); },
   /** 与上一条相同，另一个入口。 */
   46057: (s, r) => H[46046](s, r),
   9003: s => u32(s.player.id, 0),
@@ -315,7 +317,7 @@ const H = {
   /** 分配学习力点数：捕捉时间，体、攻、防、特攻、特防、速各加多少。 */
   45720(s, r) { const pet = s.ownPet(r.u32()), code = s.battle ? Newcomer.LOCKED : Newcomer.train(s.player, pet, r.rest()); if (code) return s.error(45720, code); s.changed(); return zero(4); },
   /* —— 三主宠与融合，规则见 main-pets.cjs、fusion.cjs —— */
-  ...MainPets.commands, ...Fusion.commands, ...Spet.commands,
+  ...MainPets.commands, ...Fusion.commands, ...Spet.commands, ...Trial.commands,
 };
 class Session {
   constructor({ store, uid, entered, send, log }) { Object.assign(this, { store, entered, sendRaw: send, log, key: null, player: store.get(uid), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [], recruit: Newcomer.active(store.get(uid)) }); Achieve.migrate(this.player); Marks.settle(this.player); Super.catchUp(this.player); Gear.refresh(this.player); this.record(); this.news = []; }
@@ -407,7 +409,7 @@ class Session {
     if (reward) { const got = Marks.spoils(p, b.foe.pet.level, !!b.boss?.map); if (b.boss?.map) loot.push(...got); } // 野生精灵给的泰坦之灵不弹提示，免得每场都要点
     if (reward && b.boss) { p.coins += b.boss.coins; const first = Bosses.beaten(p, b.boss); if (first) this.reply(41048, u32(b.boss.task, Bosses.COMPLETE)); if (first && b.boss.essence) loot.push([b.boss.essence, 1]); }
     else if (reward) { const item = MainPets.stone(p, b.foe.pet.id) || Materials.drop(p, b.foe.pet.id); if (item) loot.push([item, 1]); Shop.reward(p, b.foe.pet.level); }
-    if (b.boss?.gate) loot.push(...MainPets.ended(p, b.boss, reward)); if (b.boss?.spet) loot.push(...Spet.ended(p, b.boss, reward, b));
+    if (b.boss?.gate) loot.push(...MainPets.ended(p, b.boss, reward)); if (b.boss?.spet) loot.push(...Spet.ended(p, b.boss, reward, b)); if (reward && b.boss?.trial) Daily.record(p, KIND.TRIAL); if (b.boss?.trial) loot.push(...Trial.ended(p, b.boss, reward, this.allPets().some(x => x.id === b.boss.pet)));
     if (reward && (!b.boss || b.boss.map)) loot.push(...Super.spoils(p, !!b.boss));
     this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); if (reward || b.prize.coins) this.reply(CHANGE_COINS, u32(p.coins)); if (loot.length) this.reply(8004, L.award(loot));
   }

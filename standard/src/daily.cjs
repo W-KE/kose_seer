@@ -2,8 +2,8 @@
 /** 钻石任务：每日、每周目标攒活跃度，再领活跃度奖励。目标与奖励来自官方配置；玩法还没做的目标如实显示 0，不代为完成。 */
 const path = require('node:path'), { generated } = require('./config.cjs'), Tasks = require('./tasks.cjs');
 const { goals, gifts } = require(path.join(generated, 'daily.json'));
-/** 目标统计的事（官方编号）：登录、精灵养成、完成每日任务、获得精灵、打赢精灵。 */
-const KIND = { LOGIN: 1, CARE: 10, DONE: 11, PET: 13, WIN: 14 }, DAY = 1, WEEK = 2;
+/** 目标统计的事（官方编号）：登录、战胜精灵王试炼、精灵养成、完成每日任务、获得精灵、打赢精灵。 */
+const KIND = { LOGIN: 1, TRIAL: 9, CARE: 10, DONE: 11, PET: 13, WIN: 14 }, DAY = 1, WEEK = 2;
 /** 客户端现成提示：“没有完成任务不能领奖品！”“已经领取过奖励！” */
 const UNDONE = 10043, TAKEN = 10061;
 /** 以周一作为这一周的编号。 */
