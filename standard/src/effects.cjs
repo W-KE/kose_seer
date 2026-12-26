@@ -8,11 +8,13 @@
 const P = require('./pets.cjs');
 /** 异常状态编号，与客户端 AttackValue.status 的下标一致。 */
 const S = { PARALYSIS: 0, POISON: 1, BURN: 2, LEECHING: 3, LEECHED: 4, FROSTBITE: 5, FEAR: 6, FATIGUE: 7, SLEEP: 8 };
-const CONTROL = [S.PARALYSIS, S.FEAR, S.FATIGUE, S.SLEEP, 9, 15, 19, 22, 23, 27], WEAKEN = [S.POISON, S.BURN, S.FROSTBITE], STATUS_COUNT = 31;
+const CONTROL = [S.PARALYSIS, S.FEAR, S.FATIGUE, S.SLEEP, 9, 15, 19, 22, 23, 27, 39, 40, 41], WEAKEN = [S.POISON, S.BURN, S.FROSTBITE], STATUS_COUNT = 45;
+/** 2020 年以后的状态，规则见官方 EffectDesXmlInfo.xml；ATTACHED 是附属类，可以和别的异常并存。狂信没有信仰对象可查，一律按无法行动算；魇昧只做了无法切换。 */
+const RARE = { WARD: 12, RAGE: 14, SUBMIT: 31, STUCK: 32, STARGIFT: 33, STARWISE: 34, OVERCLOCK: 35, BOIL: 36, TEMPER: 37, REDEEM: 38, THUNDER: 42, FREEZING: 43, NIGHTMARE: 44 }, ATTACHED = [12, 14, 33, 34, 35, 37, 38, 42, 43], ROOTS = [19, 32, 44];
 /** 其余弱化类异常：混乱、衰弱、流血、失明、失神、沉默。 */
-const CONFUSED = 10, FAINT = 11, BLEEDING = 16, BLIND = 20, DAZED = 29, SILENT = 30, CURSE = 23, HEX = { FLAME: 24, DOOM: 25, FRAIL: 26 }, BOUND = 28, TINDER = 13, LESSER = [CONFUSED, FAINT, BLEEDING, BLIND, DAZED, SILENT, BOUND, TINDER, ...Object.values(HEX)];
-/** 控制类异常到期后变成什么：[异常, 能力]。冰封、焚烬、感染、诅咒（随机变成烈焰、致命、虚弱诅咒之一）。 */
-const TURN_INTO = { 15: [S.FROSTBITE, [4]], 22: [S.BURN, [5]], 27: [S.POISON, [0, 2]], [CURSE]: [null, []] };
+const CONFUSED = 10, FAINT = 11, BLEEDING = 16, BLIND = 20, DAZED = 29, SILENT = 30, CURSE = 23, HEX = { FLAME: 24, DOOM: 25, FRAIL: 26 }, BOUND = 28, TINDER = 13, LESSER = [CONFUSED, FAINT, BLEEDING, BLIND, DAZED, SILENT, BOUND, TINDER, 31, 32, 36, 44, ...Object.values(HEX)];
+/** 异常到期后变成什么：[异常, 能力, 回合]。冰封、焚烬、感染、诅咒（随机变成烈焰、致命、虚弱诅咒之一）。 */
+const TURN_INTO = { 15: [S.FROSTBITE, [4]], 22: [S.BURN, [5]], 27: [S.POISON, [0, 2]], [CURSE]: [null, []], 35: [19, [], 2], 39: [DAZED, []], 40: [SILENT, [], 2], 43: [15, [], 3] };
 const GRASS = 1, FIRE = 3, ELECTRIC = 5, MALE = 1, FEMALE = 2;
 const max = s => s.stats[0], gender = s => P.pets[s.pet.id].gender, has = (s, i) => s.status[i] > 0;
 /** 对“之后”的出手生效，本回合不算。 */
@@ -34,7 +36,8 @@ const EFFECTS = {
   6: { after: (c, [n]) => c.b.lose(c.self, c.damage / n) },
   7: { power: c => { const d = c.foe.pet.hp - c.self.pet.hp; if (d > 0 && !c.foe.rules.noEqualize) c.exact = d; else c.fail = true; } },
   8: { power: c => { c.spare = true; } },
-  9: { power: (c, [step, top]) => { c.power = Math.min(top, c.power + step * c.streak); } },
+  // 实测的上限是“面板威力 + top”，见哔哩哔哩专栏 opus/638053156103651361
+  9: { power: (c, [step, top]) => { c.power += Math.min(top, step * c.streak); } },
   10: status(S.PARALYSIS), 11: status(S.POISON), 12: status(S.BURN), 14: status(S.FROSTBITE), 15: status(S.FEAR), 16: status(S.SLEEP),
   13: { after: (c, [n]) => { if (!c.b.typeParts(c.foe).includes(GRASS) && c.b.inflict(c.foe, S.LEECHED, n)) c.self.status[S.LEECHING] = n; } },
   20: { after: (c, [p, n]) => { if (c.b.roll(p)) c.b.inflict(c.self, S.FATIGUE, n); } },
@@ -47,9 +50,9 @@ const EFFECTS = {
   /* —— 刻印宝石专用的效果 —— */
   543: { power: (c, [n]) => { c.crit += n; } }, 1703: { after: (c, [p]) => { if (c.b.roll(p)) c.self.slot.pp++; } }, 1528: { after: (c, [n]) => c.b.lose(c.foe, n) },
   1705: { after: (c, [p]) => { if (c.b.roll(p)) for (const m of P.movesOf(c.self.pet)) m.pp = Math.min(P.maxPp(c.self.pet, m.id), m.pp + 1); } },
-  33: { after: c => { c.foe.stages = c.foe.stages.map(v => Math.min(0, v)); } },
   34: { power: (c, [n]) => { if (c.self.taken) c.flat += c.self.taken * n; else c.fail = true; } },
-  35: { power: c => { c.power = Math.min(200, c.power + 20 * c.foe.stages.reduce((s, v) => s + Math.max(0, v), 0)); } },
+  // 只看对手与这一击对应的攻击和防御等级，没有上限，出处同上
+  35: { power: c => { const i = c.m.category === 2 ? 2 : 0; c.power += 20 * (Math.max(0, c.foe.stages[i]) + Math.max(0, c.foe.stages[i + 1])); } },
   37: { power: (c, [n, k]) => { if (c.self.pet.hp * n < max(c.self)) c.power *= k; } },
   38: { after: (c, [n]) => { c.foe.stats[0] = Math.max(1, max(c.foe) - n); c.foe.pet.hp = Math.min(c.foe.pet.hp, max(c.foe)); } },
   39: { after: (c, [p, n]) => { if (c.b.roll(p)) for (const m of P.movesOf(c.foe.pet)) m.pp = Math.max(0, m.pp - n); } },
@@ -100,8 +103,9 @@ const EFFECTS = {
 for (let i = 0; i < 5; i++) {
   EFFECTS[1712 + i] = { power: c => { c.plain = c.b.roll(5 * i + 5); } }; EFFECTS[1912 + i] = { prio: (b, self) => +(self.pet.hp < 150 - 30 * i) }; EFFECTS[1917 + i] = { prio: (b, self, foe) => +(foe.pet.hp < 150 - 30 * i) };
 }
-const more = require('./effects-more.cjs')({ P, S, CONTROL, WEAKEN, LESSER }), text = require('./effect-text.cjs')({ P, S, kit: more.kit });
+const more = require('./effects-more.cjs')({ P, S, CONTROL, WEAKEN, LESSER, ATTACHED }), text = require('./effect-text.cjs')({ P, S, kit: more.kit });
 Object.assign(EFFECTS, more.table);
+EFFECTS[33] = { after: c => { more.kit.dispel(c.b, c.foe); } };
 /** 某个效果怎么生效：先看手写的，再按说明文字；都没有返回 null。 */
 const effectOf = (id, args) => EFFECTS[id] || text.compile(id, args);
-module.exports = { EFFECTS, effectOf, text, LESSER, TURN_INTO, CURSE, HEX, BOUND, TINDER, CONFUSED, FAINT, BLEEDING, BLIND, DAZED, SILENT, S, CONTROL, WEAKEN, STATUS_COUNT, FIRE };
+module.exports = { RARE, ATTACHED, ROOTS, EFFECTS, effectOf, text, LESSER, TURN_INTO, CURSE, HEX, BOUND, TINDER, CONFUSED, FAINT, BLEEDING, BLIND, DAZED, SILENT, S, CONTROL, WEAKEN, STATUS_COUNT, FIRE };

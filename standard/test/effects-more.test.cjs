@@ -53,7 +53,7 @@ test('每种效果单独跑都不会出错，数值合法', () => {
   for (const id of Object.keys(EFFECTS)) for (const args of (real[id] || []).slice(0, 2)) for (const category of [1, 2, 4]) {
     count++; const m = move([+id], args, { category, power: category === 4 ? 0 : 40 }), other = [move([4], [0, 100, 1]), hit()], b = duel([m, IDLE], other, Math.random); b.foe.stages = [1, -1, 1, -1, 0, 0]; b.me.stages = [1, -1, 0, 0, 0, 0]; b.foe.status[S.POISON] = 2;
     for (let i = 0; i < 6 && !b.over && b.me.pet.hp > 0; i++) b.turn(i % 3 === 2 ? IDLE : b.me.pet.moves[0].pp ? m : IDLE);
-    for (const s of [b.me, b.foe]) { assert.ok(Number.isInteger(s.pet.hp) && s.pet.hp >= 0 && s.pet.hp <= s.stats[0], `效果 ${id} 体力 ${s.pet.hp}/${s.stats[0]}`); assert.ok(s.stages.every(v => Number.isInteger(v) && Math.abs(v) <= 6), `效果 ${id} 能力 ${s.stages}`); assert.ok(s.status.length === 31 && s.status.every(v => Number.isInteger(v) && v >= 0), `效果 ${id} 异常`); assert.ok(s.pet.moves.every(x => Number.isInteger(x.pp) && x.pp >= 0), `效果 ${id} 次数`); }
+    for (const s of [b.me, b.foe]) { assert.ok(Number.isInteger(s.pet.hp) && s.pet.hp >= 0 && s.pet.hp <= s.stats[0], `效果 ${id} 体力 ${s.pet.hp}/${s.stats[0]}`); assert.ok(s.stages.every(v => Number.isInteger(v) && Math.abs(v) <= 6), `效果 ${id} 能力 ${s.stages}`); assert.ok(s.status.length === 45 && s.status.every(v => Number.isInteger(v) && v >= 0), `效果 ${id} 异常`); assert.ok(s.pet.moves.every(x => Number.isInteger(x.pp) && x.pp >= 0), `效果 ${id} 次数`); }
   }
   assert.ok(count > 1000, String(count));
 });

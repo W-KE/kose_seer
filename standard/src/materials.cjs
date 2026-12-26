@@ -16,4 +16,11 @@ function mine(p, type) {
 }
 /** 打赢野生精灵后的掉落，返回得到的道具编号，没有则为 0。 */
 function drop(p, foe, random = Math.random) { const d = drops[foe]; if (!d || random() >= d[1]) return 0; give(p, d[0], 1); return d[0]; }
-module.exports = { today, mines, drops, LIMIT, mined, mine, drop };
+/** 技能写明的战后奖励：赛尔豆、泰坦之灵每天各 5000；另一种随机给的每天 10 次。返回要弹提示的 [道具, 数量]。 */
+const TITAN = 1400352;
+function prize(p, got) {
+  if (!Object.keys(got).length) return []; if (p.prize?.day !== today()) p.prize = { day: today(), coins: 0, titan: 0, lucky: 0 };
+  const cap = (k, top) => { const n = Math.min(got[k] || 0, top - p.prize[k]); p.prize[k] += n; return n; }; p.coins += cap('coins', 5000); let n = cap('titan', 5000); if (got.lucky && p.prize.lucky < 10) { p.prize.lucky++; n += Math.min(got.lucky, 10000); }
+  if (n) give(p, TITAN, n); return n ? [[TITAN, n]] : [];
+}
+module.exports = { prize, today, mines, drops, LIMIT, mined, mine, drop };

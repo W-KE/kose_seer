@@ -403,13 +403,13 @@ class Session {
     if (b.boss?.lesson) { if (reward) Newcomer.won(p, b.boss.lesson); [...p.bag, ...p.reserve].forEach(P.heal); this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); return; } // 教学战没有经验和掉落，打完恢复
     if (reward) { const p = b.me.pet; P.gainEv(p, b.foe.pet.id); const r = P.gainExp(p, b.reward()); this.reply(2508, L.updateProp([p])); if (r.learned.length) this.reply(2507, L.updateSkill([{ pet: p, learned: r.learned }])); }
     if (reward) Daily.record(this.player, KIND.WIN); if (reward && b.boss?.map) Achieve.won(this.player, b.foe.pet.id, b.round);
-    if (winner && this.wildIndex >= 0) this.wild[this.wildIndex] = null; this.wildIndex = -1; const loot = [];
+    if (winner && this.wildIndex >= 0) this.wild[this.wildIndex] = null; this.wildIndex = -1; const loot = Materials.prize(p, b.prize);
     if (reward) { const got = Marks.spoils(p, b.foe.pet.level, !!b.boss?.map); if (b.boss?.map) loot.push(...got); } // 野生精灵给的泰坦之灵不弹提示，免得每场都要点
     if (reward && b.boss) { p.coins += b.boss.coins; const first = Bosses.beaten(p, b.boss); if (first) this.reply(41048, u32(b.boss.task, Bosses.COMPLETE)); if (first && b.boss.essence) loot.push([b.boss.essence, 1]); }
     else if (reward) { const item = MainPets.stone(p, b.foe.pet.id) || Materials.drop(p, b.foe.pet.id); if (item) loot.push([item, 1]); Shop.reward(p, b.foe.pet.level); }
     if (b.boss?.gate) loot.push(...MainPets.ended(p, b.boss, reward));
     if (reward && (!b.boss || b.boss.map)) loot.push(...Super.spoils(p, !!b.boss));
-    this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); if (reward) { this.reply(CHANGE_COINS, u32(p.coins)); if (loot.length) this.reply(8004, L.award(loot)); }
+    this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); if (reward || b.prize.coins) this.reply(CHANGE_COINS, u32(p.coins)); if (loot.length) this.reply(8004, L.award(loot));
   }
 }
 module.exports = { Session, handlers: H };

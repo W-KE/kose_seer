@@ -68,7 +68,7 @@ test('按说明认出的每种效果都能跑，数值合法', () => {
     for (const category of [1, 4]) for (const low of [false, true]) {
       const m = move([+id], args, { category, power: category === 4 ? 0 : 40 }), b = duel([m, IDLE], [m, move([4], [0, 100, 1]), hit()], Math.random); b.foe.eff.crit = { turns: 3 }; b.foe.stages = low ? [-1, 0, 0, 0, 0, 0] : [...UP]; b.me.stages = low ? [1, 0, 0, 0, 0, 0] : [-1, 0, 0, 0, 0, 0]; if (low) { b.me.pet.hp = 200; b.foe.status[S.BURN] = 2; b.foe.eff.shield = { hp: 50 }; }
       for (let i = 0; i < 6 && !b.over; i++) { if (b.me.pet.hp <= 0) { b.switchTo(2); b.me.pet.moves = [{ id: m, pp: 9 }, { id: IDLE, pp: 9 }]; } const x = b.me.pet.moves.find(v => v.pp > 0); b.turn(x ? x.id : 0); }
-      for (const s of [b.me, b.foe]) { const what = `效果 ${id} [${args}]`; assert.ok(Number.isInteger(s.pet.hp) && s.pet.hp >= 0 && s.pet.hp <= s.stats[0], `${what} 体力 ${s.pet.hp}`); assert.ok(s.stages.every(v => Number.isInteger(v) && Math.abs(v) <= 6), `${what} 能力 ${s.stages}`); assert.ok(s.status.length === 31 && s.status.every(v => Number.isInteger(v) && v >= 0), `${what} 异常 ${s.status}`); assert.ok(s.pet.moves.every(v => Number.isInteger(v.pp) && v.pp >= 0), `${what} 次数`); }
+      for (const s of [b.me, b.foe]) { const what = `效果 ${id} [${args}]`; assert.ok(Number.isInteger(s.pet.hp) && s.pet.hp >= 0 && s.pet.hp <= s.stats[0], `${what} 体力 ${s.pet.hp}`); assert.ok(s.stages.every(v => Number.isInteger(v) && Math.abs(v) <= 6), `${what} 能力 ${s.stages}`); assert.ok(s.status.length === 45 && s.status.every(v => Number.isInteger(v) && v >= 0), `${what} 异常 ${s.status}`); assert.ok(s.pet.moves.every(v => Number.isInteger(v.pp) && v.pp >= 0), `${what} 次数`); }
     }
   }
   assert.ok(count > 900, String(count));

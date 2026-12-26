@@ -4,18 +4,22 @@
  *   prio 决定出手顺序前算先制；miss 没命中时；invalid 没命中或没造成攻击伤害时。
  * 持续效果存在 side.eff，可带下列触发点，参数都是 (b, 主人, 对方, 信息)：
  *   round 每回合结束；hurt 主人受到攻击伤害；struck 主人攻击造成伤害；used 主人用完技能；foeUsed 对方用完技能；missed 对方没打中；
- *   slain 主人被打倒；dispelled 能力提升被消除；foeHealed 对方回复体力；gone 到期。
- * 以及数值：dodge 闪避、take 受到伤害的倍率、boost 造成伤害的倍率、minus 固定减伤、cap 伤害上限、flat 附加固伤、prio 先制、critPlus、mute 属性技能失效、blind 攻击落空、uses 剩余次数。
+ *   slain 主人被打倒；dispelled 能力提升被消除；foeHealed 对方回复体力；gone 到期；before、foeBefore 主人、对方出手命中后算伤害前；
+ *   foeSwitched 对方主动换精灵；leave 主人主动换下；soaked 主人受到固定、百分比伤害。钩子里的 this 是这条效果自己。
+ * 以及数值：dodge 闪避、take 受到伤害的倍率、boost 造成伤害的倍率、minus 固定减伤、cap 伤害上限、flat 附加固伤、prio 先制、critPlus、mute 属性技能失效、blind 攻击落空、uses 剩余次数；
+ *   ward 挡住攻击的几率（onWard 挡住时、saved 挡住的那次出手）、over 免疫高于多少的攻击、least 攻击伤害下限、critBoost 致命一击增伤、noCrit 不吃致命一击、toShield 伤害变护盾、
+ *   soak 固定和百分比伤害减免（soakOn 只管其中一种、soakTo 变成 heal/cover）、push 自己造成的固定和百分比伤害增减、healUp 回复增减、freePp 不耗 PP、noCap、noWard、noShield、invert 同技能效果。
+ * when 是生效条件，live 是条件成立时才有的那些数值，由 Battle.refresh 随时更新。
  * since 是使用那一回合，used 从下回合才开始触发。
  * bad 表示对主人不利，“消除对手回合类效果”时不清。
- * 官方没给公式的（111 等级伤害、1470 天赋威力）是自定的。
+ * 111 官方没给公式，取自哔哩哔哩专栏 opus/501830859405807432：等级的 1～2 倍随机。
  */
 /** 156、91、692 没有数值，由 battle.cjs 按编号判断。 */
-module.exports = ({ P, S, CONTROL, WEAKEN, LESSER }) => {
+module.exports = ({ P, S, CONTROL, WEAKEN, LESSER, ATTACHED = [] }) => {
   const { PARALYSIS, POISON, BURN, LEECHED, FROSTBITE, FEAR, SLEEP } = S, FAINT = 11, CONFUSED = 10, SILENT = 30;
   const TRIO = [BURN, FROSTBITE, POISON], SIX = [...TRIO, PARALYSIS, FEAR, SLEEP], HOLD = [PARALYSIS, FEAR, SLEEP, 9], COUNTER = [50, 100, 150, 200, 250, 300], ALL = [0, 1, 2, 3, 4, 5], EVERY = 5;
   const max = s => s.stats[0], next = n => n + 1, during = (c, n) => c.first ? n : n + 1, stat = (s, i) => s.stats[i + 1], wall = s => s.stats[2] + s.stats[4];
-  const raised = s => s.stages.filter(v => v > 0).length, lowered = s => s.stages.filter(v => v < 0).length, illness = s => [...CONTROL, ...WEAKEN, ...LESSER, LEECHED].filter(i => s.status[i] > 0).length;
+  const raised = s => s.stages.filter(v => v > 0).length, lowered = s => s.stages.filter(v => v < 0).length, illness = s => [...CONTROL, ...WEAKEN, ...LESSER, LEECHED, ...ATTACHED.filter(i => i !== 12)].filter(i => s.status[i] > 0).length;
   const alive = s => s.pet.hp > 0, full = s => s.pet.hp >= max(s), low = (s, k) => s.pet.hp * k < max(s);
   const six = (b, s, a, k = 1) => a.forEach((n, i) => { if (n) b.shift(s, i, n * k); }), all = (b, s, n) => ALL.forEach(i => b.shift(s, i, n));
   const pick = (b, list, k) => { const a = [...list], out = []; while (a.length && out.length < k) out.push(a.splice(Math.floor(b.random() * a.length), 1)[0]); return out; };
@@ -26,7 +30,7 @@ module.exports = ({ P, S, CONTROL, WEAKEN, LESSER }) => {
   const dispel = (b, s) => { const n = raised(s); if (!n || s.eff.firm) return 0; s.stages = s.stages.map(v => Math.min(0, v)); for (const e of Object.values(s.eff)) e.dispelled?.(b, s, b.other(s), n); return n; };
   const steal = (c, k = 1) => { const up = c.foe.stages.map(v => Math.max(0, v)); if (!dispel(c.b, c.foe)) return 0; six(c.b, c.self, up, k); return 1; };
   /** 消除回合类效果，返回消掉几个。 */
-  const clear = s => { let n = 0; if (s.eff.locked) return 0; for (const [k, e] of Object.entries(s.eff)) if (e.turns !== undefined && !e.bad) { delete s.eff[k]; n++; e.cleared?.(s); } return n; };
+  const clear = s => { let n = 0; if (s.eff.locked) return 0; for (const [k, e] of Object.entries(s.eff)) if (e.turns !== undefined && !e.bad) { delete s.eff[k]; n++; e.cleared?.(s); } if (n) for (const e of Object.values(s.eff)) e.onClear?.(s); return n; };
   const same = c => c.b.typeOf(c.self) === c.b.typeOf(c.foe), predator = (b, self, foe) => P.typeRate(b.typeOf(foe), b.typeOf(self)) > 1;
   /** 连续使用时递增：第一次为 a，每次加 step，不超过 top。 */
   const grow = (c, a, step, top) => Math.min(top, a + step * c.streak);
@@ -77,7 +81,7 @@ module.exports = ({ P, S, CONTROL, WEAKEN, LESSER }) => {
   Object.assign(table, {
     97: twice(c => c.foe.status[FROSTBITE] > 0), 132: twice(c => c.self.pet.hp < c.foe.pet.hp), 401: twice(same), 606: twice((c, [i]) => i ? c.self.pet.hp < c.foe.pet.hp : c.self.pet.hp > c.foe.pet.hp),
     179: power((c, [n]) => { if (same(c)) c.power += n; }), 188: power(c => { if (!illness(c.foe)) return; c.power *= 2; const i = c.m.category === 2 ? 3 : 1; c.foe.stages[i] = Math.min(0, c.foe.stages[i]); }),
-    645: power((c, [k, n]) => { if (low(c.self, k)) c.power *= n; }), 1443: power((c, [p, top]) => { c.power *= 1 + Math.min(top, p * c.streak) / 100; }), 1470: power(c => { c.power += c.self.pet.dv; }), 1857: power((c, [p, n]) => { c.power *= 1 + p * (P.movesOf(c.foe.pet).some(m => m.pp < n) ? 2 : 1) / 100; }),
+    645: power((c, [k, n]) => { if (low(c.self, k)) c.power *= n; }), 1443: power((c, [p, top]) => { c.power *= 1 + Math.min(top, p * c.streak) / 100; }), 1857: power((c, [p, n]) => { c.power *= 1 + p * (P.movesOf(c.foe.pet).some(m => m.pp < n) ? 2 : 1) / 100; }),
     975: power((c, [p, k, n], b) => { if (b.roll(p)) c.power *= k; else haste(c.self, 975, 1, n); }), 195: power(c => { c.pierce = true; }), 494: power(c => { c.pierce = true; }), 697: power(c => { c.noCap = true; }), 1508: power(c => { if (c.first) c.noWard = true; }),
     488: power((c, [n, p]) => { if (c.foe.pet.hp < n) c.mult *= 1 + p / 100; }), 567: power(c => { if (predator(c.b, c.self, c.foe)) c.mult *= 2; }), 769: power((c, [p]) => { if (!illness(c.foe)) c.mult *= 1 + p / 100; }), 795: power((c, [p, top]) => { c.mult *= 1 + Math.min(top, p * (c.streak + 1)) / 100; }),
     842: power((c, [p]) => { if (raised(c.self)) c.mult *= 1 + p / 100; }), 999: power((c, [k, p]) => { c.mult *= 1 + Math.floor(raised(c.self) / k) * p / 100; }), 1486: power((c, [p], b) => { if (b.roll(c.self.eff.shield ? 2 * p : p)) c.mult *= 2; }), 1840: power((c, [p]) => { c.critMult = 1 + p / 100; }),
@@ -85,7 +89,7 @@ module.exports = ({ P, S, CONTROL, WEAKEN, LESSER }) => {
     135: power((c, [n]) => { c.min = n; }), 447: power((c, [n]) => { c.min = n; }), 1671: power((c, [n, k]) => { c.min = raised(c.foe) ? k : n; }), 456: power((c, [n]) => { if (c.foe.pet.hp < n && !c.foe.rules.noPercent) c.exact = c.foe.pet.hp; }),
     441: power((c, [p, top]) => { c.crit += Math.min(top, p * (c.streak + 1)) * 16 / 100; }), 696: power((c, [p, step, top]) => { c.crit += grow(c, p, step, top) * 16 / 100; }), 1395: sure(c => c.first), 1590: sure(c => c.self.pet.hp < c.foe.pet.hp),
     1429: { power: c => { c.half = c.sureCrit = c.b.roll(50); }, after: (c, [p, i]) => { if (!c.half) infect(c, p, i); } },
-    111: power(c => { c.flat += c.self.pet.level; }), 141: power((c, [n]) => { if (c.foe.status[FROSTBITE]) c.flat += n; }), 167: power((c, [n]) => { if (lowered(c.foe)) c.flat += n; }), 192: power((c, [p]) => share(c, c.foe.pet.hp * p / 100)), 405: power((c, [n]) => { if (c.first) c.flat += n; }),
+    111: power((c, a, b) => { c.flat += Math.floor(c.self.pet.level * (1 + b.random())); }), 141: power((c, [n]) => { if (c.foe.status[FROSTBITE]) c.flat += n; }), 167: power((c, [n]) => { if (lowered(c.foe)) c.flat += n; }), 192: power((c, [p]) => share(c, c.foe.pet.hp * p / 100)), 405: power((c, [n]) => { if (c.first) c.flat += n; }),
     411: power((c, a) => share(c, c.foe.pet.hp * grow(c, ...a) / 100)), 413: power((c, [n]) => { if (raised(c.foe)) c.flat += n; }), 428: power((c, [n]) => { if (predator(c.b, c.self, c.foe)) c.flat += n; }), 429: power((c, a) => { c.flat += grow(c, ...a); }), 436: power((c, [p]) => share(c, (max(c.self) - c.self.pet.hp) * p / 100)),
     459: power((c, [p]) => share(c, stat(c.foe, 1) * p / 100)), 467: power((c, [i, n]) => { if (c.foe.status[i]) c.flat += n; }), 534: power(c => share(c, wall(c.self) / 10)), 581: power((c, [n]) => { if (same(c)) c.flat += n; }), 683: power((c, [x, y], b) => { c.flat += b.between(x, y); }), 713: power((c, [n]) => { c.flat += n * c.self.stages.reduce((s, v) => s + Math.max(0, v), 0); }),
     744: power((c, [n]) => { if (c.self.pet.hp > c.foe.pet.hp) c.flat += n; }), 768: power((c, [n]) => { c.flat += n * illness(c.foe); }), 831: power((c, [p]) => share(c, max(c.self) * p / 100)), 943: power((c, [p]) => share(c, wall(c.self) * p / 100)), 1046: power((c, [k]) => { if (!illness(c.foe)) share(c, max(c.foe) / k); }), 1155: power((c, a) => share(c, max(c.self) * grow(c, ...a) / 100)),
@@ -145,6 +149,7 @@ module.exports = ({ P, S, CONTROL, WEAKEN, LESSER }) => {
   };
   /* —— 说明太特别、effect-text.cjs 认不出的 —— */
   Object.assign(table, require('./effects-rare.cjs')({ P, S, kit: { heal, drain, share, crit, during, next, grow, lowered, raised, max, clear, plague, pick, alive, low, SIX } }));
+  Object.assign(table, require('./effects-odd.cjs')({ P, S, kit: { drain, during, next, raised, lowered, illness, max, clear, dispel, steal, pick, alive, low, plague, emptyPp, drainPp, fillPp, shield, six, all, predator, slay, SIX, HOLD, TRIO } }));
   for (const [id, f] of Object.entries(list)) table[id] = after(f);
   table[813] = after((c, a, b) => list[706](c, [2], b));
   return { table, plague, TRIO, kit: { clear, dispel, steal, slay, plague, emptyPp, fillPp, drainPp, shield, crit, raised, lowered, illness, max, some, pick, SIX, WEAK: [...WEAKEN, CONFUSED, FAINT, 13, 16, 20, 28, 29, SILENT] } };
