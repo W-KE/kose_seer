@@ -86,7 +86,8 @@ npm run admin
 npm start
 ```
 
-- `npm run data` 从归档导出数据表，第一次运行、归档或 `tools/export-data.cjs` 有变化后再执行。
+- `npm run data` 从归档导出数据表。启动时发现归档或导出脚本变了会自动重新导出；只跑测试时要自己先运行一次。
+- 启动时会核对归档版本，缺文件、内容不对或客户端补丁打不上，都会列出文件并停下。核对整个归档用 `node tools/check-archive.cjs`。
 - `npm run admin` 构建管理后台，不用后台可以跳过。
 - 启动后打开 http://127.0.0.1:18770/ 。第一次启动会在窗口里打印邀请码，第一个注册的账号是管理员。
 
@@ -95,7 +96,7 @@ npm start
 **测试**：运行 `npm test`，应当全部通过。没有归档时只有这几个能跑：
 
 ```powershell
-node --test test/cipher.test.cjs test/files.test.cjs test/font.test.cjs test/loader-fix.test.cjs test/map-fix.test.cjs test/order-fix.test.cjs
+node --test test/cipher.test.cjs test/files.test.cjs test/font.test.cjs test/loader-fix.test.cjs test/map-fix.test.cjs test/order-fix.test.cjs test/archive-check.test.cjs
 ```
 
 标准版的 PR 目前没有自动检查，请在 PR 里写明本机测试的结果。
@@ -121,7 +122,46 @@ node --test test/cipher.test.cjs test/files.test.cjs test/font.test.cjs test/loa
 5. **开 PR**：怀旧版合到 `main`，标准版合到 `epic/standard`，**注意选对目标分支**。写清改了什么、怎么测的、哪些没测、哪些规则是自定的，并附上 project 里那一条的标题。
 6. **合并**：另一个人看过、测试通过后，由 @W-KE 合并，因为合并就等于发布。合并后把状态改成 Done。
 
-**避免撞车**：`NieoCore.swf` 是二进制文件，git 合并不了。要改它之前先说一声，同一时间只让一个人改。数据库迁移的编号也一样，先打招呼。
+**避免撞车**：`NieoCore.swf` 是二进制文件，git 合并不了。改它或 `overlay` 里别的 SWF 之前，先在 project 里认领并说一声，同一时间只让一个人改。真撞上了，以主分支的文件为底，重跑自己的补丁脚本，不要直接用自己那份盖过去；有些老脚本已经不能重跑，那就先商量。数据库迁移的编号也一样，先打招呼。
+
+## 素材怎么管
+
+官方素材不进仓库，仓库里只有补丁、脚本、哈希，以及怀旧版的 `overlay`。
+
+**同一个路径可能有几个版本。** 例如 `resource/map/32.swf`，下面四个来源各不相同。所以说到一个素材，要写清“来源 + 路径”，不同来源的文件不要混放在一个目录里。
+
+| 来源 | 是什么 |
+|---|---|
+| `standard` | 官方标准版归档 |
+| `classic` | 官方怀旧服归档，2010 年初的内容 |
+| `reseer` | [hex3f/Reseer](https://github.com/hex3f/Reseer)，怀旧版默认从这里下载素材 |
+| `overlay` | 我们放进怀旧版的文件，优先于 `reseer` |
+
+**版本号**一律写成官方发布的“日期_时间”（北京时间），例如 `2026-12-17_2159`，不用 r1、r2 或下载日期。同一个官方版本后来又补到文件，版本号不变，列表另存一份，后面加 `_补日期_时间`。
+
+**改素材**：
+
+- 官方归档和素材池只读，不要直接改里面的文件。
+- 标准版在发送时现改，写在 `standard/src/*-fix.cjs`，并加进 `src/patches.cjs`。改之前先核对原文，和预期不同就报错。
+- 怀旧版改 `overlay`，尽量写成能重复运行的脚本，和改好的文件一起提交。
+- 往 `overlay` 放新文件，或从别的来源借文件时，在 `scripts/asset-catalog/notes.json` 的 `origins` 里登记改自哪里：
+
+  ```json
+  "resource/map/32.swf": { "from": "reseer", "note": "改了什么" }
+  ```
+
+- 标准版的代码新用到归档里的文件时，运行 `node tools/lock-archive.cjs 当前版本号 文件路径` 记进 `data/archive.json`。导出数据和补丁漏记的，测试会失败。
+
+**入口没了，不等于素材没了。** 官方下架内容时，常常只是把入口换成“请前往微端”的弹窗，或把面板写进下架名单，文件还在。恢复之前先查版本目录：它能按文件名、面板名、精灵名搜索，列出各来源的版本、我们的修改历史和入口状态。发现新的改弹窗入口，登记到 `notes.json` 的 `entries`。版本目录由 `scripts/asset-catalog/build.cjs` 生成，要有全部归档才能运行，没有的话找 @W-KE 要生成好的网页。
+
+**素材池**把所有来源放在一起，同样的内容只存一份，按“版本 + 路径”取，用法见 [scripts/asset-pool/README.md](scripts/asset-pool/README.md)。能连上素材池的话，怀旧版启动前设环境变量，就不用从 GitHub 下载素材，地址找 @W-KE 要：
+
+```powershell
+$env:ASSET_POOL = "http://素材池地址:18780/reseer/2026-01-20_1207"
+node scripts/start-local.cjs
+```
+
+素材版权归淘米，只供自己研究和存档。归档、素材池和版本目录都不要公开，也不要放到公网。
 
 ## 规则怎么定
 
@@ -137,7 +177,7 @@ node --test test/cipher.test.cjs test/files.test.cjs test/font.test.cjs test/loa
 
 仓库是公开的，推上去就很难彻底删掉。
 
-- 官方客户端归档，或其中整批的素材
+- 官方客户端归档、素材池，或其中整批的素材
 - 存档、数据库和日志
-- 密码、令牌、邀请码、邮箱、自己服务器的地址
+- 密码、令牌、邀请码、邮箱、自己服务器和素材池的地址
 - 真实玩家的数据；测试请用临时账号
