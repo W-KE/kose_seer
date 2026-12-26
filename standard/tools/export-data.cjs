@@ -284,11 +284,21 @@ function exportSpet(pets) {
   for (const m of xml('RobotCoreDLL/SpiritFragmentXmlInfo.xml').matchAll(/<Fragment\s([^>]*)>/g)) { const a = attributes(m[1]); if (pets[a.MonsterID]) factors[a.ID] = { pet: +a.MonsterID, cost: +a.PetConsume, trait: +a.NewseConsume || 0, traits: ids(a.effectId).filter(Boolean), fifth: +a.MoveID ? +a.MovesConsume || 0 : 0, need: +a.NeedmonID || 0, once: a.PetLimit === '1' }; }
   return { designs, factors };
 }
+/** 魂印说明：精灵 → { tips, gift 直接加的能力值 }。升级后的版本（intensify、isAdv、from）和要另外激活的不要。 */
+function exportSouls() {
+  const { gift } = require('../src/soul-gift.cjs'), rows = {}, out = {}, plain = s => s.replace(/&nbsp;?/g, '').replace(/&#x?[0-9A-F]+;/gi, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  for (const m of xml('prexml/effectIcon.xml').matchAll(/<effect\s([^>]*)>/g)) { const a = attributes(m[1]); if (!a.petId || !a.tips || a.intensify || a.limitedType) continue; for (const id of a.petId.split('/')) (rows[id] ??= []).push(a); }
+  for (const [id, list] of Object.entries(rows)) {
+    const a = list.sort((x, y) => (x.isAdv ? 1 : 0) - (y.isAdv ? 1 : 0) || (x.from ? 1 : 0) - (y.from ? 1 : 0) || x.Id - y.Id)[0], tips = plain(a.tips), stats = [0, 0, 0, 0, 0, 0];
+    for (const s of tips.split(/[|；;。]/)) gift(s)?.forEach((n, i) => { stats[i] += n; }); out[id] = { tips, ...(stats.some(Boolean) && { gift: stats }) };
+  }
+  return out;
+}
 function run() {
   fs.mkdirSync(generated, { recursive: true }); const all = [...tables()], moves = exportMoves(all), pets = exportPets(), maps = exportMaps();
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
   const stones = exportStones(moves, stoneLevels());
-  for (const [n, v] of Object.entries({ gear: exportGear(), moves, pets, types: exportTypes(), effects: exportEffects(), kinds: exportKinds(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), marks: exportMarks(), stones, spet: exportSpet(pets) })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
+  for (const [n, v] of Object.entries({ gear: exportGear(), moves, pets, types: exportTypes(), effects: exportEffects(), kinds: exportKinds(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), souls: exportSouls(), marks: exportMarks(), stones, spet: exportSpet(pets) })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
   require('./super-evolution.cjs').run(); require('../src/archive-check.cjs').stamp(generated);
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }

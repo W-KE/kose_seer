@@ -52,6 +52,7 @@
     "data/RobotCoreDLL/SuperEvoXMLInfo.xml": "9fb8c3a1b0c8ee38b0c8f052060ad00f5bfdec54aff757d10505658b748b8b85",
     "data/RobotCoreDLL/TasksXMLInfo.xml": "7e942b1eaee8f8f8a1845bb844362e1b1bf3200bde5937897e09a9a752581182",
     "data/RobotCoreDLL/TypeXMLInfo.xml": "a37a2d14327d3bd3ba2b6244aaf4068391e7496d445c6d7269a8fe133b44957d",
+    "data/prexml/effectIcon.xml": "d45bb4a758cde327bc4c422824e3738955877d623ffbfa69d6d41d87ce778404",
     "data/prexml/effectInfo.xml": "85c2f5229ea8af64df3dc017edc6a95dee2e03049f604c41f304086b793ad055",
     "data/prexml/resistance.xml": "64a775da4477746992e18ec29c150016504b3d11735f287d31c72634fdd8df0a"
   }

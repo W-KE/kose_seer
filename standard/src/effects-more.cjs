@@ -37,7 +37,7 @@ module.exports = ({ P, S, CONTROL, WEAKEN, LESSER, ATTACHED = [] }) => {
   const share = (c, n) => { if (!c.foe.rules.noPercent) c.flat += Math.floor(n); };
   /** 掷中概率并且真的中了异常才算触发。 */
   const infect = (c, p, i, turns) => c.b.roll(p) && c.b.inflict(c.foe, i, turns);
-  const slay = (b, s) => { if (!s.rules.noPercent) b.lose(s, s.pet.hp); };
+  const slay = (b, s) => { if (!s.rules.noPercent && !Object.values(s.eff).some(e => e.noSlay)) b.lose(s, s.pet.hp); };
   const crit = (s, n) => { s.eff.sureCrit = { turns: next(n) }; }, haste = (s, id, n, prio, extra) => { s.eff['e' + id] = { turns: next(n), prio, ...extra }; };
   const after = f => ({ after: (c, a) => f(c, a, c.b) }), power = f => ({ power: (c, a) => f(c, a, c.b) }), twice = when => power((c, a) => { if (when(c, a)) c.power *= 2; }), sure = when => power((c, a) => { if (when(c, a)) c.sureCrit = true; });
   /** 防守类持续效果从本回合算起（后出手则从下回合），进攻类从下回合算起，每回合类从本回合结束算起。 */

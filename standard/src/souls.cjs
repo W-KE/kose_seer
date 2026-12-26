@@ -1,9 +1,10 @@
 'use strict';
 /**
- * 魂印（专属特性）。官方两千多条，一只一个样，数据表里只有给玩家看的说明文字；这里只做目前能得到的精灵，逐只照说明写，其余的没有作用。
+ * 魂印（专属特性）。官方两千多条，一只一个样，数据表里只有给玩家看的说明文字。这张表是逐只照说明手写的，优先用；其余的由 soul-text.cjs 直接读说明。
  * 升级后更强的版本和“组合加成”需要的活动都没有，一律按最初的、未激活的算。只给玩家一方：官方的对手按关卡表单独配置。
  * enter 上场时执行（first 为本场第一次上场）；begin 每回合开始时执行；其余是持续效果，触发点与 effects.cjs 用的相同。
  */
+const P = require('./pets.cjs'); let compile = (...a) => { ({ compile } = require('./soul-text.cjs')); return compile(...a); };
 const BURN = 2, FROSTBITE = 5, FEAR = 6, PARALYSIS = 0, BLEEDING = 16;
 const max = s => s.stats[0], full = s => s.pet.hp >= max(s), raised = s => s.stages.some(v => v > 0), attack = m => m.category !== 4;
 /** 攻击命中后有几率让对手陷入异常。 */
@@ -41,9 +42,30 @@ const SOULS = {
   3310: { human: true, begin: (b, s) => { if (!raised(s)) s.eff.soulHaste = { turns: 1, prio: 1 }; }, used: (b, s) => { if (b.roll(50)) for (let i = 0; i < 6; i++) b.shift(s, i, 1); }, round: (b, s) => { if (raised(s) && b.roll(50)) s.status.fill(0); } },
   3389: { human: true, slain: (b, s, o) => { s.heir = true; o.eff.soulWeak = { turns: 3, bad: true, prio: -2, boost: .5 }; } }, 3513: { human: true, pierce: 20, round: (b, s, o) => b.heal(s, b.direct(o, 100)) },
 };
+const cache = new Map();
+/** 从官方说明读出来的魂印。 */
+function read(id) { if (!cache.has(id)) cache.set(id, P.souls[id] ? compile(P.souls[id].tips, P.pets[id]?.name) : null); return cache.get(id); }
+/** 按时机装到这只精灵身上。登场时的先记下，等双方都在场再做（arrive）。 */
+function install(b, side, first, soul) {
+  const me = side.pet, count = side.souls ??= new Map(); side.soul = soul;
+  // “若回合开始时……”：每回合开始先记下来
+  const snaps = soul.parts.flatMap(p => p.run.snaps || []); if (snaps.length) side.eff.snaps = { begin: (b, s, o) => { s.snaps = new Map(snaps.map(x => [x, x.f({ b, self: s, foe: o, streak: 0, damage: 0 }, {})])); } };
+  soul.parts.forEach((p, i) => {
+    if (p.human && b.boss) return; const id = side.pets.indexOf(me) + ':' + p.group, left = () => p.limit === undefined || (count.get(id) || 0) < p.limit;
+    const go = (b, s, o, x) => { if (p.ok && !p.ok(x || {}, s, o, b) || !left()) return; if (p.run(b, s, o, x) !== false) count.set(id, (count.get(id) || 0) + 1); };
+    if (p.time === 'always') return p.run(b, side); if (p.time === 'enter' || p.time === 'first') { if (p.time === 'enter' || first) (b.entering ??= []).push([side, me, go]); return; }
+    // 致死时保命：没写次数的按每场一次
+    if (p.time === 'lethal') { const max = p.limit || 1; if ((count.get(id) || 0) < max) side.eff.endure = { left: p.left, whole: p.whole, saved: (b, s, o) => { const n = (count.get(id) || 0) + 1; count.set(id, n); if (n >= max) delete s.eff.endure; p.run(b, s, o); } }; return; }
+    side.eff['p' + i] = p.time === 'cleared' ? { onClear: s => go(b, s, b.other(s)) } : { [p.time === 'foeHit' ? 'foeUsed' : p.time]: p.time === 'foeHit' ? (b, s, o, x) => { if (x.hit && attack(x.m)) go(b, s, o, x); } : go };
+  });
+  const kept = soul.keep && side.kept?.get(me); if (kept) { side.tally = kept.tally; Object.assign(side.eff, kept.eff); }
+}
+function arrive(b) { const old = b.phase; b.phase = 'enter'; for (const [s, pet, go] of (b.entering || []).splice(0)) if (s.pet === pet) go(b, s, b.other(s)); b.phase = old; }
+/** 下场：官方写着“下场后保留”的，把累加的数值留着。 */
+function leave(side) { if (side.pet?.hp > 0) side.pet.hp = Math.min(side.pet.hp, P.statsOf(side.pet)[0]); if (side.pet && side.soul?.keep) (side.kept ??= new Map()).set(side.pet, { tally: side.tally, eff: Object.fromEntries(Object.entries(side.eff).filter(([, e]) => e.acc)) }); side.soul = null; }
 /** 上场时装上；human 的官方写明对 BOSS 无效。 */
 function enter(b, side, first) {
-  if (side.heir) { delete side.heir; side.eff.soulHeir = { turns: 2, prio: 2, boost: 2 }; } const soul = side.userId && !side.pet.locked?.trait ? SOULS[side.pet.id] : null; if (!soul || soul.human && b.boss) return;
+  if (side.heir) { delete side.heir; side.eff.soulHeir = { turns: 2, prio: 2, boost: 2 }; } const mine = side.userId && !side.pet.locked?.trait, soul = mine ? SOULS[side.pet.id] : null; if (mine && !soul) { const auto = read(side.pet.id); if (auto) install(b, side, first, auto); return; } if (!soul || soul.human && b.boss) return;
   const { enter: start, human, ...hooks } = soul; side.eff.soul = hooks; start?.(side, first);
 }
-module.exports = { SOULS, enter };
+module.exports = { SOULS, enter, arrive, leave, read };

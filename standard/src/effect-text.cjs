@@ -64,13 +64,13 @@ module.exports = ({ P, S, kit }) => {
   ].map(([t, f]) => [head(t), f]);
 
   /* —— 数量：“自身最大体力的 1/3”“自身特攻与速度总和 20%”“造成伤害的 50%” —— */
-  const VALUE = { 最大体力: max, 当前体力: s => s.pet.hp, 已损失体力: s => max(s) - s.pet.hp, 双防: s => s.stats[2] + s.stats[4], 攻击: s => s.stats[1], 防御: s => s.stats[2], 特攻: s => s.stats[3], 特防: s => s.stats[4], 速度: s => s.stats[5] };
+  const VALUE = { 护盾值: s => s.eff.shield?.hp || 0, 护罩值: s => s.eff.cover?.hp || 0, 双攻: s => s.stats[1] + s.stats[3], 最大体力: max, 当前体力: s => s.pet.hp, 已损失体力: s => max(s) - s.pet.hp, 双防: s => s.stats[2] + s.stats[4], 攻击: s => s.stats[1], 防御: s => s.stats[2], 特攻: s => s.stats[3], 特防: s => s.stats[4], 速度: s => s.stats[5] };
   /** 返回 { n 百分数, f(c) 基数 }。 */
   function amount(text, who = '自身') {
     let m = text.match(/^(自身|对手)?(\d+)\/(\d+)的?(最大体力|当前体力)$/); if (m) return { n: 100 * m[2] / m[3], f: c => VALUE[m[4]](at(c, m[1] || who)) };
     m = text.match(/^(.*?)(?:的)?(?:(\d+)\/(\d+)|(\d+(?:\.\d+)?)%)(?:的体力)?$/); if (!m) return null; const n = m[4] ? +m[4] : 100 * m[2] / m[3], base = m[1].replace(/(总和|之和|的和)$/, ''); if (!isFinite(n)) return null;
     if (/^(对对手)?(所)?造成的?(攻击)?伤害$/.test(base)) return { n, f: c => c.damage, late: true }; if (/^(自身|对手)$/.test(base)) return { n, f: c => max(at(c, base)) };
-    let owner = who; const parts = []; for (const p of base.split(/[与和、]/)) { const x = p.match(/^(自身|对手)?的?(最大体力|当前体力|已损失体力|双防|攻击|防御|特攻|特防|速度)值?$/); if (!x) return null; owner = x[1] || owner; parts.push([owner, VALUE[x[2]]]); }
+    let owner = who; const parts = []; for (const p of base.split(/[与和、]/)) { const x = p.match(/^(自身|对手)?的?(最大体力|当前体力|已损失体力|当前护盾值|当前护罩值|护盾值|护罩值|双防|双攻|攻击|防御|特攻|特防|速度)值?$/); if (x) x[2] = x[2].replace(/^当前护/, '护'); if (!x) return null; owner = x[1] || owner; parts.push([owner, VALUE[x[2]]]); }
     return { n, f: c => parts.reduce((s, [o, v]) => s + v(at(c, o)), 0) };
   }
   const of = (a, c, n) => a.f(c) * n / 100;
@@ -141,7 +141,9 @@ module.exports = ({ P, S, kit }) => {
 
   /* —— 持续效果：先取出“下 N 回合 / N 回合内 / 下 N 次”，再认剩下的话。on 是按次数算时扣次数的时机 —— */
   const SPAN = /下(\d+)回合(?:内)?|下(\d+)次|(下回合)|下次|(当回合)(?:内)?|(\d+)回合(?:内)?/;
-  const next = (c, n) => c.fresh ? n : n + 1, during = (c, n) => c.first ? n : next(c, n);
+  const PRE = { begin: 1, enter: 1 }, next = (c, n) => c.fresh || PRE[c.b.phase] ? n : n + 1, during = (c, n) => PRE[c.b.phase] ? n : c.b.phase === 'round' ? n + 1 : c.first ? n : next(c, n);
+  /** 正在认魂印的说明（soul-text.cjs）：没有“算伤害前”这一步，没写回合数的数值按当回合算。 */
+  let soul = false;
   const FOE = '对手', SELF = '自身', TIMED = [
     ['对手(?:使用的?)?(攻击|属性)技能无效', m => [FOE, m[1] === '攻击' ? { noAttack: 100, on: 'attack' } : { mute: 100 }]], ['对手无法主动切换精灵', () => [FOE, {}, 'rooted']], ['自身回合类效果无法被消除', () => [SELF, {}, 'locked']], ['对手必定打出致命一击', () => [FOE, { sure: true, on: 'attack' }]], ['对手受到其他技能的伤害翻倍', () => [FOE, { take: (m, id, e) => id === e.not ? 1 : 2, other: true }]], ['(?:自身)?属性技能先制\\+(\\d)', m => [SELF, { prio: +m[1], statusOnly: true, on: 'skill' }]],
     ['对手(?:使用的)?技能无效', () => [FOE, { noAttack: 100, mute: 100, on: 'skill' }]], [`${N}%(?:令|使)?对手使用的技能无效`, m => [FOE, { noAttack: +m[1], mute: +m[1] }]], ['对手先制效果无效', () => [FOE, { noPrio: true, on: 'skill' }]], ['对手(?:的)?能力下降状态无法被解除或反转|对手无法解除、反转自身能力下降状态', () => [FOE, {}, 'stuck']],
@@ -165,11 +167,11 @@ module.exports = ({ P, S, kit }) => {
   Object.assign(REWORD, W.REWORD); SAME.push(...W.SAME); CONDS.push(...W.CONDS); ACTIONS.push(...W.ACTIONS); TIMED.push(...W.TIMED);
   /** effect-words.cjs 里的触发时机。按次数算的，触发一次扣一次。 */
   function trigger(rest, n, uses, ahead, key) {
-    for (const h of W.HOOKS) {
+    const soulful = soul; for (const h of W.HOOKS) {
       const m = rest.match(h.r), go = m && inner(m.at(-1)); if (!go) continue;
       return { at: 'after', sure: true, act: c => {
         let left = uses; const call = function (b, s, o, x) { if (!h.f(x || {}, s, o, m)) return; go(b, s, o, x); if (uses && --left <= 0) delete s.eff[key]; };
-        c.self.eff[key] = { [h.name]: call, since: h.mine && (uses || ahead || h.name !== 'used') || h.name === 'round' && ahead ? c.b.round : undefined, ...(uses ? {} : { turns: h.name === 'round' || h.name === 'used' ? ahead ? next(c, n) : n : h.mine || ahead ? next(c, n) : during(c, n) }) };
+        c.self.eff[key] = { [h.name]: call, since: h.mine && (uses || ahead || h.name !== 'used') || h.name === 'round' && ahead ? c.b.round : undefined, ...(uses ? {} : { turns: soulful ? during(c, n) : h.name === 'round' || h.name === 'used' ? ahead ? next(c, n) : n : h.mine || ahead ? next(c, n) : during(c, n) }) };
       } };
     }
     return null;
@@ -178,39 +180,46 @@ module.exports = ({ P, S, kit }) => {
   function guarded(rest) {
     for (const [r, f] of CONDS) {
       const m = rest.replace(/^若/, '').match(r); if (!m) continue; const x = f(m); if (!x || x.per || x.late || x.tries || x.prev || x.invalid) continue; const tail = rest.replace(/^若/, '').slice(m[0].length).replace(/^(时|则|，)+/, '');
-      for (const [t, g] of TIMED) { const k = tail.match(t), made = k && g(k); if (!made || made[2]) continue; const [who, entry] = made; return [who, { on: entry.on, prioBy: undefined, live: Object.fromEntries(Object.entries(entry).filter(([key]) => key !== 'on')), when: (b, s, o) => who === SELF ? x.f({ b, self: s, foe: o }, {}) : x.f({ b, self: o, foe: s }, {}) }]; }
+      for (const [t, g] of TIMED) { const k = tail.match(t), made = k && g(k); if (!made || made[2]) continue; const [who, entry] = made; return [who, { on: entry.on, prioBy: undefined, live: Object.fromEntries(Object.entries(entry).filter(([key]) => key !== 'on')), when: (b, s, o) => who === SELF ? x.f({ b, self: s, foe: o, first: s.first }, {}) : x.f({ b, self: o, foe: s, first: o.first }, {}) }]; }
     }
     return null;
   }
   /** 持续效果里触发的那句话，单独当一段说明来认；返回钩子函数。 */
-  function inner(text) { const { steps } = parse(text); return steps && schedule(steps) && steps.every(s => s.phase === 'after') && ((b, s, o, x) => run(steps, 'after', { b, self: s, foe: o, first: s.first, damage: x?.value || 0, wasCrit: !!x?.crit, streak: 0, id: 0 }, {})); }
+  function inner(text, phase = null) {
+    const old = soul.phase, top = soul && phase !== null; if (soul) soul.phase = phase === 'early'; let steps; try { ({ steps } = parse(text)); } finally { if (soul) soul.phase = old; }
+    const snaps = steps ? steps.flatMap(s => s.conds.filter(x => x.snap)) : []; if (soul && snaps.length && !top) return null;
+    const go = steps && schedule(steps) && steps.every(s => s.phase === 'after') && ((b, s, o, x) => run(steps, 'after', { b, self: s, foe: o, first: s.first, damage: x?.value || 0, wasCrit: !!x?.crit, m: x?.m, streak: 0, id: 0 }, {})); if (go && soul) Object.assign(go, { steps, snaps, tags: steps.map(s => s.tag) }); return go;
+  }
   /** “N 回合内使用技能则……”“对手使用属性技能则……”“造成伤害高于 X 则……”“下次击败对手后……”。 */
   function hookOf(rest, n, uses, now, ahead, key) {
-    if (now) return null; const none = () => null; let m, hook, name, on, kind; const make = f => (b, s, o, x) => { if (f(x, s, o)) hook(b, s, o, x); }, uid = { 攻击: x => x.m.category !== 4, 属性: x => x.m.category === 4 };
+    if (now && !soul) return null; const none = () => null; let m, hook, name, on, kind; const make = f => (b, s, o, x) => { if (f(x, s, o)) hook(b, s, o, x); }, uid = { 攻击: x => x.m.category !== 4, 属性: x => x.m.category === 4 };
     if (m = rest.match(/^(?:自身)?(?:若)?(?:每回合|每次)?使用(攻击|属性)?技能(?:命中)?(?:时|后)?(?:则)?(.+)$/)) { if (/^(必定|先制|伤害|造成的|附加\d+点固定伤害$|附带)/.test(m[2])) return null; [, kind] = m; hook = inner(m[2]); name = 'used'; on = kind === '攻击' ? 'attack' : 'skill'; } else if (m = rest.match(/^(?:自身)?(?:攻击)?技能(附加.+百分比伤害.*)$/)) { hook = inner(m[1]); name = 'used'; if (/^(自身)?攻击/.test(rest)) kind = on = '攻击'; else on = 'skill'; }
     else if (m = rest.match(/^若?对手使用(攻击|属性)?技能(?:时|后)?(?:则)?(.+)$/)) { [, kind] = m; hook = inner(m[2]); name = 'foeUsed'; } else if (m = rest.match(/^若?造成的?(?:攻击)?伤害高于(\d+)(?:则)?(.+)$/)) { const min = +m[1], go = inner(m[2]); hook = go && ((b, s, o, x) => { if (x.value > min) go(b, s, o, x); }); name = 'struck'; }
     else if (m = rest.match(/^击败对手(?:后|时|则)*(.+)$/)) { const go = inner(m[1]); if (!go || !uses) return none(); return { at: 'after', sure: true, act: c => { let left = uses; const e = c.self.eff[key] = { since: c.b.round, struck: (b, s, o, x) => { if (alive(o)) return; go(b, s, o, x); if (--left <= 0) delete s.eff[key]; } }; return !!e; } }; }
     else if (m = rest.match(/^若?自身回合类效果被消除(?:时)?(?:则)?(.+)$/)) { const go = inner(m[1]); return !go || uses ? null : { at: 'after', sure: true, act: c => { c.self.eff[key] = { turns: during(c, n), cleared: s => go(c.b, s, c.b.other(s)) }; } }; }
     else if (m = rest.match(/^若?自身能力提升状态被消除或吸取(?:时)?(?:则)?(.+)$/)) { hook = inner(m[1]); name = 'dispelled'; } if (!hook) return null;
-    const go = kind ? make(uid[kind]) : hook, self = name === 'used' || name === 'struck'; if (uses && !self) return null;
-    return { at: 'after', sure: true, act: c => { c.self.eff[key] = { [name]: go, since: self && (uses || ahead) ? c.b.round : undefined, ...(uses ? { uses, on: on === '攻击' ? 'attack' : on || 'attack' } : { turns: name === 'used' && !ahead ? n : self || ahead ? next(c, n) : during(c, n) }) }; } };
+    const soulful = soul, go = kind ? make(uid[kind]) : hook, self = name === 'used' || name === 'struck'; if (uses && !self) return null;
+    return { at: 'after', sure: true, act: c => { c.self.eff[key] = { [name]: go, since: self && (uses || ahead) ? c.b.round : undefined, ...(uses ? { uses, on: on === '攻击' ? 'attack' : on || 'attack' } : { turns: soulful ? during(c, n) : name === 'used' && !ahead ? n : self || ahead ? next(c, n) : during(c, n) }) }; } };
   }
-  function lasting(text) {
-    const span = text.match(SPAN); if (!span) return null; const uses = +span[2] || (span[0] === '下次' ? 1 : 0), now = !!span[4], ahead = !!(span[1] || span[3]), n = +(span[1] || span[5] || 1), rest = tidy(text.replace(SPAN, '')), key = 't' + ++serial;
+  /** 回合开始时说的“下回合”，等这回合完了才放上去。 */
+  function lasting(text) { const out = still(text); if (out && soul?.implied) out.tag ??= 'free:hook'; if (!out || !soul || !/^(?:.*?)下(?:\d+)?回合/.test(text)) return out; const { act } = out; return { ...out, tag: out.tag, act: (c, n) => c.b.phase === 'begin' ? void c.b.deferred.push(() => act(c, n)) : act(c, n) }; }
+  function still(text) {
+    const soulful = soul;
+    const span = text.match(SPAN); if (!span) return null; const uses = +span[2] || (span[0] === '下次' ? 1 : 0), now = !!span[4], ahead = !!(span[1] || span[3]), n = +(span[1] || span[5] || 1), cap = soul && text.match(/最高(\d+)(?:%|点)?$/), rest = tidy(text.replace(SPAN, '').slice(0, cap ? -cap[0].length : undefined)), key = 't' + ++serial;
     const hooked = hookOf(rest, n, uses, now, ahead, key); if (hooked) return hooked;
     const every = rest.match(/^(?:令|使)?每回合(?:结束时|结束后)?(?:都)?(?:则)?(.+)$/);
-    if (every && !uses && !now) { const go = inner(every[1]); if (go) return { at: 'after', sure: true, act: c => { c.self.eff[key] = { turns: ahead ? next(c, n) : n, since: ahead ? c.b.round : undefined, round: go }; } }; }
-    const cut = rest.match(/^(.+?)，(?:若)?未触发(?:则)?(.+)$/), tries = [...TIMED]; if (!TIMED.some(([r]) => r.test(rest))) { const g = !cut && guarded(rest); if (g) tries.push([/^/, () => g]); }
+    if (every && !uses && !now) { const go = inner(every[1]); if (go) return { at: 'after', sure: true, act: c => { c.self.eff[key] = { turns: ahead ? next(c, n) : soulful ? during(c, n) : n, since: ahead ? c.b.round : undefined, round: go }; } }; }
+    const cut = rest.match(/^(.+?)，(?:若)?未触发(?:则)?(.+)$/), list = soul ? soul.timed : TIMED, tries = [...list]; if (!list.some(([r]) => r.test(rest))) { const g = !cut && guarded(rest); if (g) tries.push([/^/, () => g]); }
     for (const [r, f] of tries) {
       const m = (cut ? cut[1] : rest).match(r), made = m && f(m); if (!made) continue; const [who, bare, name] = made; let entry = bare;
       if (cut) { const go = inner(cut[2]); if (!(entry.ward || entry.dodge) || !go) continue; entry = { ...entry, foeUsed(b, s, o, x) { if (x.m.category !== 4 && this.saved !== b.turnId) go(b, s, o, x); } }; }
-      const attacking = who === SELF && (entry.sure || entry.boost || entry.critBoost || entry.least || entry.push || entry.noCap || entry.noWard || entry.noShield || entry.invert || entry.freePp || entry.live && (entry.live.boost || entry.live.flat || entry.live.prio) || name === 'sureHit' || entry.flat || entry.prio || entry.struck || name === 'breach');
-      if (now && (attacking || entry.prio || entry.noPrio)) return null;
-      const place = (c, s) => { s.eff[name || key] = { ...entry, ...(entry.other && { not: c.id }), ...(who === FOE && { bad: true }), ...(uses ? { uses, turns: undefined } : { turns: now ? 1 : attacking || ahead ? next(c, n) : during(c, n) }) }; };
-      return { at: 'after', sure: !now, act: c => { if (now && !c.first) return false; if (entry.both && alive(c.foe)) c.foe.eff[entry.both] = { turns: next(c, n), bad: true }; if (who === SELF) place(c, c.self); else if (alive(c.foe)) place(c, c.foe); else if (now) return false; else c.foe.later.push(f => place({ ...f, fresh: true }, f.foe)); } };
+      const num = soul && !name && soul.scalable(entry) ? parseFloat(rest.match(/\d+(?:\.\d+)?(?=[^\d]*$)/)?.[0]) || undefined : undefined, attacking = who === SELF && (entry.sure || entry.boost || entry.critBoost || entry.least || entry.push || entry.noCap || entry.noWard || entry.noShield || entry.invert || entry.freePp || entry.live && (entry.live.boost || entry.live.flat || entry.live.prio) || name === 'sureHit' || entry.flat || entry.prio || entry.struck || name === 'breach');
+      if (now && !soul && (attacking || entry.prio || entry.noPrio)) return null;
+      const place = (c, s, k = 1) => { s.eff[name || key] = { ...(k === 1 ? entry : soulful.scale(entry, k)), ...(entry.other && { not: c.id }), ...(who === FOE && { bad: true }), ...(uses ? { uses, turns: undefined } : entry.uses ? {} : { turns: now ? during(c, 1) : attacking || ahead ? next(c, n) : during(c, n) }) }; };
+      return { at: 'after', sure: !now, n: num, tag: entry.uses ? 'uses' : now ? (text.startsWith('当回合') && soul?.implied ? 'free:' : '') + (attacking ? 'atk' : who === FOE ? 'foe' : entry.dodge ? 'dodge' : 'def') : undefined, lucky: !!(entry.ward || entry.dodge || entry.critOdds || entry.mute || entry.noAttack || entry.boostOdds), act: (c, v) => { const k = Math.min(cap && num ? cap[1] / num : Infinity, num ? v / num : 1); if (now && !soulful && !c.first) return false; if (entry.both && alive(c.foe)) c.foe.eff[entry.both] = { turns: next(c, n), bad: true }; if (who === SELF) place(c, c.self, k); else if (alive(c.foe)) place(c, c.foe, k); else if (now) return false; else c.foe.later.push(f => place({ ...f, fresh: true }, f.foe)); } };
     }
-    if (now) return null; const triggered = trigger(rest, n, uses, ahead, key); if (triggered) return triggered;
-    if (/^若/.test(rest) && !uses) { const go = inner(rest); if (go) return { at: 'after', sure: true, act: c => { c.self.eff[key] = { turns: ahead ? next(c, n) : n, since: ahead ? c.b.round : undefined, round: go }; } }; }
+    if (now && !soul) return null; const triggered = trigger(rest, n, uses, ahead, key); if (triggered) return triggered;
+    if (/^若/.test(rest) && !uses) { const go = inner(rest); if (go) return { at: 'after', sure: true, act: c => { c.self.eff[key] = { turns: ahead ? next(c, n) : soulful ? during(c, n) : n, since: ahead ? c.b.round : undefined, round: go }; } }; }
     return null;
   }
 
@@ -228,12 +237,14 @@ module.exports = ({ P, S, kit }) => {
       let t = later[1].replace(/^(\d+%)(?=[^令使对自])/, '$1令对手'); if (!/^(\d+%)?(令|使)?(对手|自身)|^吸取|^随机附加/.test(t)) t = '对手' + t; t = t.replace(/^自身(?=吸取)/, '').replace(/^对手首回合/, '1回合内对手').replace(/吸取其/, '吸取对手').replace(/^对手下回合/, '1回合内对手'); const x = instant(t) || instant(t.replace(/^对手/, '令对手')) || instant(t.replace(/^(对手)((?:\d+)回合内|下\d+(?:回合|次))/, '$2对手')); if (!x || !x.act || x.at === 'power') return null;
       return { chance, at: 'after', act: c => { c.foe.later.push(f => { if (x.chance === undefined || f.b.roll(x.chance)) x.act({ ...f, fresh: true }, x.n, {}); }); } };
     }
-    for (const [k, [r, f]] of ACTIONS.entries()) { const m = text.match(r), a = m && f(m); if (a) return { ...a, chance, kind: k + (m[0].match(/自身|对手|双方/)?.[0] || '') }; }
-    const l = lasting(text); return l && { ...l, chance };
+    if (soul) { const x = soul.instant(text); if (x) return chance === undefined ? x : x.chance === undefined ? { ...x, chance } : null; }
+    for (const [k, [r, f]] of ACTIONS.entries()) { const m = text.match(r), a = m && f(m); if (a && !(soul && ['power', 'prio', 'aim', 'free'].includes(a.at))) return { ...a, chance, kind: k + (m[0].match(/自身|对手|双方/)?.[0] || '') }; }
+    let l = lasting(text); if (!l && soul && !SPAN.test(text)) { soul.implied = true; l = lasting('当回合' + text); soul.implied = false; } if (l) return { ...l, chance };
+    if (soul && chance === undefined) { const m = text.match(/^(\d+(?:\.\d+)?)%(.+)$/), x = m && instant(m[2]); if (x) return { ...x, chance: +m[1] }; } return soul ? soul.delayed(text) : null;
   }
   /** 改上一步的句子：递增、上限、翻倍。认得出就返回 true。 */
   function modify(text, conds, step) {
-    if (!step) return false; let m = text.match(/^(\d+)%(?:概率)?(?:自身)?(?:强化|弱化)效果翻倍$/); if (m && step.n !== undefined) { const p = +m[1]; (step.scale ??= []).push((c, st, n) => c.b.roll(p) ? n * 2 : n); return true; } m = text.match(/^(?:连续使用)?每次(?:使用|触发)?(概率)?(?:提升|附加|再?附加|递增)(\d+)(?:%|点)?$/); if (m && (m[1] || step.n !== undefined)) { step.grow = { chance: !!m[1], add: +m[2], top: Infinity }; return true; }
+    if (!step) return false; if (soul && soul.modify(text, conds, step)) return true; let m = text.match(/^(\d+)%(?:概率)?(?:自身)?(?:强化|弱化)效果翻倍$/); if (m && step.n !== undefined) { const p = +m[1]; (step.scale ??= []).push((c, st, n) => c.b.roll(p) ? n * 2 : n); return true; } m = text.match(/^(?:连续使用)?每次(?:使用|触发)?(概率)?(?:提升|附加|再?附加|递增)(\d+)(?:%|点)?$/); if (m && (m[1] || step.n !== undefined)) { step.grow = { chance: !!m[1], add: +m[2], top: Infinity }; return true; }
     m = text.match(/^最高(?:概率|提升至|为)?(\d+)(?:%|点)?$/); if (m && step.grow) { step.grow.top = +m[1]; return true; }
     if (conds.length === 1 && conds[0].per && step.chance !== undefined && (m = text.match(/^概率提升(\d+)%$/))) { (step.odds ??= []).push((c, st, p) => p + conds[0].per(c) * m[1]); return true; } if (!conds.length || conds.some(x => x.per)) return false; const ok = (c, st) => conds.every(x => x.f(c, st)), isLate = conds.some(x => x.late);
     if (isLate && step.at !== 'after') { if (step.at !== 'both') return false; step.at = 'after'; }
@@ -249,6 +260,7 @@ module.exports = ({ P, S, kit }) => {
       // “下 2 回合甲且先制+1”：后半句没写回合数的数值，跟前半句同一段时间；给己方下只精灵的不能拆出来
       if (HEIR.test(text.slice(0, m.index)) && !HEIR.test(right)) return null;
       if (/^(?:prio|aim|free|power)$/.test(y[0].at) && SPAN.test(text.slice(0, m.index)) && !SPAN.test(right)) { const z = lasting(text.slice(0, m.index).match(SPAN)[0] + right); if (!z) return null; y = [z]; }
+      if (soul && SPAN.test(text.slice(0, m.index)) && !SPAN.test(right)) { const z = lasting(text.slice(0, m.index).match(SPAN)[0] + right); if (z && !soul.instant(right) && !ACTIONS.some(([r, f]) => { const k = right.match(r), a = k && f(k); return a && !['power', 'prio', 'aim', 'free'].includes(a.at); })) y = [z]; }
       return [x, ...y]; }
     return null;
   }
@@ -259,7 +271,7 @@ module.exports = ({ P, S, kit }) => {
       const own = [], extra = /额外|再(?=提升)/.test(clauses[at]); let t = clauses[at].replace(/额外|再(?=提升)/g, ''), snap = false, asked = false;
       for (;;) {
         t = t.replace(/^(则|并且|并|且|同时|若|当(?!前|回合)|如果|恢复体力时|吸取体力时|回合(?=若)|(?:当回合|本回合)(?=若|自身先)|(?:自身)?出手时|(?:释放|使用)技能时|使用时|回合开始时|但)+/, w => { if (/出手时|技能时|使用时|开始时/.test(w)) snap = true; asked = /若|当|如果/.test(w); return ''; }); let hit = false; if (asked && re(WHO + ILL).test(t)) t += '时';
-        for (const [r, f] of CONDS) { const m = t.match(r); if (!m) continue; const rest = t.slice(m[0].length); if (rest && !/状态$/.test(m[0]) && !/^(时|则|后|的话|状态|且|均|，)/.test(rest) && !/每/.test(m[0]) && !/^(未触发|触发|未满足|消除|吸取|反转|解除|反馈|复制|未击败|后出手|先出手|连续使用|自身不处于|对手不处于|双方|遇到|命中|无视|该效果)/.test(m[0])) continue; if (rest.startsWith('的')) continue; own.push(snap && !f(m).per ? { ...f(m), snap: true } : f(m)); t = rest.replace(/^(时|后)?(均会|均)?/, ''); hit = true; break; }
+        for (const [r, f] of soul ? soul.conds : CONDS) { const m = t.match(r), is = m && f(m); if (!is || soul && soul.phase && (is.event || is.late || /出手|受到|使用|命中|造成|打出|击败|恢复体力/.test(m[0]) && !/^上回合/.test(m[0]))) continue; const rest = t.slice(m[0].length); if (rest && !/状态$/.test(m[0]) && !/^(时|则|后|的话|状态|且|均|，)/.test(rest) && !/每/.test(m[0]) && !/^(未触发|触发|未满足|消除|吸取|反转|解除|反馈|复制|未击败|后出手|先出手|连续使用|自身不处于|对手不处于|双方|遇到|命中|无视|该效果)/.test(m[0])) continue; if (rest.startsWith('的')) continue; own.push(snap && !f(m).per ? { ...f(m), snap: true } : f(m)); t = rest.replace(/^(时|后)?(均会|均)?/, ''); hit = true; break; }
         if (!hit) break;
       }
       if (own.length) { if (!fresh) conds = []; conds = [...conds, ...own]; } if (!t) { fresh = true; continue; }
@@ -270,7 +282,7 @@ module.exports = ({ P, S, kit }) => {
       if (more.length && SPAN.test(t) && /^(则|若)?(未触发|没有触发|最多|最高)/.test(more[0])) { let whole = null, k = more.length; for (; k > 0 && !whole; k--) whole = lasting(t + '，' + more.slice(0, k).join('，')); if (whole) { steps.push({ ...whole, conds }); at += k + 1; fresh = false; continue; } }
       if (more.length && /回合内?.*(每回合|使用技能)/.test(t) && !/^(若|则)?(未触发|没有触发)/.test(more[0]) && !more.some(x => SPAN.test(x))) { const whole = lasting(t + '，' + more.join('，')); if (whole) { steps.push({ ...whole, conds }); return { steps }; } }
       if (modify(t, own.length || fresh ? conds : [], steps.at(-1))) { conds = steps.at(-1).conds; fresh = false; continue; }
-      let made = split(t); if (!made && span && !SPAN.test(t) && !own.length) for (let k = more.length; k >= 0 && !made; k--) { const x = lasting([span + t, ...more.slice(0, k)].join('，')); if (x) { made = [x]; at += k; } } if (!made) return { fail: t }; const last = steps.at(-1); if (own.length && !extra && last && !last.conds.length && last.kind !== undefined && last.kind === made[0].kind && !conds.some(x => x.prev || x.tries || x.invalid)) { const swap = conds; last.conds = [{ f: (c, st) => !swap.every(x => x.f(c, st)), early: swap.every(x => x.early), late: swap.some(x => x.late) }]; last.swapped = true; } for (const x of made) steps.push({ ...x, conds }); fresh = false;
+      let made = split(t); if (!made && span && !SPAN.test(t) && !own.length) for (let k = more.length; k >= 0 && !made; k--) { const x = lasting([span + t, ...more.slice(0, k)].join('，')); if (x) { made = [x]; at += k; } } if (!made) return { fail: t }; const last = steps.at(-1); if (own.length && !extra && last && !last.conds.length && last.kind !== undefined && last.kind === made[0].kind && !conds.some(x => x.prev || x.tries || x.invalid)) { const swap = conds; last.conds = [{ f: (c, st) => !swap.every(x => x.f(c, st)), early: swap.every(x => x.early), late: swap.some(x => x.late) }]; last.swapped = true; } if (soul && made.some(x => x.acc) && conds.some(x => x.per)) return { fail: t }; for (const x of made) steps.push({ ...x, conds, src: t }); fresh = false;
     }
     return fresh || !steps.length ? { fail: '只有条件' } : { steps };
   }
@@ -280,6 +292,7 @@ module.exports = ({ P, S, kit }) => {
       const s = steps[i]; if (s.at === 'after' || s.conds.some(x => x.late || x.invalid)) return false; s.phase = 'power';
       for (const x of s.conds) { if (x.prev && (i === 0 || !early(i - 1))) return false; if (x.tries) { let k = i - 1; while (k >= 0 && steps[k].verb !== x.tries) k--; if (k < 0 || !early(k)) return false; } } return true;
     };
+    if (steps.some(s => s.conds.some(x => x.per) && s.n === undefined && s.chance === undefined)) return false; // “每有一种……”乘不上去的，不能只做一份
     for (let i = 0; i < steps.length; i++) {
       const s = steps[i], tries = s.conds.find(x => x.tries); if (tries && !steps.slice(0, i).some(x => x.verb === tries.tries)) return false;
       if (s.conds.some(x => x.prev) && (i === 0 || steps[i - 1].sure && !steps[i - 1].conds.length && steps[i - 1].chance === undefined)) return false;
@@ -289,15 +302,15 @@ module.exports = ({ P, S, kit }) => {
   }
   /** “未触发”看前一步，跳过“触发则……”的那些；“触发则”看最近一个没有写触发与否的步骤。 */
   const before = (steps, i) => { let k = i - 1; while (k > 0 && steps[k].conds.some(x => x.yes)) k--; return k; }, origin = (steps, i) => { let k = i - 1; while (k > 0 && steps[k].conds.some(x => x.prev)) k--; return k; };
-  const value = (s, c, st, k = 1) => { let n = s.n; if (s.grow && !s.grow.chance) n = Math.min(s.grow.top, n + s.grow.add * c.streak); for (const f of s.scale || []) n = f(c, st, n); return n === undefined ? undefined : n * k; };
+  const value = (s, c, st, k = 1) => { let n = s.n; if (s.grow && !s.grow.chance) n = Math.min(s.grow.top, n + s.grow.add * (s.tally ? c.self.tally?.get(s) || 0 : c.streak)); for (const f of s.scale || []) n = f(c, st, n); return n === undefined ? undefined : n * k; };
   function run(steps, phase, c, st) {
     // 体力、状态这类条件一律看这个效果开始之前的情形，不受同一效果前半句的影响
     const pre = new Map(); for (const s of steps) if (s.phase === phase) for (const x of s.conds) if (x.early && !x.snap) pre.set(x, x.f(c, st));
     steps.forEach((s, i) => {
-      if (s.phase !== phase) return; st.prev = i ? st[before(steps, i)] : false; st.base = st[origin(steps, i)]; let ok = s.conds.every(x => x.snap ? st.snaps?.get(x) : pre.has(x) ? pre.get(x) : x.f(c, st)), k = 1; for (const x of s.conds) if (x.per) k *= x.per(c); if (!k) ok = false;
-      if (ok && s.chance !== undefined) { let p = s.chance; if (s.grow?.chance) p = Math.min(s.grow.top, p + s.grow.add * c.streak); for (const f of s.odds || []) p = f(c, st, p); if (s.n === undefined || s.solo) { p *= k; k = 1; } ok = c.b.roll(p); }
-      const gain = c.self.gain; if (ok) ok = s.act(c, value(s, c, st, k), st) !== false; if (c.self.gain > gain) st.back = c.self.gain - gain; st[i] = ok; if (s.verb) st[s.verb] = ok;
-    });
+      if (s.phase !== phase) return; st.prev = i ? st.done?.[before(steps, i)] : false; st.base = st[origin(steps, i)]; let ok = s.conds.every(x => x.snap ? (st.snaps || c.self.snaps)?.get(x) : pre.has(x) ? pre.get(x) : x.f(c, st)), k = 1; for (const x of s.conds) if (x.per) k *= x.per(c); if (!k) ok = false; const tried = ok;
+      if (ok && s.chance !== undefined) { let p = s.chance; if (s.grow?.chance) p = Math.min(s.grow.top, p + s.grow.add * (s.tally ? c.self.tally?.get(s) || 0 : c.streak)); for (const f of s.odds || []) p = f(c, st, p); if (s.n === undefined || s.solo) { p *= k; k = 1; } ok = c.b.roll(p); }
+      const gain = c.self.gain; if (ok) ok = s.act(c, value(s, c, st, k), st) !== false; if (c.self.gain > gain) st.back = c.self.gain - gain; st[i] = ok; (st.done ??= [])[i] = ok || !!st.prev && s.conds.some(x => x.prev && !x.yes); if (s.verb) st[s.verb] = ok; if (s.tally && tried) (c.self.tally ??= new Map()).set(s, s.tally === 'fail' && ok ? 0 : (c.self.tally.get(s) || 0) + 1);
+    }); return !!st.done?.some(Boolean);
   }
   const cache = new Map();
   /** 某个效果配上具体参数后的写法；认不出就返回 null。 */
@@ -312,5 +325,6 @@ module.exports = ({ P, S, kit }) => {
     }
     cache.set(key, out); return out;
   }
-  return { compile, render, parse, tidy };
+  const soulful = f => (...a) => { const old = soul; soul = Extra; try { return f(...a); } finally { soul = old; } }, Extra = require('./soul-words.cjs')({ P, S, kit, inner: t => inner(t), T: { STATUS, STAT, ILL, N, WHO, TIMED, CONDS, at, amount, of, hurt, stagesOf, give, keep, sum, ill, alive, live, late, after, both, FOE, SELF, spent, timed, during, next } });
+  return { compile, render, parse, tidy, souls: { inner: soulful(inner), lasting: soulful(lasting), parse: soulful(parse), extra: Extra } };
 };

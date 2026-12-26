@@ -9,13 +9,13 @@ const MAX_LEVEL = 100, STATS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
 const expAt = level => level ** 3;
 const levelAt = exp => { let l = 1; while (l < MAX_LEVEL && expAt(l + 1) <= exp) l++; return l; };
 const NONE = [0, 0, 0, 0, 0, 0], BARE = [NONE, NONE];
-/** 魂印里直接加能力的，算进能力值；其余的在 souls.cjs。 */
-const GIFT = [15, 10, 10, 10, 10, 10], GIFTS = { 2488: GIFT, 2489: GIFT, 2510: GIFT, 2525: GIFT, 2754: [250, 0, 0, 0, 0, 0], 2417: [40, 25, 0, 0, 0, 11], 2384: [15, 12, 5, 0, 5, 5] };
+/** 魂印说明（官方原文）；其中直接加能力的 gift 算进能力值，其余的在 souls.cjs。 */
+const souls = load('souls');
 /** 技能次数上限；三种技能刻印会增加（效果 111）。 */
 const maxPp = (pet, id) => moves[id].pp + (pet.mk?.pp?.[id] || 0);
 /** 性格只在最后取整一次：实况里 65 级萌伊优特攻 105，先取整会少 1。 */
 function statsOf(pet) {
-  const base = pets[pet.id].base, nature = natures[pet.nature] || natures[0], plus = pet.mk?.stats || NONE, gift = GIFTS[pet.id] || NONE, [flat, percent] = pet.gear || BARE; // 刻印；服装的百分比加成按精灵自己的能力算，不含刻印
+  const base = pets[pet.id].base, nature = natures[pet.nature] || natures[0], plus = pet.mk?.stats || NONE, gift = souls[pet.id]?.gift || NONE, [flat, percent] = pet.gear || BARE; // 刻印；服装的百分比加成按精灵自己的能力算，不含刻印
   return base.map((b, i) => { const v = (b * 2 + pet.dv + pet.ev[i] / 4) * pet.level / 100, own = i === 0 ? Math.floor(v) + pet.level + 10 + (pet.hpUp || 0) : Math.max(1, Math.floor((v + 5) * nature[i])); return own + plus[i] + gift[i] + flat[i] + Math.floor(own * percent[i] / 100); });
 }
 /** 当前等级能学的技能里取最近学会的 4 个；一个都还学不会时给最早的那个，免得没有技能可用。 */
@@ -66,4 +66,4 @@ function typeRate(attack, defend) {
   for (const x of a) for (const y of d) sum += types.chart[types.names[x]?.en]?.[types.names[y]?.en] ?? 1;
   return sum / (a.length * d.length);
 }
-module.exports = { pets, moves, natures, types, effects, kinds, maps, wild, items, STATS, MAX_LEVEL, expAt, levelAt, statsOf, maxPp, movesOf, fifths, learnFifth, create, heal, keepHp, MAX_EV, MAX_EV_SUM, gainExp, gainEv, evolve, EVOLVE, evolutions, typeRate, defaultMoves };
+module.exports = { pets, souls, moves, natures, types, effects, kinds, maps, wild, items, STATS, MAX_LEVEL, expAt, levelAt, statsOf, maxPp, movesOf, fifths, learnFifth, create, heal, keepHp, MAX_EV, MAX_EV_SUM, gainExp, gainEv, evolve, EVOLVE, evolutions, typeRate, defaultMoves };
