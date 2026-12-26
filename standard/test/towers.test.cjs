@@ -66,8 +66,8 @@ test('签到：每天一次，按顺序，第七次翻倍；星愿石兑换有�
   let now = new Date(2026, 11, 31, 23) / 1000; W.clock.now = () => now; W.value(p, 20235); p.wish.week.signs = 3; assert.deepEqual(read(20235), [3]); now = new Date(2027, 0, 1) / 1000; assert.deepEqual(read(20235), [0]); // 2027-1-1 是周五
   assert.equal(code(42395, 109, 9999, 1, 0), 14502);
 });
-test('只玩单人玩法：每日六个宝箱、每周五个宝箱都能拿到', t => {
-  const { p } = setup(t), K = Daily.KIND, solo = [K.LOGIN, K.EXP, K.STUDY, K.TOWER, K.WISH, K.TRIAL, K.CARE, K.PET, K.WIN, K.FACTOR]; for (const k of solo) Daily.record(p, k, 100);
+test('只玩单人玩法：每日、每周的宝箱全能拿到', t => {
+  const { p } = setup(t), K = Daily.KIND, solo = [K.LOGIN, K.TITAN, K.KING, K.EXP, K.STUDY, K.TOWER, K.WISH, K.TRIAL, K.CARE, K.PET, K.WIN, K.FACTOR]; for (const k of solo) Daily.record(p, k, 100);
   const all = period => { for (let i = 0; i < 2; i++) for (const g of Daily.goals.filter(g => g.period === period)) Daily.finish(p, period, g.id); return Daily.view(p, period).points; };
-  assert.equal(all(Daily.DAY), 140); Daily.record(p, K.DONE, 45); assert.equal(all(Daily.WEEK), 160); assert.equal(Daily.gifts.filter(g => g.period === Daily.WEEK && g.need <= 160).length, 5);
+  assert.equal(all(Daily.DAY), 170); Daily.record(p, K.DONE, 45); assert.equal(all(Daily.WEEK), 200); assert.ok(Daily.gifts.every(g => g.need <= (g.period === Daily.WEEK ? 200 : 170)));
 });

@@ -55,4 +55,4 @@ const commands = {
     const { code, pet, mark, list = [] } = kind === SWAP ? swap(p, id, () => s.store.nextCatchTime(p)) : box(p); if (code) return s.error(42395, code); if (pet) Daily.record(p, Daily.KIND.PET); s.changed(); s.reply(42395, OK); s.reply(8004, L.award(mark ? [[mark, 1]] : list, pet));
   },
 };
-module.exports = { kings, swaps, Rule, NO_ITEM, LIMIT, UNMET, TAKEN, DAILY, WEEKLY, SPIRIT, clock, value, flag, offer, check, boss, ended, commands };
+module.exports = { kings, swaps, Rule, NO_ITEM, LIMIT, UNMET, TAKEN, DAILY, WEEKLY, SPIRIT, clock, movesOf, value, flag, offer, check, boss, ended, commands };

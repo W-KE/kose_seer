@@ -120,7 +120,7 @@ class Battle {
     const acts = order.map(([a, b, m], i) => { a.acted = true; return this.act(a, b, m, i === 0); });
     this.actor = null; this.endRound(order.map(o => o[0])); this.revive(this.foe);
     for (const a of acts) Object.assign(a, { remain: a.side.pet.hp, gain: a.side.gain, loss: a.side.loss }); // 每条结算都带整个回合结束后的体力
-    this.changedFoe = false; if (this.foe.pet.hp <= 0 && this.team.length && this.me.pets.some(p => p.hp > 0)) this.relieve(); this.me.switched = false; if (this.foe.pet.hp <= 0) this.over = 'win'; else if (!this.me.pets.some(p => p.hp > 0)) this.over = 'lose'; else if (this.boss?.limit && this.round >= this.boss.limit) { this.over = 'lose'; this.late = true; } if (this.over && this.me.soul) this.me.pet.hp = Math.min(this.me.pet.hp, P.statsOf(this.me.pet)[0]); // 对战里临时涨的体力上限不带出去
+    this.changedFoe = false; if (this.foe.pet.hp <= 0 && this.team.length && this.me.pets.some(p => p.hp > 0)) this.relieve(); this.me.switched = false; if (this.foe.pet.hp <= 0) this.over = 'win'; else if (!this.me.pets.some(p => p.hp > 0)) this.over = 'lose'; else if (this.boss?.limit && this.round >= this.boss.limit) { this.over = this.boss.hold ? 'win' : 'lose'; this.late = true; this.held = !!this.boss.hold; /* 坚持到最后就算过关 */ } if (this.over === 'win') this.final = { ...this.finish, full: this.me.pet.hp >= this.me.stats[0], raised: this.me.stages.some(n => n > 0) }; if (this.over && this.me.soul) this.me.pet.hp = Math.min(this.me.pet.hp, P.statsOf(this.me.pet)[0]); // 对战里临时涨的体力上限不带出去
     return acts;
   }
   /** 技能自带的和持续效果给的先制。 */
@@ -154,6 +154,7 @@ class Battle {
   /** 出手，然后扣掉“下 N 次”的次数；这次出手才加上的不扣。 */
   act(self, foe, slot, first) {
     this.turnId = (this.turnId || 0) + 1; const held = [[self, ['attack', 'skill']], [foe, ['hit']]].flatMap(([s, on]) => Object.values(s.eff).filter(e => e.uses !== undefined && on.includes(e.on)).map(e => [s, e])), out = this.perform(self, foe, slot, first);
+    if (out.move && self === this.me) this.finish = foe.pet.hp <= 0 ? { m: this.moveOf(self, out.move), crit: out.crit } : null; // 打倒对手的那一击
     if (out.move) for (const [s, e] of held) if (e.on === 'skill' || this.moveOf(self, out.move).category !== 4) this.spend(s, e); return out;
   }
   perform(self, foe, slot, first) {

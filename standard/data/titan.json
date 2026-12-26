@@ -1,0 +1,9 @@
+{
+  "source": "阶段条件、对手外形、地图和奖励取自客户端（NewTaiTanHoleXmlInfo），两次机会等规则另见 BWIKI“日常”页。对手的等级和强度只在官方服务端，没有资料，是自定的。foes 按阶段分（1 守卫、2 矿工、4 首领），每组依次是简单、普通、困难：level 等级，hp 体力的倍数，hit 攻击伤害的倍数。模拟胜率见 README。",
+  "dv": 15,
+  "foes": {
+    "1": [{ "level": 45, "hp": 1, "hit": 1 }, { "level": 70, "hp": 1, "hit": 1 }, { "level": 90, "hp": 1, "hit": 1 }],
+    "2": [{ "level": 30, "hp": 1, "hit": 1 }, { "level": 50, "hp": 1, "hit": 1 }, { "level": 65, "hp": 1, "hit": 1 }],
+    "4": [{ "level": 60, "hp": 3, "hit": 1 }, { "level": 85, "hp": 4, "hit": 1 }, { "level": 100, "hp": 6, "hit": 1.2 }]
+  }
+}

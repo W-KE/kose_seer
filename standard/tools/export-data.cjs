@@ -323,11 +323,25 @@ function exportSActivity(pets) {
   }
   return { designs, probs };
 }
+/** 泰坦矿洞。modes 依次是三种难度：guards、leader 对手，guard、miners.out、last 是 [基础奖励, 额外奖励（抽一个）]，map 的 show 是 [出现几格, 奖励]；rewards：奖励编号 → [种类（1 道具，2 刻印）, 编号, 数量]。 */
+function exportTitan() {
+  const body = xml('RobotCoreDLL/NewTaiTanHoleXmlInfo.xml').replace(/<!--[\s\S]*?-->/g, ''), all = (text, tag) => [...text.matchAll(new RegExp(`<${tag}\\s([^>]*)>`, 'g'))].map(m => attributes(m[1])), split = (s, by) => String(s).trim().split(by).map(Number), steps = all(body, 'titanlode'), modes = [];
+  for (const mode of ['1', '2', '3']) {
+    const [guard, miners, dig, last] = ['1', '2', '3', '4'].map(n => steps.find(a => a.mode === mode && a.step === n)), out = a => [+a.bsrewardid, split(a.exrewardid, '|')], [rounds, count] = split(miners.passarg, ' '), m = body.match(new RegExp(`<map id="${dig.mapid}"([^>]*)>([\\s\\S]*?)</map>`)), size = attributes(m[1]);
+    modes.push({ guards: split(guard.cltboss, ' '), guard: out(guard), miners: { pet: +miners.cltboss, rounds, count, out: out(miners) }, steps: +dig.passarg, map: { size: +size.maxcnt, cols: +size.colcnt, show: all(m[2], 'Show').map(a => [+a.randomcnt, +a.rewardid]) }, leader: +last.cltboss, hold: +last.passarg, last: out(last) });
+  }
+  return { modes, rewards: Object.fromEntries(all(body, 'reward').map(a => [a.id, [+a.type, +a.realid, +a.realcnt]])) };
+}
+/** 六界神王殿。levels：每种难度一位三星、全部三星各给几个界神印记；goods：六种兑换，面板上的数量是 count。 */
+function exportKings() {
+  const list = (file, tag) => [...xml(`RobotCoreDLL/${file}.xml`).replace(/<!--[\s\S]*?-->/g, '').matchAll(new RegExp(`<${tag}\\s([^>]*)>`, 'g'))].map(m => attributes(m[1])), count = [10, 10, 1, 1, 1, 1];
+  return { levels: list('SixKingOfGodPalaceXMLInfo', 'Module').filter(a => a.reward).map(a => ({ each: +a.reward, all: +a.extraReward })), goods: list('ExchangeCitXMLInfo', 'item').filter(a => a.coinid === '1721558').map((a, i) => ({ item: +a.realid, n: count[i], price: +a.price * count[i] })) };
+}
 function run() {
   fs.mkdirSync(generated, { recursive: true }); const all = [...tables()], moves = exportMoves(all), pets = exportPets(), maps = exportMaps();
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
   const stones = exportStones(moves, stoneLevels());
-  for (const [n, v] of Object.entries({ gear: exportGear(), moves, pets, types: exportTypes(), effects: exportEffects(), kinds: exportKinds(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), souls: exportSouls(), sactivity: exportSActivity(pets), marks: exportMarks(), stones, spet: exportSpet(pets), trial: exportTrial(pets), towers: exportTowers(boxes(all)), wish: exportWish(boxes(all)) })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
+  for (const [n, v] of Object.entries({ gear: exportGear(), moves, pets, types: exportTypes(), effects: exportEffects(), kinds: exportKinds(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), souls: exportSouls(), sactivity: exportSActivity(pets), marks: exportMarks(), stones, spet: exportSpet(pets), trial: exportTrial(pets), towers: exportTowers(boxes(all)), wish: exportWish(boxes(all)), titan: exportTitan(), kings: exportKings() })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
   require('./super-evolution.cjs').run(); require('../src/archive-check.cjs').stamp(generated);
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }

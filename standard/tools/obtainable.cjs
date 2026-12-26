@@ -5,8 +5,8 @@
  * 新加了发精灵的地方，要在 direct() 或 steps() 里补上，并把文件名写进 CHECKED，测试会核对。
  */
 const fs = require('node:fs'), path = require('node:path'), { generated, root } = require('../src/config.cjs');
-/** 已经核对过的、会造出或改变精灵的源文件。bosses 和 gm 不给玩家发，store 里那只建号时会清空，super-evolution 和 hatch 在下面按规则算。 */
-const CHECKED = ['akexiya', 'bosses', 'career', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'holy-puni', 'main-pets', 'new-year', 'newcomer', 'sactivity', 'shengting', 'spet', 'store', 'super-evolution', 'towers', 'trial', 'wish'];
+/** 已经核对过的、会造出或改变精灵的源文件。bosses、gm、titan 不给玩家发，store 里那只建号时会清空，super-evolution 和 hatch 在下面按规则算。 */
+const CHECKED = ['akexiya', 'bosses', 'career', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'holy-puni', 'main-pets', 'new-year', 'newcomer', 'sactivity', 'shengting', 'spet', 'store', 'super-evolution', 'titan', 'towers', 'trial', 'wish'];
 /** S 级精灵关卡有面板的最后一个编号；之后的只有因子表，进不去。 */
 const LAST_PANEL = 203;
 const json = n => JSON.parse(fs.readFileSync(path.join(generated, n), 'utf8'));

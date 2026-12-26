@@ -1,0 +1,7 @@
+{
+  "source": "对手编号（first 起每种难度七个）和每天次数取自 SixKingOfGodPalaceEvo.json，难度、奖励、取胜条件取自 SixKingOfGodPalaceXMLInfo。对手是六界神王和六大界王，顺序同面板（神王在前）。对手的强度只在官方服务端，没有资料，是自定的：foes 依次是简单、中等、困难，hp 体力，hit 攻击伤害的倍数，status 带几个属性技能。",
+  "first": 17423,
+  "times": 24,
+  "pets": [3045, 2976, 2983, 2991, 3006, 3013, 3026],
+  "foes": [{ "hp": 350, "hit": 0.35, "status": 0 }, { "hp": 700, "hit": 0.4, "status": 0 }, { "hp": 1200, "hit": 0.5, "status": 1 }]
+}
