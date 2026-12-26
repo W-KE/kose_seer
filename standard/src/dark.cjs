@@ -13,7 +13,7 @@ const own = p => p.dark ??= { won: {} }, used = p => own(p).day?.date === today(
 /** 面板读的计数；不归这里管的返回 undefined。 */
 const value = (p, id) => id === Rule.counter ? used(p) : undefined;
 /** 交给对战的 BOSS；map 让打赢后照普通 BOSS 给刻印材料。 */
-const boss = d => ({ pet: d.pet, level: d.level, hp: d.hp, moves: d.moves, rules: { noEqualize: true, freePp: true }, coins: d.coins, exp: d.exp, map: MAP, dark: d.essence });
+const boss = d => ({ pet: d.pet, level: d.level, hp: d.hp, moves: d.moves, rules: d.rules, coins: d.coins, exp: d.exp, map: MAP, dark: d.essence });
 /** 广场上的卡特斯走普通的挑战命令（场景 BOSS 0 号）。 */
 const plaza = (map, region) => map === MAP && region === 0 ? boss(Rule.plaza) : null;
 /** 打赢后返回得到的 [[道具, 数量]]。 */

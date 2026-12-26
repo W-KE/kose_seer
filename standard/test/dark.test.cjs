@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const { Session } = require('../src/game.cjs'), { Store } = require('../src/store.cjs'), P = require('../src/pets.cjs'), Dark = require('../src/dark.cjs'), Hatch = require('../src/hatch.cjs'), Gate = require('../src/gate-fix.cjs');
+const { Session } = require('../src/game.cjs'), { Store } = require('../src/store.cjs'), P = require('../src/pets.cjs'), Dark = require('../src/dark.cjs'), Hatch = require('../src/hatch.cjs'), Gate = require('../src/gate-fix.cjs'), { Battle } = require('../src/battle.cjs'), { S } = require('../src/effects.cjs'), Bosses = require('../src/bosses.cjs');
 const nums = b => Array.from({ length: b.length >> 2 }, (_, i) => b.readUInt32BE(i * 4));
 function setup(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'seer-dark-')); t.after(() => fs.rmSync(dir, { recursive: true }));
@@ -15,7 +15,7 @@ test('二十五种官方精元各对一个对手，孵出的是它那条线的�
 });
 test('选门回对手，开打扣次数，首胜得精元，再赢不给', t => {
   const { s, p, reply, finish } = setup(t); assert.equal(reply(2425).result, Dark.UNMET); assert.equal(reply(2424, 7).result, Dark.UNMET); assert.deepEqual(nums(reply(2424, 6).body), [174]);
-  assert.equal(reply(2425).result, 0); assert.equal(s.battle.foe.pet.id, 174); assert.equal(s.battle.foe.stats[0], 5000); finish(true); assert.equal(p.items[400111], 1); assert.deepEqual(nums(reply(2707, 10426).body), [1, 10426]);
+  assert.equal(reply(2425).result, 0); assert.equal(s.battle.foe.pet.id, 174); assert.equal(s.battle.foe.stats[0], 500); finish(true); assert.equal(p.items[400111], 1); assert.deepEqual(nums(reply(2707, 10426).body), [1, 10426]);
   reply(2425); finish(true); assert.equal(p.items[400111], 1); reply(2425); finish(false); assert.deepEqual(nums(reply(2707, 10426).body), [3, 10426]);
   reply(2426); assert.equal(reply(2425).result, Dark.UNMET);
 });
@@ -33,4 +33,30 @@ test('武斗场的两个场景不再弹“已消失在时空中”，别的场�
     const out = {}; for (const t of Abc.tags(Abc.open(buf).body)) { if (t.code !== 82) continue; let q = 4; while (t.data[q++]); const data = t.data.subarray(q), abc = Abc.parse(data), at = abc.strings.findIndex(v => v?.startsWith('精灵太空站已消失')); if (at < 0) continue; for (const c of abc.classes) { const m = abc.bodies.get(c.methods.init); if (/^MapProcess_/.test(c.name) && m && data.subarray(m.start, m.end).includes(Buffer.from([0x2c, ...Abc.u30(at)]))) out[c.name] = 1; } } return Object.keys(out);
   };
   const before = calls(raw), after = calls(Gate.scenes(raw)); assert.ok(before.includes('MapProcess_110') && before.includes('MapProcess_10030')); assert.deepEqual(before.filter(n => !after.includes(n)).sort(), ['MapProcess_10030', 'MapProcess_110']);
+});
+/** 不带任何附加效果的必中技能打一下。 */
+function arena(name, random = () => .5) {
+  const d = Dark.all.find(x => x.name === name), hit = Object.keys(P.moves).find(i => { const m = P.moves[i]; return m.category === 1 && m.power === 40 && m.mustHit === false && !m.effects.length && m.type === 8; });
+  const me = P.create(2739, 100, 1); me.moves = [{ id: +hit, pp: 35 }]; const boss = { ...d, rules: d.rules }, b = new Battle({ userId: 1, bag: [me], enemy: Bosses.create(boss), boss, random });
+  b.foe.pet.moves = []; return { b, hit: +hit, d };
+}
+test('对手的等级、体力照攻略，查不到的在 own 里标明', () => {
+  const of = n => Dark.all.find(d => d.name === n); assert.deepEqual([of('魔牙鲨').level, of('魔牙鲨').hp], [50, 300]); assert.deepEqual([of('萨诺拉斯').level, of('萨诺拉斯').hp], [100, 2000]); assert.ok(of('狂狮迪卡').own.includes('hp')); assert.ok(of('布林克克').own.includes('level'));
+  for (const d of Dark.all) { assert.ok(d.source.startsWith('news.4399.com/'), d.name); assert.equal(d.moves.length, 4, d.name); }
+});
+test('开场强化、强制先手、两条命、每回合回复', () => {
+  assert.equal(arena('艾尔伊洛').b.foe.stages[0], 2); assert.equal(arena('帕多尼').b.foe.stages[2], 2); assert.equal(arena('萨多拉尼').b.foe.rules.priority, 6); assert.equal(arena('阿克诺亚').b.foe.lives, 1);
+  const { b, hit } = arena('魔花使者'); b.foe.pet.hp = 1000; b.turn(hit); assert.ok(b.foe.pet.hp > 1000 + 300 - 250);
+});
+test('布林克克体力低于 200 回满，不吃烧伤、冻伤、中毒和寄生', () => {
+  const { b, hit } = arena('布林克克'); b.foe.pet.hp = 250; for (let i = 0; i < 6 && b.foe.pet.hp !== 2000; i++) b.turn(hit); assert.equal(b.foe.pet.hp, 2000);
+  for (const i of [S.BURN, S.FROSTBITE, S.POISON, S.LEECHED]) assert.equal(b.inflict(b.foe, i), false);
+});
+test('莫尔加斯连着挨打只受十分之一，隔一回合恢复', () => {
+  const { b, hit } = arena('莫尔加斯'), lost = move => { const before = b.foe.pet.hp; b.turn(move); return before - b.foe.pet.hp; };
+  const first = lost(hit), second = lost(hit); assert.ok(second <= Math.ceil(first / 9) && second > 0, `${first} ${second}`); b.turn(0); assert.equal(lost(hit), first);
+});
+test('帕多尼反弹四分之一，贝鲁基德打中就烧伤', () => {
+  const { b, hit } = arena('帕多尼'), hp = b.me.pet.hp; b.turn(hit); assert.equal(hp - b.me.pet.hp, Math.floor((b.foe.stats[0] - b.foe.pet.hp) / 4));
+  const bel = arena('贝鲁基德'), poke = Object.keys(P.moves).find(i => P.moves[i].category === 1 && P.moves[i].power === 40 && !P.moves[i].effects.length); bel.b.foe.pet.moves = [{ id: +poke, pp: 35 }]; bel.b.turn(bel.hit); assert.ok(bel.b.me.status[S.BURN] > 0);
 });

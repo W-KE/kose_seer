@@ -140,7 +140,7 @@ class Battle {
       if (s.status[S.LEECHED]) { const before = s.pet.hp; this.lose(s, part); this.heal(other, before - s.pet.hp); }
       if (s.status[BLEEDING]) this.lose(s, 80); if (s.status[SILENT] || s.status[HEX.FLAME]) this.lose(s, part); if (s.status[CONFUSED] && this.roll(5)) this.lose(s, 50);
       if (s.status[RARE.STARGIFT]) for (const x of P.movesOf(s.pet)) x.pp = Math.max(x.pp, Math.min(P.maxPp(s.pet, x.id), x.pp + 2)); if (s.status[RARE.STARWISE]) this.heal(s, s.stats[0] / 4); if (s.status[RARE.REDEEM]) s.status = s.status.map((n, i) => n > 0 && !ROOTS.includes(i) && i !== RARE.REDEEM ? n + 1 : n);
-      if (s.eff.bleed) this.lose(s, s.eff.bleed.amount); this.fire('round', s); if (s.pet.hp > 0) Gear.run('round', this, s); if (s.rules.regen) this.heal(s, s.rules.regen);
+      if (s.eff.bleed) this.lose(s, s.eff.bleed.amount); this.fire('round', s); if (s.pet.hp > 0) Gear.run('round', this, s); if (s.rules.regen) this.heal(s, s.rules.regen); if (s.rules.restore && s.pet.hp > 0 && s.pet.hp < s.rules.restore) this.heal(s, s.stats[0]);
     }
     for (const s of sides) if (s.pet.hp <= 0 && !s.dead) { s.dead = true; this.fire('dead', s); if (this.other(s).pet.hp > 0) this.fire('kill', this.other(s)); if (s.pet.hp > 0) s.dead = false; }
     for (const s of sides) {
@@ -224,6 +224,7 @@ class Battle {
     if (!c.noWard && !Object.values(self.eff).some(e => e.noWard) && value > 0) { const w = Object.values(E).find(e => e.ward && !(e.onlyKind && e.onlyKind !== m.category) && !(e.calmOnly && out.crit) && !(e.whenFirst && !c.first) && !(e.notType && e.notType === m.type) && this.roll(e.ward)); if (w) { w.saved = this.turnId; w.onWard?.(this, foe, self, value); } if (w?.mirror) this.direct(self, value * w.mirror, true); if (E.immune || w) value = 0; } if (value > 0) for (const e of Object.values(E)) if (e.shave) value = Math.floor(e.shave(value, foe)); if (value > 0 && Object.values(E).some(e => e.convert && (!e.convertOdds || this.roll(e.convertOdds)))) { this.heal(foe, value); value = 0; } const bank = value > 0 && Object.values(E).find(e => e.toShield); if (bank) { E.shield = { ...E.shield, hp: (E.shield?.hp || 0) + Math.min(value, bank.top || Infinity) }; value = 0; } if (value > 0 && out.crit && E.e692) { this.lose(self, value); value = 0; }
     if (Object.values(self.eff).some(e => e.even)) value -= value % 2;
     if (foe.rules.order) { if (m.type === this.nextType(foe)) foe.step++; else value = 0; }
+    if (foe.rules.wane && value > 0) { if (foe.struckIn === this.round - 1) value = Math.floor(value / foe.rules.wane); foe.struckIn = this.round; }
     if (value > 0 && E.block) { value = 0; if (--E.block.count <= 0) delete E.block; }
     if (value > 0 && E.shield && !c.noShield && !Object.values(self.eff).some(e => e.noShield)) { const n = Math.min(value, E.shield.hp); value -= n; foe.blocked = (foe.blocked || 0) + n; if ((E.shield.hp -= n) <= 0) { const { gone } = E.shield; delete E.shield; gone?.(this, foe); this.fire('broken', foe); } }
     const last = value > (E.endure?.over || 0) && E.endure; if (value >= foe.pet.hp && (last || c.spare)) { value = last?.whole ? 0 : Math.max(0, foe.pet.hp - (last?.left || 1)); last?.saved?.(this, foe, self); if (last?.uses) this.spend(foe, last); } value = Gear.endure(this, foe, Traits.endure(this, foe, value));
@@ -233,6 +234,8 @@ class Battle {
     if (self.status[RARE.THUNDER] > 0) this.lose(foe, value * .6);
     if (self.eff.lifesteal) this.heal(self, value / self.eff.lifesteal.part);
     if (E.reflect) this.lose(self, value / E.reflect.part);
+    if (foe.rules.reflect) this.lose(self, value / foe.rules.reflect);
+    const sting = self.rules?.afflict; if (sting && this.roll(sting.chance) && !this.resists(foe, sting.status)) this.inflict(foe, sting.status);
     const touch = foe.rules.thorns; if (!special && touch && this.roll(touch.chance) && !this.resists(self, touch.status)) this.inflict(self, touch.status, touch.turns);
     if (!special) for (const e of Object.values(E)) if (e.chance !== undefined && this.roll(e.chance) && !this.resists(self, e.status)) this.inflict(self, e.status);
     Traits.after(this, self, foe, m, value); if (foe.pet.hp > 0) Gear.run('hit', this, self); const info = { m, value, crit: out.crit };
