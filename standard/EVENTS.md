@@ -156,40 +156,40 @@ npm run events -- --doc    # 同时更新本文最后的清单表
 | 29 | 噬梦之灵超进化 | 2019 | 噬梦魔灵 | 7 | 中 6.5 |  | `EatDreamSpriteEvoMainPanel` |
 | 30 | 堕落泰坦 | 2017 | 堕落泰坦 | 7 | 中 6.7 | 有排名 | `DoluotaitanMainPanel` |
 | 31 | 森隐迷踪主题活动 | 2023 | 玛奇、梅伊 | 7 | 中 6.8 | 拦截：名单；复用过；在地图里 | `SenYinMiZhongGoToMapPanel` |
-| 32 | 鲜血女王蔻缇雅 | 2019 | 鲜血女王·蔻缇雅 | 7 | 中 7.3 | 拦截：名单 | `QueenofbloodMainPanel` |
-| 33 | 千夜死神混沌化 | 2018 | 混沌·千夜死神 | 7 | 中 7.4 |  | `HundunQyssMainPanel` |
-| 34 | 哈肯萨混沌化 | 2018 | 混沌·哈肯萨 | 7 | 中 7.5 | 拦截：名单 | `HakensaEvoMainPanel` |
-| 35 | 异天霸君 | 2017 | 异天霸君 | 7 | 中 7.8 |  | `YinengwangCompleteBodySignInMianPanel` |
-| 36 | 凡尔斯混沌化 | 2018 | 混沌飞王凡尔斯 | 7 | 中 8.4 |  | `HundunFanersiMainPanel` |
-| 37 | 闪光猛虎王 | 2022 | 闪光猛虎王、厄塔沃姆 | 7 | 中 8.4 | 拦截：名单；复用过 | `DarkSparkDiceMainPanel` |
-| 38 | 伽玛星魂 | 2019 | 伽玛星魂 | 7 | 中 8.5 | 拦截：名单 | `GammaStarSpiritMainPanel` |
-| 39 | 天道魂帝超进化 | 2019 | 魂帝·天循道 | 7 | 中 8.7 |  | `HeavenlySoulSuperEvolutionMainPanel` |
-| 40 | 玛洛恩完全体 | 2018 | 玛洛迪斯 | 7 | 中 9 |  | `MaluoenCompleteMainPanel` |
-| 41 | B-混沌暗王霍德尔 | 2019 | 混沌暗王霍德尔 | 7 | 中 9.1 |  | `ChaosShadowSpiritKingMainPanel` |
-| 42 | 冰之契约·阿克希亚 | 2018 | 冰之契约·阿克希亚 | 7 | 中 9.3 |  | `AkexiyaEvoMainPanel` |
-| 43 | 遨天之煞 | 2018 | 遨天之煞 | 7 | 中 9.3 |  | `AotianzhishaMainPanel` |
-| 44 | 圣瞳缪斯 | 2017 | 圣瞳缪斯 | 7 | 中 9.4 |  | `ShengtongmiusiMainPanel` |
-| 45 | 灵天圣君萨尔蒙 | 2018 | 灵天圣君·萨尔蒙 | 7 | 中 9.5 | 拦截：名单 | `LTSJSaermengMainPanel` |
-| 46 | 诅咒之神狄修 | 2018 | 诅咒之神·狄修 | 7 | 中 9.5 | 拦截：名单 | `DixiuEvoMainPanel` |
-| 47 | 不灭焱神艾恩斯 | 2017 | 不灭·艾恩斯 | 7 | 中 9.7 |  | `AiensiMainPanel` |
-| 48 | 混沌布莱克 | 2017 | 混沌布莱克 | 7 | 中 9.7 |  | `ChaosBlackEvolvedMianPanel` |
-| 49 | 遨天之煞超进化 | 2019 | 遨天魔煞 | 7 | 中 9.7 |  | `AoTianZhiShaEvoMainPanel` |
-| 50 | 扫荡之锋 | 2018 | 扫荡之锋 | 7 | 中 9.8 |  | `SweepRoadFrontMainPanel` |
-| 51 | [复用]冰雪节主题精灵A输出 | 2017 | 帕拉莫、鱿里子 | 7 | 中 9.9 | 拦截：名单；复用过 | `IceSnowFestivalPetAMainPanel` |
-| 52 | 非凡欧德内里 | 2019 | 非凡·欧德内里 | 7 | 中 10.3 |  | `OudelineiMainPanel` |
-| 53 | 圣地卡修斯 | 2018 | 圣地卡修斯 | 7 | 中 10.4 |  | `HolyLandCajasMainPanel` |
-| 54 | 陨星议会-噬梦之灵 | 2018 | 噬梦之灵 | 7 | 中 10.5 |  | `BiteDreamMagicMainPanel` |
-| 55 | 圣战瑞尔斯 | 2017 | 圣战瑞尔斯 | 7 | 中 11 |  | `ShengzhanRuiersiMainPanel` |
-| 56 | 自然王圣灵化 | 2018 | 圣光莫妮卡 | 7 | 中 11 |  | `NaturalKingHolySpriteMainPanel` |
-| 57 | （非模板）万魔天尊完全体 | 2020 | 无上·万魔天尊 | 7 | 中 11.1 |  | `TheCompleteEvoOfWanMoTianZunMainPanel` |
-| 58 | 战之狂热英卡洛斯 | 2018 | 战之狂热·英卡洛斯 | 7 | 中 11.2 |  | `CrazeYinCarlosMainPanel` |
-| 59 | 月照星魂 | 2019 | 月照星魂 | 7 | 中 11.6 |  | `YueZhaoXinghunMainPanel` |
-| 60 | 哈莫雷特龙神形态 | 2019 | 龙神哈莫 | 7 | 中 11.8 |  | `HamoretDragonFormMainPanel` |
-| 61 | 沧岚强化 | 2018 | 怒涛·沧岚 | 7 | 中 11.9 |  | `ChangLanCompleteMainPanel` |
-| 62 | 圣战盖亚 | 2017 | 圣战盖亚 | 7 | 难 12.3 |  | `ShengzhanGaiyaMainPanel` |
-| 63 | 英卡洛斯光之惩戒形态 | 2018 | 光之惩戒·英卡洛斯 | 7 | 难 12.5 |  | `PunishFormYinCarlosMainPanel` |
-| 64 | 终末之灭天邪龙王 | 2018 | 终末之灭·天邪龙王 | 7 | 难 12.8 |  | `GodEvilDragonKingMainPanel` |
-| 65 | 圣霆雷伊 | 2017 | 圣霆雷伊 | 7 | 难 13.2 |  | `ShengtingleiyiMainPanel` |
+| 32 | 圣霆雷伊 | 2017 | 圣霆雷伊 | 7 | 中 7.2 |  | `ShengtingleiyiMainPanel` |
+| 33 | 鲜血女王蔻缇雅 | 2019 | 鲜血女王·蔻缇雅 | 7 | 中 7.3 | 拦截：名单 | `QueenofbloodMainPanel` |
+| 34 | 千夜死神混沌化 | 2018 | 混沌·千夜死神 | 7 | 中 7.4 |  | `HundunQyssMainPanel` |
+| 35 | 哈肯萨混沌化 | 2018 | 混沌·哈肯萨 | 7 | 中 7.5 | 拦截：名单 | `HakensaEvoMainPanel` |
+| 36 | 异天霸君 | 2017 | 异天霸君 | 7 | 中 7.8 |  | `YinengwangCompleteBodySignInMianPanel` |
+| 37 | 凡尔斯混沌化 | 2018 | 混沌飞王凡尔斯 | 7 | 中 8.4 |  | `HundunFanersiMainPanel` |
+| 38 | 闪光猛虎王 | 2022 | 闪光猛虎王、厄塔沃姆 | 7 | 中 8.4 | 拦截：名单；复用过 | `DarkSparkDiceMainPanel` |
+| 39 | 伽玛星魂 | 2019 | 伽玛星魂 | 7 | 中 8.5 | 拦截：名单 | `GammaStarSpiritMainPanel` |
+| 40 | 天道魂帝超进化 | 2019 | 魂帝·天循道 | 7 | 中 8.7 |  | `HeavenlySoulSuperEvolutionMainPanel` |
+| 41 | 玛洛恩完全体 | 2018 | 玛洛迪斯 | 7 | 中 9 |  | `MaluoenCompleteMainPanel` |
+| 42 | B-混沌暗王霍德尔 | 2019 | 混沌暗王霍德尔 | 7 | 中 9.1 |  | `ChaosShadowSpiritKingMainPanel` |
+| 43 | 冰之契约·阿克希亚 | 2018 | 冰之契约·阿克希亚 | 7 | 中 9.3 |  | `AkexiyaEvoMainPanel` |
+| 44 | 遨天之煞 | 2018 | 遨天之煞 | 7 | 中 9.3 |  | `AotianzhishaMainPanel` |
+| 45 | 圣瞳缪斯 | 2017 | 圣瞳缪斯 | 7 | 中 9.4 |  | `ShengtongmiusiMainPanel` |
+| 46 | 灵天圣君萨尔蒙 | 2018 | 灵天圣君·萨尔蒙 | 7 | 中 9.5 | 拦截：名单 | `LTSJSaermengMainPanel` |
+| 47 | 诅咒之神狄修 | 2018 | 诅咒之神·狄修 | 7 | 中 9.5 | 拦截：名单 | `DixiuEvoMainPanel` |
+| 48 | 不灭焱神艾恩斯 | 2017 | 不灭·艾恩斯 | 7 | 中 9.7 |  | `AiensiMainPanel` |
+| 49 | 混沌布莱克 | 2017 | 混沌布莱克 | 7 | 中 9.7 |  | `ChaosBlackEvolvedMianPanel` |
+| 50 | 遨天之煞超进化 | 2019 | 遨天魔煞 | 7 | 中 9.7 |  | `AoTianZhiShaEvoMainPanel` |
+| 51 | 扫荡之锋 | 2018 | 扫荡之锋 | 7 | 中 9.8 |  | `SweepRoadFrontMainPanel` |
+| 52 | [复用]冰雪节主题精灵A输出 | 2017 | 帕拉莫、鱿里子 | 7 | 中 9.9 | 拦截：名单；复用过 | `IceSnowFestivalPetAMainPanel` |
+| 53 | 非凡欧德内里 | 2019 | 非凡·欧德内里 | 7 | 中 10.3 |  | `OudelineiMainPanel` |
+| 54 | 圣地卡修斯 | 2018 | 圣地卡修斯 | 7 | 中 10.4 |  | `HolyLandCajasMainPanel` |
+| 55 | 陨星议会-噬梦之灵 | 2018 | 噬梦之灵 | 7 | 中 10.5 |  | `BiteDreamMagicMainPanel` |
+| 56 | 圣战瑞尔斯 | 2017 | 圣战瑞尔斯 | 7 | 中 11 |  | `ShengzhanRuiersiMainPanel` |
+| 57 | 自然王圣灵化 | 2018 | 圣光莫妮卡 | 7 | 中 11 |  | `NaturalKingHolySpriteMainPanel` |
+| 58 | （非模板）万魔天尊完全体 | 2020 | 无上·万魔天尊 | 7 | 中 11.1 |  | `TheCompleteEvoOfWanMoTianZunMainPanel` |
+| 59 | 战之狂热英卡洛斯 | 2018 | 战之狂热·英卡洛斯 | 7 | 中 11.2 |  | `CrazeYinCarlosMainPanel` |
+| 60 | 月照星魂 | 2019 | 月照星魂 | 7 | 中 11.6 |  | `YueZhaoXinghunMainPanel` |
+| 61 | 哈莫雷特龙神形态 | 2019 | 龙神哈莫 | 7 | 中 11.8 |  | `HamoretDragonFormMainPanel` |
+| 62 | 沧岚强化 | 2018 | 怒涛·沧岚 | 7 | 中 11.9 |  | `ChangLanCompleteMainPanel` |
+| 63 | 圣战盖亚 | 2017 | 圣战盖亚 | 7 | 难 12.3 |  | `ShengzhanGaiyaMainPanel` |
+| 64 | 英卡洛斯光之惩戒形态 | 2018 | 光之惩戒·英卡洛斯 | 7 | 难 12.5 |  | `PunishFormYinCarlosMainPanel` |
+| 65 | 终末之灭天邪龙王 | 2018 | 终末之灭·天邪龙王 | 7 | 难 12.8 |  | `GodEvilDragonKingMainPanel` |
 | 66 | 邪灵主宰摩哥斯 | 2018 | 邪灵主宰·摩哥斯 | 7 | 难 13.5 |  | `EvilKingMorganMainPanel` |
 | 67 | 不羁弗里德 | 2018 | 不羁·弗里德 | 7 | 难 14.1 |  | `CiYuanWangStrengthensMainPanel` |
 | 68 | 圣世之光奥尔德 | 2017 | 圣世之光·奥尔德 | 7 | 难 14.3 |  | `ShengGuangAoErDeCompMainPanel` |

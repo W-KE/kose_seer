@@ -73,6 +73,8 @@ function compose(s, item, op) {
   const what = op === 2 ? 'trait' : op === 3 ? 'fifth' : null; if (!what || !f[what] || lead?.id !== f.pet) return { code: UNMET }; const code = unlock(p, lead, item, what, f[what]); if (code === TAKEN) return { code: 0, had: 1 };
   if (!code && designOf[f.pet]) gain(p, designOf[f.pet], op); return { code, had: 0 };
 }
+/** 玩家资料里归这里管的数（41206 按编号问）。只有 1309（刚才输在哪条规则上）有内容，问过就清。 */
+function info(p, n) { if (n !== NOTICE) return undefined; const v = own(p).notice || 0; own(p).notice = 0; return v; }
 const commands = {
   /** 能不能打：第几只，第几档。回：不满足的规则号，重复上阵的精灵。 */
   41284(s, r) { const c = s.battle ? { code: UNMET } : check(s.player, r.u32(), r.u32()); if (c.code) return s.error(41284, c.code); return new Writer().u32(c.rule || 0).list(c.pets || [], (w, id) => w.u32(id)).done(); },
@@ -86,7 +88,5 @@ const commands = {
   },
   41283(s, r) { const { code, list } = s.battle ? { code: UNMET } : trade(s.player, r.u32(), r.u32()); if (code) return s.error(41283, code); s.changed(); s.reply(41283, OK); if (list) s.reply(8004, L.award(list)); },
   41413(s, r) { const { code, pet, fresh, had = 0 } = s.battle ? { code: UNMET } : compose(s, r.u32(), r.u32()); if (code) return s.error(41413, code); s.changed(); s.reply(41413, u32(had)); if (pet) s.coins(); if (fresh) s.reply(8004, L.award([], pet)); else if (pet) s.reply(2508, L.updateProp([pet])); },
-  /** 玩家资料里的几个数，按编号问。只有 1309（刚才输在哪条规则上）有内容，问过就清。 */
-  41206(s, r) { const n = Math.min(r.u32(), 500), ids = r.rest().slice(0, n), out = ids.map(i => i === NOTICE && own(s.player).notice || 0); if (ids.includes(NOTICE)) own(s.player).notice = 0; return new Writer().list(out, (w, v) => w.u32(v)).done(); },
 };
-module.exports = { designs, factors, Rule, NO_ITEM, LIMIT, UNMET, TAKEN, NO_COINS, value, check, boss, ended, commands };
+module.exports = { designs, factors, Rule, NO_ITEM, LIMIT, UNMET, TAKEN, NO_COINS, value, info, check, boss, ended, commands };
