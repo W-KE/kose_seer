@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const { Session } = require('../src/game.cjs'), { Store } = require('../src/store.cjs'), P = require('../src/pets.cjs'), T = require('../src/tasks.cjs'), S = require('../src/story.cjs'), D = require('../src/daily.cjs'), R = require('../src/rewards.cjs'), L = require('../src/layouts.cjs'), B = require('../src/bosses.cjs');
+const { Session } = require('../src/game.cjs'), { Store } = require('../src/store.cjs'), P = require('../src/pets.cjs'), T = require('../src/tasks.cjs'), S = require('../src/story.cjs'), D = require('../src/daily.cjs'), R = require('../src/rewards.cjs'), L = require('../src/layouts.cjs'), B = require('../src/bosses.cjs'), E = require('../tools/export-data.cjs');
 const KEY = 530, MAOMAO = 401, WINTER = 3088, SCOUT = 19, CIRCLE = +Object.keys(T.table).find(i => T.table[i].type === 2), TITAN = 1400352, POTION = 300157;
 function setup(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'seer-task-')); t.after(() => fs.rmSync(dir, { recursive: true })); const sent = [];
@@ -31,6 +31,19 @@ test('奖励里的精灵进仓库；背包精灵升级会通知客户端', t => 
 test('奖励和剧情战斗表里的道具、精灵都存在', () => {
   for (const v of Object.values(T.table)) for (const [id, n] of v.rewards || []) assert.ok(id > 0 && n > 0, v.name); for (const [id, r] of Object.entries(T.extra.rewards)) { assert.ok(T.table[id], id); assert.ok(!r.pet || P.pets[r.pet]); }
   for (const [id, b] of Object.entries(T.extra.battles)) assert.ok(T.table[id], id); for (const [id, b] of Object.entries(T.extra.battles)) for (const pet of Object.values(b.pets)) assert.ok(P.pets[pet], id);
+});
+test('补查的任务奖励：每条都有来源，道具在官方道具表里，精灵存在', () => {
+  const items = new Set(); for (const v of E.tables()) if (v[0]?.itemObj) for (const { id } of v) items.add(+id);
+  for (const [id, r] of Object.entries(T.extra.rewards)) {
+    assert.ok(r.source, id); assert.ok(r.rewards?.length || r.pet || r.level, id); assert.ok(!T.table[id].rewards, `${id} 官方档案已有奖励`);
+    for (const [item, n] of r.rewards || []) assert.ok((item === 1 || item === 3 || items.has(item)) && Number.isInteger(n) && n > 0, `${id}：${item}`);
+    assert.ok(!r.petLevel || r.pet && r.petLevel <= P.MAX_LEVEL, id);
+  }
+  for (const [id, why] of Object.entries(T.extra.none)) { assert.ok(T.table[id] && why, id); assert.ok(!T.extra.rewards[id] && !T.table[id].rewards, id); }
+});
+test('补查到的奖励会到账：经验与赛尔豆、指定等级的精灵', t => {
+  const { p, call } = setup(t), coins = p.coins; call(2201, 109); assert.deepEqual(nums(call(2202, 109)[0].body), [109, 0, 0, 2, 1, 1000, 3, 1000]); assert.deepEqual([p.coins - coins, p.expPool], [1000, 1000]);
+  call(2201, 1159); const [, id] = nums(call(2202, 1159)[0].body); assert.equal(id, 500); assert.equal(p.storage.at(-1).level, 50);
 });
 test('剧情战斗：接了任务、在对应地图才打得到，与首发同级，捉不到', t => {
   const { s, p, call } = setup(t); Object.assign(p, { map: 497 }); assert.equal(call(2411, 0)[0].result, B.NONE); call(2201, 628); p.map = 1200; assert.equal(call(2411, 0)[0].result, B.NONE);

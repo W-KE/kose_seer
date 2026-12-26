@@ -1,7 +1,7 @@
 'use strict';
 /**
  * 经典任务（任务脚本在客户端里跑）。服务端只记三样：状态、每一步的完成标记、发奖励。
- * 任务表与奖励来自官方客户端（generated/tasks.json），官方没写奖励的老任务和剧情战斗在 data/tasks.json。每日任务单独存，过了零点重来。
+ * 任务表与奖励来自官方客户端（generated/tasks.json），官方档案没写的奖励（附来源）和剧情战斗在 data/tasks.json。每日任务单独存，过了零点重来。
  */
 const path = require('node:path'), { generated } = require('./config.cjs'), { today } = require('./materials.cjs'), { bosses } = require('./bosses.cjs');
 const table = require(path.join(generated, 'tasks.json')), extra = require('../data/tasks.json');
@@ -33,7 +33,7 @@ function quit(p, id) { if (state(p, id) !== ACCEPTED) return UNDONE; const b = b
 function complete(p, id) {
   const now = state(p, id); if (now !== ACCEPTED) return { code: now === COMPLETE ? DONE : UNDONE };
   const b = book(p, id); b.tasks[id] = COMPLETE; delete b.steps[id]; const old = extra.rewards[id] || {}, own = table[id];
-  return { code: 0, rewards: own.rewards || old.rewards || [], pet: old.pet || 0, level: own.level || old.level || 0 };
+  return { code: 0, rewards: own.rewards || old.rewards || [], pet: old.pet || 0, petLevel: old.petLevel || 1, level: own.level || old.level || 0 };
 }
 /** 已接的任务在这张地图上按这个编号要打的精灵；同时符合时取任务编号大的（剧情更靠后）。 */
 function battle(p, map, region) {

@@ -359,7 +359,7 @@ class Session {
   /** 客户端按回包逐个弹出奖励；精灵先进仓库，客户端会自己移进背包。 */
   finishTask(cmd, id) {
     const t = Tasks.complete(this.player, id); if (t.code) return this.error(cmd, t.code); const list = Rewards.give(this.player, [...t.rewards, ...Super.story(this.player, id)]); let pet;
-    if (t.pet) { pet = P.create(t.pet, 1, this.store.nextCatchTime(this.player)); this.player.storage.push(pet); Daily.record(this.player, KIND.PET); }
+    if (t.pet) { pet = P.create(t.pet, t.petLevel, this.store.nextCatchTime(this.player)); this.player.storage.push(pet); Daily.record(this.player, KIND.PET); }
     const up = t.level ? this.player.bag.filter(p => p.level < P.MAX_LEVEL).map(p => [p, P.gainExp(p, P.expAt(p.level + 1) - p.exp)]) : [];
     this.changed(); if (up.length) this.grown(up); return L.taskDone(id, list, pet);
   }
