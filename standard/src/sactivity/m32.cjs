@@ -1,14 +1,14 @@
 'use strict';
 /**
  * 密室逃生：四种可选的强化（开密码锁得防御道具、挖地图找出战名额、打出攻击加成），然后选一条路逃生，赢一场前进一段，被追上或走错路要重选。
- * args：[0] 每天几场（所有对战共用），[4] 地图里藏几个名额，[8] 逃生路长度，[11] 第几场起追兵开始移动。
+ * args：[0] 每天几场（所有对战共用），[2] 每赢一场攻击加几个百分点，[9] 赢一场自己走几格，[10] 追兵每场走几格，[4] 地图里藏几个名额，[8] 逃生路长度，[11] 第几场起追兵开始移动。
  * 对手 bosses：[1] 线索战，[2] 步数战，[3] 攻击战，[4～6] 三条路。
  * forever：[0] 位 0 防御道具、第 1 字节攻击加成、位 16～20 找到的名额、位 21 已开局；[1][2] 三次猜过的密码（每位 4 位）、线索（[2] 位 4～9）、正确密码（[2] 位 12～23）、猜了几次（位 24～27）；
  *   [3][4] 五个名额藏在哪一格、当前格、剩余步数；[5][6] 翻开过的格子；[7] 路号、正确的路、打了几场、自己和追兵走到哪。玩家资料 1025 是刚结束那次逃生的结果，面板播动画用。
  */
 const { LIMIT, UNMET } = require('../sactivity-codes.cjs'), { escape: Rule } = require('../../data/sactivity.json');
 const BUY = 12, INIT = 13, CLUE = 14, GUESS = 16, STEPS = 17, DIG = 18, ATTACK = 19, ROAD = 20, CHASE = 21;
-const WIDTH = 10, CELLS = 60, DIGITS = 6, CLUES = 6, ALL_CLUES = 63, TRIES = 3, ROADS = 3, FULL = 100, WRONG = 1, CAUGHT = 2;
+const WIDTH = 10, CELLS = 60, DIGITS = 6, CLUES = 6, ALL_CLUES = 63, TRIES = 3, ROADS = 3, FULL = 100, WRONG = 1, CAUGHT = 2, STREAK = 3;
 const word = v => { const b = Buffer.alloc(4); b.writeUInt32BE(v >>> 0); return b; };
 const shuffle = (n, count, random) => { const all = Array.from({ length: n }, (_, i) => i + 1), out = []; while (out.length < count) out.push(all.splice(Math.floor(random() * all.length), 1)[0]); return out; };
 const found = s => [0, 1, 2, 3, 4].filter(i => (s.found || 0) >> i & 1).length;
@@ -49,11 +49,12 @@ function op(c, what, arg) {
 }
 function ended(c, won, battle, what) {
   const { s, args, p } = c;
-  if (what === CLUE && won) { const all = [0, 1, 2, 3, 4, 5], fresh = all.filter(i => !(s.clues >> i & 1)), old = all.filter(i => s.clues >> i & 1), pool = old.length && c.random() >= Rule.fresh ? old : fresh; s.clues |= 1 << pool[Math.floor(c.random() * pool.length)] % CLUES; }
-  if (what === STEPS && won) s.steps = Math.min(65535, s.steps + Math.max(Rule.steps.least, Rule.steps.most - battle.round));
-  if (what === ATTACK && won) s.attack = Math.min(FULL, (s.attack || 0) + Rule.attack);
+  if (what === CLUE && won) { s.streak = (s.streak || 0) + 1; const all = [0, 1, 2, 3, 4, 5], fresh = all.filter(i => !(s.clues >> i & 1)), old = all.filter(i => s.clues >> i & 1), pool = old.length && s.streak < STREAK && c.random() >= Rule.fresh ? old : fresh; const pick = pool[Math.floor(c.random() * pool.length)]; s.clues |= 1 << pick % CLUES; s.streak = old.includes(pick) ? s.streak : 0; }
+  if (what === CLUE && !won) s.streak = 0;
+  if (what === STEPS && won) s.steps = Math.min(65535, s.steps + battle.round);
+  if (what === ATTACK && won) s.attack = Math.min(FULL, (s.attack || 0) + args[2]);
   if (what !== CHASE || !s.road) return;
-  if (won) s.seer = Math.min(args[8], (s.seer || 0) + Rule.stride); s.fights = (s.fights || 0) + 1; if (s.fights >= args[11]) s.chaser = (s.chaser || 0) + Rule.chaser;
+  if (won) s.seer = Math.min(args[8], (s.seer || 0) + args[9]); s.fights = (s.fights || 0) + 1; if (s.fights >= args[11]) s.chaser = (s.chaser || 0) + args[10];
   const result = s.chaser && s.chaser >= s.seer ? CAUGHT : s.seer >= args[8] && s.road !== s.right ? WRONG : 0;
   p.sactEscape = (result | s.seer << 8 | Math.min(s.chaser, args[8]) << 16 | s.road << 24) >>> 0;
   if (result) Object.assign(s, { road: 0, fights: 0, seer: 0, chaser: 0 }); else if (s.seer >= args[8]) c.pass();

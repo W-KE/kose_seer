@@ -1,10 +1,10 @@
 {
-  "source": "关卡顺序、对手、次数、要胜几场、路长、刻印第五特性的价钱和掉落概率取自客户端（SActivityMainAndUpPanelXMLInfo、各面板字节码）；对手强度和只在官方服务端的规则是自定的，强度按模拟对战定（三主宠完全体：第一关单场约六成，第二关三只约八成半，能力提升三档约六、四、三成）。",
+  "source": "关卡顺序、对手、次数、要胜几场、路长、刻印第五特性的价钱和掉落概率取自客户端（SActivityMainAndUpPanelXMLInfo、各面板字节码）；对手强度和只在官方服务端的规则是自定的，强度按模拟对战定（三主宠完全体：第一关单场约六成，第二关三只约八成半，追逐战挖齐名额（六只）约九成，能力提升三档约六、四、三成）。",
   "foes": {
     "duel": { "hp": 450, "hit": 0.9, "status": 1 },
     "rounds": { "hp": 700, "hit": 0.25, "status": 1 },
     "escape": { "hp": 650, "hit": 0.25, "status": 1 },
-    "chase": { "hp": 600, "hit": 0.22, "status": 1 },
+    "chase": { "hp": 400, "hit": 0.11, "status": 1 },
     "up1": { "hp": 600, "hit": 0.2, "status": 1 },
     "up2": { "hp": 800, "hit": 0.22, "status": 1 },
     "up3": { "hp": 1100, "hit": 0.26, "status": 1 }
@@ -12,5 +12,5 @@
   "open": [54],
   "power": ["up1", "up2", "up3"],
   "rounds": { "low": 2, "high": 6 },
-  "escape": { "fresh": 0.75, "steps": { "most": 14, "least": 4 }, "attack": 25, "defense": 0.3, "stride": 5, "chaser": 3 }
+  "escape": { "fresh": 0.75, "defense": 0.3 }
 }
