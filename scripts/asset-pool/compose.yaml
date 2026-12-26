@@ -1,0 +1,9 @@
+services:
+  seer-pool:
+    image: ghcr.io/w-ke/kose_seer:pool
+    container_name: seer-pool
+    restart: unless-stopped
+    ports:
+      - 18780:18780 # 没有登录，谁连得上谁就能下载；只在局域网或 Tailscale 里用，不要映射到公网
+    volumes:
+      - ./pool:/pool:ro # 素材池，里面是 objects 和 lists；只读

@@ -20,6 +20,12 @@ test('版本名和列表里的路径都要合规', async t => {
   const { pool, old } = setup(t); for (const n of ['demo/r1', 'demo/2026-10-11', '../x/2026-10-11_0900', '']) await assert.rejects(P.add(pool, n, old), /版本写成/); const h = 'a'.repeat(64);
   for (const p of ['../x', 'a/../../x', '/etc/x', 'C:/x', 'a\\b']) assert.throws(() => P.parse(`${p}\t1\t${h}`), /第 1 行/); assert.equal(P.parse(`a/b c.swf\t1\t${h}\r\n`)[0].file, 'a/b c.swf');
 });
+test('按列表从旧目录补文件：两种目录都认，内容不对的不收', async t => {
+  for (const link of [false, true]) {
+    const { d, pool, old, put } = setup(t); await P.add(pool, A, old); const empty = path.join(d, `p-${link}`), list = `lists/${A}.tsv`; fs.cpSync(path.join(pool, list), path.join(empty, list));
+    const cache = put(`cache-${link}`, { 'Map/1.swf': '地图坏', 'b.swf': '同' }); assert.deepEqual(await P.fill(empty, A, cache, link), { filled: 1, missing: 2, bytes: 15 }); assert.deepEqual((await P.fill(empty, A, old, link)), { filled: 2, missing: 0, bytes: 0 }); assert.deepEqual((await P.verify(empty, undefined, true)).bad, []);
+  }
+});
 test('缺了、坏了的都能查出来', async t => {
   const { pool, now } = setup(t); await P.add(pool, B, now); const [x, y] = P.read(pool, B); fs.writeFileSync(P.object(pool, x.hash), Buffer.alloc(x.size)); fs.rmSync(P.object(pool, y.hash));
   assert.deepEqual((await P.verify(pool)).bad.map(b => b.why), ['找不到']); assert.deepEqual((await P.verify(pool, undefined, true)).bad.map(b => b.why).sort(), ['内容不同', '找不到'].sort());

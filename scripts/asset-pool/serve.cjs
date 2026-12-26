@@ -34,5 +34,6 @@ function create(pool) {
 module.exports = { create };
 if (require.main === module) {
   const at = process.argv.indexOf('--pool'), pool = path.resolve(at > 0 ? process.argv[at + 1] : process.env.SEER_POOL || Pool.home()), host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 18780), names = Pool.lists(pool);
-  if (!names.length) { console.error(`${pool} 里还没有任何版本，先用 pool.cjs add 入池`); process.exit(1); } create(pool).listen(port, host, () => console.log(`素材池 http://${host}:${port}/，有 ${names.join('、')}`)); for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));
+  if (!names.length) console.error(`${pool} 里还没有任何版本。放好文件列表就能用，不用重启`);
+  create(pool).listen(port, host, () => console.log(`素材池 http://${host}:${port}/，有 ${names.join('、') || '0 个版本'}`)); for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));
 }

@@ -1,0 +1,46 @@
+name: Docker 镜像（素材池）
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/asset-pool/**', .github/workflows/docker-pool.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: docker-pool-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 构建
+        run: docker build -t seer-pool:test scripts/asset-pool
+      # 素材不在仓库里，用几个假文件走一遍：入池、只读挂载、按版本取、停止
+      - name: 检查
+        run: |
+          mkdir -p t/old/client/resource t/pool && echo hello > t/old/client/resource/a.swf
+          docker run --rm --user 0 -v "$PWD/t:/t" -e SEER_POOL=/t/pool seer-pool:test pool add demo/2026-01-01_0000 /t/old --link
+          docker run -d --name pool -p 18780:18780 -v "$PWD/t/pool:/pool:ro" seer-pool:test
+          for i in $(seq 20); do curl -fs -o /dev/null http://127.0.0.1:18780/lists/ && break; sleep 1; done
+          test "$(curl -fsS http://127.0.0.1:18780/demo/2026-01-01_0000/resource/A.SWF)" = hello
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18780/demo/2026-01-01_0000/none)" = 404
+          docker exec pool pool verify --full
+          test "$(docker run --rm seer-pool:test ls /app | tr '\n' ' ')" = 'pool.cjs serve.cjs '
+          docker stop -t 10 pool && test "$(docker inspect -f '{{.State.ExitCode}}' pool)" = 0
+      - name: 日志
+        if: always()
+        run: docker logs pool || true
+      - name: 登录 ghcr.io
+        if: github.ref == 'refs/heads/main'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - name: 发布
+        if: github.ref == 'refs/heads/main'
+        run: |
+          image=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr 'A-Z' 'a-z')
+          for tag in pool "pool-${GITHUB_SHA::7}"; do docker tag seer-pool:test "$image:$tag" && docker push "$image:$tag"; done
