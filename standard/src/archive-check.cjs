@@ -24,7 +24,7 @@ function unpatched(client, { PATCHES, source }, done = {}) {
 }
 /** generated/ 是由哪些内容导出的：关键文件的版本加导出脚本和手工数据。换行符不计，Windows 和 Linux 算出来一样。 */
 function sourceOf(lock = load()) {
-  const data = path.dirname(LOCK), code = [...['export-data.cjs', 'super-evolution.cjs'].map(f => path.join(TOOLS, f)), path.join(data, 'wild-pets.json')];
+  const data = path.dirname(LOCK), code = [...['export-data.cjs', 'super-evolution.cjs'].map(f => path.join(TOOLS, f)), path.join(data, 'wild-pets.json'), path.join(__dirname, 'amf3.cjs')];
   return sha(JSON.stringify([lock.key, code.map(f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'))]));
 }
 /** 导出的数据和现在的归档、导出脚本是不是一套。 */

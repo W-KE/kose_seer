@@ -4,6 +4,7 @@
  * 技能表在 RobotCoreDLL 里，是 zlib 压缩的 AMF3 数组；精灵表是 XML。
  */
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), { archive, generated } = require('../src/config.cjs');
+const { readAmf3 } = require('../src/amf3.cjs');
 function binaryAssets(file) {
   const raw = fs.readFileSync(file), b = raw.toString('latin1', 0, 3) === 'CWS' ? zlib.inflateSync(raw.subarray(8)) : raw.toString('latin1', 0, 3) === 'FWS' ? raw.subarray(8) : unwrap(raw), out = [];
   let p = Math.ceil((5 + (b[0] >> 3) * 4) / 8) + 4;
@@ -14,28 +15,6 @@ function binaryAssets(file) {
 function unwrap(raw) {
   const b = zlib.inflateSync(raw.subarray(7)), sig = b.toString('latin1', 0, 3);
   if (sig === 'CWS') return zlib.inflateSync(b.subarray(8)); if (sig === 'FWS') return b.subarray(8); throw new Error('不认识的主程序格式');
-}
-function readAmf3(b) {
-  let p = 0; const strings = [], objects = [], traits = [];
-  const u29 = () => { let v = 0; for (let i = 0; i < 3; i++) { const c = b[p++]; v = v << 7 | c & 127; if (c < 128) return v; } return v << 8 | b[p++]; };
-  const str = () => { const n = u29(); if (!(n & 1)) return strings[n >> 1]; const s = b.toString('utf8', p, p += n >> 1); if (s) strings.push(s); return s; };
-  const value = () => {
-    const t = b[p++];
-    switch (t) {
-      case 0: case 1: return null; case 2: return false; case 3: return true;
-      case 4: { const v = u29(); return v & 0x10000000 ? v - 0x20000000 : v; }
-      case 5: p += 8; return b.readDoubleBE(p - 8);
-      case 6: return str();
-      case 9: { const n = u29(); if (!(n & 1)) return objects[n >> 1]; const a = []; objects.push(a); for (let k; (k = str());) a[k] = value(); for (let i = 0; i < n >> 1; i++) a.push(value()); return a; }
-      case 10: {
-        const n = u29(); if (!(n & 1)) return objects[n >> 1]; let tr;
-        if (!(n & 2)) tr = traits[n >> 2]; else { tr = { dynamic: !!(n & 8), name: str(), keys: [] }; for (let i = 0; i < n >> 4; i++) tr.keys.push(str()); traits.push(tr); }
-        const o = {}; objects.push(o); for (const k of tr.keys) o[k] = value(); if (tr.dynamic) for (let k; (k = str());) o[k] = value(); return o;
-      }
-      default: throw new Error(`AMF3 类型 ${t} 不支持`);
-    }
-  };
-  return value();
 }
 const numbers = s => String(s ?? '').trim().split(/\s+/).filter(Boolean).map(Number);
 /** 主程序里的 AMF3 表：技能、物品、钻石商品。 */

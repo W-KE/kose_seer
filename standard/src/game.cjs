@@ -1,7 +1,7 @@
 'use strict';
 const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Care = require('./care.cjs'), Bosses = require('./bosses.cjs'), Hatch = require('./hatch.cjs'), Clothes = require('./clothes.cjs'), Rewards = require('./rewards.cjs'), Tasks = require('./tasks.cjs'), Story = require('./story.cjs'), Daily = require('./daily.cjs'), Home = require('./home.cjs'), Materials = require('./materials.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
 const Muse = require('./muse.cjs');
-const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Spet = require('./spet.cjs'), Trial = require('./trial.cjs'), SActivity = require('./sactivity.cjs'), NewYear = require('./new-year.cjs'), Akexiya = require('./akexiya.cjs'), HolyPuni = require('./holy-puni.cjs'), Shengting = require('./shengting.cjs'), Towers = require('./towers.cjs'), Wish = require('./wish.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs'), Gear = require('./gear.cjs'), Dark = require('./dark.cjs'), Career = require('./career.cjs');
+const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Spet = require('./spet.cjs'), Trial = require('./trial.cjs'), SActivity = require('./sactivity.cjs'), NewYear = require('./new-year.cjs'), Akexiya = require('./akexiya.cjs'), HolyPuni = require('./holy-puni.cjs'), Shengting = require('./shengting.cjs'), Towers = require('./towers.cjs'), Wish = require('./wish.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs'), Gear = require('./gear.cjs'), Dark = require('./dark.cjs'), Career = require('./career.cjs'), GearSources = require('./gear-sources.cjs');
 /** 告知最新赛尔豆数，客户端自己弹“获得多少” */
 const CHANGE_COINS = 11187;
 /** 部分主线看完后的抽奖面板：奖品只在官方服务端，这里报 4 次机会都用完，免得点了没反应。 */
@@ -63,8 +63,8 @@ const H = {
   1104(s, r) {
     const id = r.u32(), n = r.u16(), own = Shengting.buy(s.player, id, n); // 活动里买挑战次数
     if (own) { if (own.code) return s.error(1104, own.code); s.changed(); return s.reply(1104, u32(0, own.price * 100, s.player.diamonds * 100)); }
-    const code = Shop.buyWithDiamonds(s.player, id, n); if (code) return s.error(1104, code); s.changed();
-    s.reply(1104, u32(0, Shop.diamonds[id].price * n * 100, s.player.diamonds * 100)); if (!Shop.diamonds[id].mid) s.reply(8004, L.award([[Shop.diamonds[id].item, n]]));
+    const bundle = Shop.diamonds[id]?.bundle, fresh = bundle?.filter(i => !s.player.items[i]), code = Shop.buyWithDiamonds(s.player, id, n); if (code) return s.error(1104, code); s.changed();
+    s.reply(1104, u32(0, Shop.diamonds[id].price * n * 100, s.player.diamonds * 100)); if (bundle) s.reply(8004, L.award(fresh.map(i => [i, 1]))); else if (!Shop.diamonds[id].mid) s.reply(8004, L.award([[Shop.diamonds[id].item, n]]));
   },
   /** 把钻石商品的中间物品换成实物：中间物品，数量。 */
   45775(s, r) { const mid = r.u32(), n = r.u32(), item = Shop.exchange(s.player, mid, n); if (!item) return s.error(45775, Shop.GONE); s.changed(); s.reply(45775, zero(4)); s.reply(8004, L.award([[item, n]])); },
@@ -342,6 +342,7 @@ class Session {
   record() {
     for (const id of Dex.sync(this.player)) this.news.push([2394, u32(id)]);
     for (const a of Achieve.sync(this.player)) this.news.push([3451, u32(...Achieve.notice(this.player, a))]);
+    const gear = GearSources.achieved(this.player); if (gear.length) this.news.push([8004, L.award(gear)]);
   }
   /** 改动一枚刻印或一只精灵的命令：结果码不为 0 就报错，否则存档。 */
   done(cmd, code, body = zero(4)) { if (this.battle) code ||= Marks.CANNOT; if (code) return this.error(cmd, code); this.changed(); return body; }
@@ -423,6 +424,7 @@ class Session {
     if (reward) { const got = Marks.spoils(p, b.foe.pet.level, !!b.boss?.map); if (b.boss?.map) loot.push(...got); } // 野生精灵给的泰坦之灵不弹提示，免得每场都要点
     if (reward && b.boss) { p.coins += b.boss.coins; const first = Bosses.beaten(p, b.boss); if (first) this.reply(41048, u32(b.boss.task, Bosses.COMPLETE)); if (b.boss.recruit) Muse.won(p, b.boss.hero); if (first && b.boss.essence && !b.boss.recruit) loot.push([b.boss.essence, 1]); }
     else if (reward) { const item = MainPets.stone(p, b.foe.pet.id) || Materials.drop(p, b.foe.pet.id); if (item) loot.push([item, 1]); Shop.reward(p, b.foe.pet.level); }
+    if (reward && b.boss) loot.push(...GearSources.drop(p, b.boss));
     if (b.boss?.dark || b.boss?.maze) loot.push(...Dark.ended(this, b.boss, reward));
     if (b.boss?.shengting) loot.push(...Shengting.ended(p, b.boss, reward, b)); if (b.boss?.akexiya) loot.push(...Akexiya.ended(p, b.boss, reward)); if (b.boss?.gate) loot.push(...MainPets.ended(p, b.boss, reward)); if (b.boss?.spet) loot.push(...Spet.ended(p, b.boss, reward, b)); if (b.boss?.sact) loot.push(...SActivity.ended(p, b.boss, reward, b)); if (reward && b.boss?.trial) Daily.record(p, KIND.TRIAL); if (b.boss?.trial) loot.push(...Trial.ended(p, b.boss, reward, this.allPets().some(x => x.id === b.boss.pet))); if (b.boss?.newYear) loot.push(...NewYear.ended(p, b.boss, reward)); if (b.boss?.career) loot.push(...Career.ended(p, b.boss, reward));
     const holy = b.boss?.holy && HolyPuni.ended(p, b.boss, reward, b); if (holy) loot.push(...holy.items);
