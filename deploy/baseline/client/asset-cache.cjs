@@ -6,6 +6,10 @@ const commit = '29bf4ac9db970cec3e98cd1a64f233600c1ad162';
 const tree = JSON.parse(fs.readFileSync(path.join(__dirname, 'resource-tree.json')));
 if (tree.sha !== commit) throw new Error('Unexpected resource commit');
 const assetBase = (process.env.ASSET_BASE || 'https://raw.githubusercontent.com/hex3f/Reseer').replace(/\/+$/, '');
+// 自己的素材池（scripts/asset-pool/serve.cjs），写到版本为止，例如 http://地址:18780/reseer/2026-01-20_1207；填了就不去 GitHub，文件照样核对
+const assetPool = (process.env.ASSET_POOL || '').trim().replace(/\/+$/, '');
+if (assetPool && !/^https?:\/\/[^/]+\/[^/]+\/[^/]+$/.test(assetPool)) throw new Error(`ASSET_POOL 要写成 http://地址:端口/来源/版本，现在是 ${assetPool}`);
+const encode = file => file.split('/').map(encodeURIComponent).join('/');
 const entries = new Map(tree.tree.filter(e => e.type === 'blob').map(e => [e.path, e]));
 const pending = new Map();
 // 运行时记录写进 assets/（不入库）；仓库里的那份只作初始内容
@@ -17,7 +21,7 @@ module.exports = async function fetchAsset(relative) {
   if (!entry) return null;
   if (pending.has(source)) return pending.get(source);
   const task = (async () => {
-    const response = await fetch(`${assetBase}/${commit}/${source.split('/').map(encodeURIComponent).join('/')}`, { signal: AbortSignal.timeout(60000) });
+    const response = await fetch(assetPool ? `${assetPool}/${encode(relative)}` : `${assetBase}/${commit}/${encode(source)}`, { signal: AbortSignal.timeout(60000) });
     if (!response.ok) throw new Error(`Asset HTTP ${response.status}: ${relative}`);
     const bytes = Buffer.from(await response.arrayBuffer());
     const blob = crypto.createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');

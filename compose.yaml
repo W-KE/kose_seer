@@ -9,3 +9,6 @@ services:
     volumes:
       - ./data:/seer/app/data # 账号和存档，请备份
       - ./assets:/seer/client/assets # 游戏素材缓存，最多约 2.5GB
+    # 有自己的素材池就去掉下面两行的 #，素材不再从 GitHub 下载
+    # environment:
+    #   ASSET_POOL: http://素材池地址:18780/reseer/2026-01-20_1207

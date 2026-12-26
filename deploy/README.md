@@ -15,6 +15,7 @@
 - 第一次启动时，日志里会打印一个邀请码。以后用 `docker exec seer invite` 生成，7 天内有效，只能用一次。
 - 管理后台在 18761 端口，用游戏账号登录。先运行 `docker exec seer gm-admin 邮箱` 设为管理员，加 `--remove` 撤销。不想要后台就设环境变量 `GM_ENABLED: "false"`。
 - 访问 GitHub 慢时，用环境变量 `ASSET_BASE` 换素材镜像，例如 `https://镜像地址/hex3f/Reseer`，文件仍会校验。
+- 有自己的素材池时，用环境变量 `ASSET_POOL` 指定到版本为止，例如 `http://素材池地址:18780/reseer/2026-01-20_1207`。素材只从池子取，不去 GitHub，文件仍会校验；填错版本时，内容不同的文件会报 `Asset checksum failed`。它比 `ASSET_BASE` 优先，本地运行也能用；本地第一次启动仍要从 GitHub 下载一次素材清单。
 - 在后台改的游戏配置写在容器里，更新镜像后会还原；要长期保留就改仓库里的配置。
 - 退回旧版：把 `ce` 换成 `ce-提交号`（最早的 `3ef9241`、`b4c2111` 没有前缀），并恢复更新前备份的 `data`。
 - 自己构建：在仓库根目录运行 `docker build -t seer .`。
