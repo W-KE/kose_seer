@@ -273,7 +273,7 @@ function run() {
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
   const stones = exportStones(moves, stoneLevels());
   for (const [n, v] of Object.entries({ gear: exportGear(), moves, pets, types: exportTypes(), effects: exportEffects(), kinds: exportKinds(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), marks: exportMarks(), stones })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
-  require('./super-evolution.cjs').run();
+  require('./super-evolution.cjs').run(); require('../src/archive-check.cjs').stamp(generated);
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }
 module.exports = { run, tables }; if (require.main === module) run();

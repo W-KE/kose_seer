@@ -1,10 +1,15 @@
 'use strict';
 /** 单进程服务：官方客户端文件（只读归档）+ 网页入口 + WebSocket 游戏连接。只监听本机。 */
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), { WebSocketServer } = require('ws');
-const config = require('./config.cjs'), { Splitter, pack } = require('./packet.cjs'), { DEFAULT_KEY } = require('./cipher.cjs'), { cancelRepeats } = require('./loader-fix.cjs'), OrderFix = require('./order-fix.cjs'), MapFix = require('./map-fix.cjs'), Files = require('./files.cjs');
+const config = require('./config.cjs'), { Splitter, pack } = require('./packet.cjs'), { DEFAULT_KEY } = require('./cipher.cjs'), { cancelRepeats } = require('./loader-fix.cjs'), OrderFix = require('./order-fix.cjs'), Check = require('./archive-check.cjs'), Files = require('./files.cjs');
 if (!fs.existsSync(path.join(config.client, 'Client.swf'))) { console.error(`找不到标准版客户端归档：${config.client}\n用环境变量 SEER_STANDARD_DIR 指定位置（Docker 里是把归档目录挂载到 /archive）。`); process.exit(1); }
-if (!fs.existsSync(path.join(config.generated, 'gear.json'))) require('../tools/export-data.cjs').run();
-const { Session } = require('./game.cjs'), { Store } = require('./store.cjs'), EvolveFix = require('./evolve-fix.cjs'), NewcomerFix = require('./newcomer-fix.cjs'), ConfigFix = require('./config-fix.cjs'), BlankClip = require('./blank-clip.cjs'), RedoFix = require('./redo-fix.cjs'), IconFix = require('./icon-fix.cjs'), Font = require('./font.cjs'), { Accounts, Refused, SESSION_TTL } = require('./accounts.cjs'), Gm = require('./gm.cjs');
+/** 归档和代码对不上就停下说明原因；确实要硬开，设 SEER_STANDARD_SKIP_CHECK=1，只提醒不停。 */
+const fixed = {}, refuse = text => { if (!text) return; console.error(text); if (process.env.SEER_STANDARD_SKIP_CHECK !== '1') process.exit(1); };
+refuse(Check.report(`归档和这版服务端对不上（需要归档 ${Check.load().version}）：`, Check.problems(config.archive), '归档不完整就重新复制这些文件；归档比服务端旧或新，就把两边更新到同一版。查全部文件：node tools/check-archive.cjs（Docker 里是 docker exec 容器名 check-archive）。'));
+if (!Check.fresh(config.generated)) { console.log('归档或导出脚本有变化，重新导出数据'); require('../tools/export-data.cjs').run(); }
+const patches = require('./patches.cjs');
+refuse(Check.report('客户端补丁打不上：', Check.unpatched(config.client, patches, fixed), '这些文件不改的话，对应的功能会出错。'));
+const { Session } = require('./game.cjs'), { Store } = require('./store.cjs'), BlankClip = require('./blank-clip.cjs'), Font = require('./font.cjs'), { Accounts, Refused, SESSION_TTL } = require('./accounts.cjs'), Gm = require('./gm.cjs');
 const store = new Store(), accounts = new Accounts(), online = new Map(), gm = new Gm.Gm({ accounts, store, online }), ruffle = path.dirname(require.resolve('@ruffle-rs/ruffle')), missing = new Set();
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm', '.swf': 'application/x-shockwave-flash', '.xml': 'text/xml', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml' };
 /** host 是浏览器访问用的地址，游戏连接走同一个地址。 */
@@ -16,9 +21,8 @@ function serverXml(origin) {
 }
 /** 登录程序拿到会话号后会跳过账号密码页：米米号 4 字节 + 会话 16 字节。 */
 const page = user => fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('{{loaderFix}}', () => `(${cancelRepeats})(window)`).replace('{{sid}}', user.uid.toString(16).padStart(8, '0') + '0'.repeat(31) + '1').replaceAll('{{font}}', Font.NAME).replace('{{uid}}', user.uid).replace('{{host}}', config.gameHost).replace('{{port}}', config.gamePort);
-/** 发送时现改的客户端文件，各只改一次；改不了就原样发。补的场景图标归档里没有，用 ALIASES 指定的图来改。 */
-const PATCHES = { [MapFix.FILE]: MapFix.fix, [EvolveFix.FILE]: raw => NewcomerFix.fix(EvolveFix.fix(raw)), [ConfigFix.FILE]: ConfigFix.fix, ...Object.fromEntries([...RedoFix.FILES.map(f => [f, RedoFix.fix]), ...Object.keys(ConfigFix.ALIASES).map(f => [f, IconFix.fix])]) }, fixed = {};
-const library = f => { if (fixed[f]) return fixed[f]; const raw = fs.readFileSync(path.join(config.client, ConfigFix.ALIASES[f] || f)); try { fixed[f] = PATCHES[f](raw); } catch (e) { log('未修补', f, e.message); fixed[f] = raw; } return fixed[f]; };
+/** 发送时现改的客户端文件，启动时已经改好；硬开时打不上补丁的，原样发。 */
+const library = f => fixed[f] ||= fs.readFileSync(path.join(config.client, patches.source(f)));
 /** 登录、注册的网页和管理后台（构建好的 admin/dist）。 */
 const html = name => fs.readFileSync(path.join(__dirname, name)), ADMIN = path.join(__dirname, '../admin/dist'), COOKIE = 'seer_standard';
 const cookie = q => new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w.]+)`).exec(q.headers.cookie || '')?.[1], visitor = q => accounts.check('play', cookie(q));
@@ -56,7 +60,7 @@ const server = http.createServer((q, s) => {
   if (p === '/font') return fs.readFile(config.font, (e, d) => e ? (log('缺字体', config.font, '（用 SEER_STANDARD_FONT 指定一个中文字体）'), send(404, MIME['.txt'], '')) : send(200, 'font/ttf', Font.prepare(d)));
   if (OrderFix.FILES.test(p)) return fs.readFile(path.join(config.client, p), 'utf8', (e, d) => e ? send(404, MIME['.txt'], '') : send(200, MIME['.json'], OrderFix.reorder(d)));
   if (p === BlankClip.FILE) return send(200, MIME['.swf'], BlankClip.build());
-  if (PATCHES[p]) return send(200, MIME['.swf'], library(p));
+  if (patches.PATCHES[p]) return send(200, MIME['.swf'], library(p));
   // 官方版本清单放在归档的 _archive 目录
   const manifest = p.match(/^\/version\/(version\d+\.swf)$/);
   const [root, rel] = manifest ? [path.join(config.archive, '_archive'), manifest[1]] : p.startsWith('/ruffle/') ? [ruffle, p.slice(8)] : [config.client, p.slice(1)], file = path.resolve(root, rel);

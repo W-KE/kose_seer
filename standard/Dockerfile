@@ -25,8 +25,8 @@ COPY src src
 COPY tools tools
 COPY data data
 COPY --from=admin /admin/dist admin/dist
-# docker exec 容器名 invite / gm-admin 邮箱
-RUN chmod +x tools/invite.cjs tools/gm-admin.cjs && ln -s /seer/tools/invite.cjs /usr/local/bin/invite && ln -s /seer/tools/gm-admin.cjs /usr/local/bin/gm-admin
+# docker exec 容器名 invite / gm-admin 邮箱 / check-archive
+RUN chmod +x tools/invite.cjs tools/gm-admin.cjs tools/check-archive.cjs && ln -s /seer/tools/check-archive.cjs /usr/local/bin/check-archive && ln -s /seer/tools/invite.cjs /usr/local/bin/invite && ln -s /seer/tools/gm-admin.cjs /usr/local/bin/gm-admin
 EXPOSE 18770
 VOLUME ["/data"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
