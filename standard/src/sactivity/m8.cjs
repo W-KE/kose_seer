@@ -2,8 +2,8 @@
 /**
  * 种树：打首领拿种子，播种后用两种培育道具把两项能量加到 100，长出果子，按这棵树的规则战胜首领后采摘；果子可以按价换通关道具，通关道具集齐过关。
  * args：[0]、[1] 每天几场（面板两处读同一个计数，所有战斗共用），[2]、[3] 灌溉、浇水各消耗几个培育道具，[4～7] 两项能量每次加多少的下限和上限，
- * [12] 通关道具要几个，[13] 最后一击的技能属性，[14] 几回合内，[15] 击败时体力不超过多少，[17]、[18] 一场培育战给几个道具的下限和上限，[19] 一棵树几个果子，
- * [20] 打赢商人降价的几率（百分比），[21～23] 降价 0～2 次时几个果子换一个通关道具。
+ * [12] 通关道具要几个，[13] 最后一击的技能属性，[14] 几回合内，[15] 击败时体力不超过多少，[17]、[18] 一场培育战给几个道具的下限和上限，[19] 一棵树最多几个果子（长出 1 到这么多个，4399 攻略 202001 混沌·阿内斯），
+ * [20] 打赢商人降价的几率（百分比），[21～23] 降价 0～2 次时几个果子换一个通关道具，换完降价从头算（同一攻略）。
  * forever：[0] 第 0 字节树的状态（0 没播种、1 生长、2 结果），第 1、2 字节两项能量；[1] 低 16 位通关道具数、高 16 位果子数；
  * [2] 三个果子的种类（各 4 位，1 直接是通关道具）、第 12～15 位果子个数、第 16～27 位三个果子的状态（0 要打、1 可采、2 已采）、第 28～31 位规则（1～3）；
  * [3] 第 0 字节商人降价次数，第 16、17 位两个培育对手打赢过。
@@ -40,7 +40,7 @@ function tend(c, arg) {
   if (arg === 1) { if (s.state) return { code: UNMET }; if (!spend(ids[0], 1)) return { code: NO_ITEM }; s.state = GROWING; s.light = s.water = 0; return; }
   const key = { 2: 'light', 3: 'water' }[arg]; if (!key || s.state !== GROWING || s[key] >= FULL) return { code: UNMET }; if (!spend(ids[arg - 1], args[arg])) return { code: NO_ITEM };
   s[key] = Math.min(FULL, s[key] + between(c, args[2 * arg], args[2 * arg + 1]));
-  if (s.light >= FULL && s.water >= FULL) { s.state = RIPE; s.fruit = Array.from({ length: args[19] }, () => ({ kind: c.random() < TREASURE ? 1 : 0, state: 0 })); rule(c); }
+  if (s.light >= FULL && s.water >= FULL) { s.state = RIPE; s.fruit = Array.from({ length: between(c, 1, args[19]) }, () => ({ kind: c.random() < TREASURE ? 1 : 0, state: 0 })); rule(c); }
 }
 function op(c, what, arg) {
   const { s, t, args } = c, fruit = s.state === RIPE ? s.fruit[arg] : undefined;
@@ -51,7 +51,7 @@ function op(c, what, arg) {
     if (fruit?.state !== 1) return { code: UNMET }; fruit.state = 2; gain(c, fruit.kind ? 0 : 1, 1); if (s.fruit.every(f => f.state === 2)) for (const k of ['state', 'light', 'water', 'fruit', 'rule']) delete s[k]; return;
   }
   if (what === TRADE && arg === 1) return (s.level || 0) >= 2 ? { code: UNMET } : fight(c, t.bosses[3], 'escape', { merchant: true });
-  if (what === TRADE && arg === 2) { const price = args[21 + (s.level || 0)]; if (stock(s)[1] < price) return { code: NO_ITEM }; gain(c, 1, -price); gain(c, 0, 1); return; }
+  if (what === TRADE && arg === 2) { const price = args[21 + (s.level || 0)]; if (stock(s)[1] < price) return { code: NO_ITEM }; gain(c, 1, -price); gain(c, 0, 1); delete s.level; return; }
   if (what !== TRAIN || !(arg === 1 || arg === 2) || (s.trained || 0) >> arg - 1 & 1) return { code: UNMET };
   return fight(c, t.bosses[arg], 'chase', { train: arg }, { soften: 1.5 });
 }

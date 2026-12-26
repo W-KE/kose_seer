@@ -6,7 +6,7 @@
  *   [52] 取消挑战规则要几张通行证，[53] 每通关一次沙漠，沙漠里得后两种道具的概率加几个百分点，[55～79] 五张地图各给五种通关道具的概率，
  *   [80～84] 五种通关道具各要几个，[85] 规则“使用某系精灵战胜”的属性，[86] “最后一击伤害不超过”的数，[87] “暴击次数不小于”的次数。
  * forever：同种类 21，另外位 12～15 挑战规则（0 无、1 属性、2 最后一击、3 暴击），位 24～31 沙漠里后两种道具的概率；面板按它显示。
- * 挑战规则在官方服务端抽，这里四种（含无规则）等概率。属性看击败对手时场上那只精灵；最后一击看打掉的体力；暴击按有伤害的暴击次数算。打赢但不符合规则不记胜。
+ * 旷野、绿洲没有挑战规则，沙漠起三条里等概率抽一条，没打成换一条（4399 攻略 202001 欧维帕德、202002 蜜雪儿）。属性看击败对手时场上那只精灵；最后一击看打掉的体力；暴击按有伤害的暴击次数算。打赢但不符合规则不记胜。
  */
 const { expedition } = require('./m21.cjs'), P = require('../pets.cjs');
 const DRAW = 6, KINDS = 5, DESERT = 3, RULES = 4, TYPE = 1, LAST = 2, CRIT = 3, FULL = 100;
@@ -34,11 +34,14 @@ function passed({ s, args }, b) {
   if (s.rule === CRIT) return (b.sactCrits || 0) >= args[87];
   return true;
 }
+/** 旷野、绿洲没有挑战规则，从沙漠起三条里抽一条。 */
+function roll(c) { c.s.rule = c.s.map >= DESERT ? 1 + Math.floor(c.random() * (RULES - 1)) : 0; }
 module.exports = expedition({
   cmd: 45764, items: ITEMS, explore: 26, cancel: 52, need: 80,
   drop: (c, i) => weighted(c, 1 + KINDS * i),
   travel: (c, arg) => arg === DRAW ? weighted(c, 27 + KINDS * (c.s.compass - 1)) + 1 : 0,
-  begin: c => { c.s.rule = Math.floor(c.random() * RULES); },
+  begin: roll,
+  lost: roll,
   word: c => (c.s.rule || 0) << 12 | rare(c) << 24,
   cancelRule: ({ s }) => { if (!s.rule) return false; s.rule = 0; return true; },
   hooks: ({ s }) => s.rule === CRIT ? { filter: (b, from, n, { crit }) => { if (crit) b.sactCrits = (b.sactCrits || 0) + 1; return n; } } : {},

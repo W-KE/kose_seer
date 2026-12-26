@@ -20,8 +20,8 @@ test('寻物答题：出题、答题、打赢掉道具，攒够过关（每个�
     assert.equal(code(18, 1), S.UNMET); assert.equal(quiz(), undefined);
     call(17, 0); const v = quiz(), q = v & 255, boss = v >> 16 & 255; assert.ok(q >= 1 && q <= args[4] && boss >= 1 && boss <= 4); call(17, 0); assert.equal(quiz(), v);
     assert.equal(code(18, 1), S.UNMET); const right = args[4 + q]; assert.ok(right >= 1 && right <= 3);
-    call(17, right); call(17, right % 3 + 1); call(18, 1); assert.equal(s.battle.foe.pet.id, task.bosses[boss - 1]); const easy = s.battle.boss.hooks.boost; s.battle.over = 'lose'; s.endBattle(0, 0, false); assert.equal(forever()[0], 0); assert.equal(quiz(), undefined);
-    call(17, 0); call(17, args[4 + (quiz() & 255)] % 3 + 1); call(18, 1); assert.ok(s.battle.boss.hooks.boost > easy); s.battle.over = 'lose'; s.endBattle(0, 0, false);
+    call(17, right); call(17, right % 3 + 1); call(18, 1); assert.equal(s.battle.foe.pet.id, task.bosses[boss - 1]); const easy = s.battle.boss.hp; s.battle.over = 'lose'; s.endBattle(0, 0, false); assert.equal(forever()[0], 0); assert.equal(quiz(), undefined);
+    call(17, 0); call(17, args[4 + (quiz() & 255)] % 3 + 1); call(18, 1); assert.equal(s.battle.boss.hp, easy * 2, '答错体力加倍'); s.battle.over = 'lose'; s.endBattle(0, 0, false);
     for (let i = 0; i < 20 && !done(); i++) { const before = forever()[0]; if (code(17, 0) === S.LIMIT) { p.sact[id].day.n -= 1; call(17, 0); } call(17, 1); assert.equal(fight(18, 1), 0); const n = forever()[0] - before; assert.ok(done() || n >= args[2] && n <= args[3], `${id} ${n}`); }
     assert.ok(done(), id); assert.equal(forever()[0], args[1]); assert.equal(code(17, 0), S.UNMET);
   }

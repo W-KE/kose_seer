@@ -25,7 +25,7 @@ const ITEMS = {
 const range = (from, count) => Array.from({ length: count }, (_, i) => from + i);
 /**
  * rules 是两种探险不同的地方：cmd；items；explore、cancel、need 是 args 里的下标；drop(c, i) 护符战掉第几种护符；
- * travel(c, arg) 选地图，返回第几张（1～5），参数不对返回 0；begin(c) 进入地图时记规则；word(c) forever[0] 里另外几位；
+ * travel(c, arg) 选地图，返回第几张（1～5），参数不对返回 0；begin(c) 进入地图时记规则；lost(c) 探险战没打成（可以没有）；word(c) forever[0] 里另外几位；
  * cancel(c) 取消规则，没有可取消的返回假；hooks(c) 下方三只的战斗钩子；passed(c, battle) 是否符合规则；reward(c) 返回 [第几种通关道具, 几个]。
  */
 function expedition(rules) {
@@ -58,9 +58,9 @@ function expedition(rules) {
     return fight(c, t.bosses[KINDS - 1 + arg], { guard: arg }, { hooks: rules.hooks(c) });
   }
   function ended(c, won, battle, tag) {
-    const { s, args } = c, ids = items(c); if (!won) return;
+    const { s, args } = c, ids = items(c); if (tag.guard && s.map && (!won || !rules.passed(c, battle))) return void rules.lost?.(c); if (!won) return;
     if (tag.compass) return [[ids[1 + rules.drop(c, tag.compass - 1)], 1]];
-    if (!s.map || !rules.passed(c, battle)) return; s.win = (s.win || 0) | 1 << tag.guard - 1; if (s.win !== ALL) return;
+    if (!s.map) return; s.win = (s.win || 0) | 1 << tag.guard - 1; if (s.win !== ALL) return;
     const [kind, count] = rules.reward(c), n = s.got = [...got(s)]; n[kind] = Math.min(0xffff, n[kind] + count); reset(s);
     if (n.every((v, i) => v >= args[rules.need + i])) c.pass();
     return [[ids[1 + KINDS + kind], 1]];

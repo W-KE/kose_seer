@@ -30,7 +30,7 @@ test('没轮到的关卡不能打', t => { const { code } = setup(t, 54); assert
 test('查梅洛第二关：正好在抽到的回合打赢才算，胜五场过关', t => {
   const { p, d, code, forever, fight, call, s, read } = setup(t, 54); p.sact = { 54: { done: 1, gain: 0, tasks: {} } };
   const draw = () => { call(45778, 54, 2, 11, 1); const v = forever(2)[0]; return { boss: v & 255, need: v >> 8 & 255, wins: v >> 16 }; };
-  let v = draw(); assert.ok(v.boss >= 1 && v.boss <= 8 && v.need >= 2 && v.need <= 6); call(45778, 54, 2, 11, 2); assert.equal(s.battle.foe.pet.id, d.tasks[1].bosses[v.boss - 1]); assert.equal(s.battle.boss.limit, v.need); s.battle.over = 'lose'; s.endBattle(0, 0, false);
+  let v = draw(); assert.ok(v.boss >= 1 && v.boss <= 8 && v.need >= d.tasks[1].args[2] && v.need <= d.tasks[1].args[3]); call(45778, 54, 2, 11, 2); assert.equal(s.battle.foe.pet.id, d.tasks[1].bosses[v.boss - 1]); assert.equal(s.battle.boss.limit, v.need); s.battle.over = 'lose'; s.endBattle(0, 0, false);
   v = draw(); fight([45778, 54, 2, 11, 2], true, v.need - 1); assert.equal(draw().wins, 0);
   for (let i = 0; i < 12 && read(d.value)[0] < 2; i++) { v = draw(); if (fight([45778, 54, 2, 11, 2], true, v.need) === S.LIMIT) nextDay(p, 54); }
   assert.deepEqual(read(d.value), [2]); assert.ok(code(45778, 54, 2, 11, 2) !== 0);
@@ -41,7 +41,7 @@ test('查梅洛第三关：线索、开锁、挖格子、加攻击，最后沿�
   assert.ok(forever(3)[0] >> 21 & 1); for (let i = 0; i < 60 && (forever(3)[2] >> 4 & 63) !== 63; i++) again([45778, 54, 3, 14, 1]); assert.equal(forever(3)[2] >> 4 & 63, 63);
   const right = [12, 16, 20].map(n => forever(3)[2] >> n & 15), wrong = [1, 2, 3, 4, 5, 6].filter(x => !right.includes(x)), guess = a => nums(reply(45778, 54, 3, 16, a[0] | a[1] << 4 | a[2] << 8).body)[0];
   assert.equal(guess(wrong), 0); assert.equal(forever(3)[2] >> 24 & 15, 1); assert.equal(forever(3)[1] & 0xfff, wrong[0] | wrong[1] << 4 | wrong[2] << 8); assert.equal(guess(right), 1); assert.equal(forever(3)[0] & 1, 1);
-  nextDay(p, 54); assert.equal(fight([45778, 54, 3, 17, 1], true, 3), 0); const steps = state().steps; assert.equal(steps, 3); const next = state().cur % 10 === 0 ? state().cur - 1 : state().cur + 1; assert.equal(code(45778, 54, 3, 18, next), 0); assert.deepEqual([state().cur, state().steps], [next, steps - 1]); assert.equal(code(45778, 54, 3, 18, next + 25), S.UNMET);
+  nextDay(p, 54); assert.equal(fight([45778, 54, 3, 17, 1], true, 3), 0); const steps = state().steps; assert.equal(steps, 3); assert.equal(code(45778, 54, 3, 17, 1), 0); assert.ok(s.battle.boss.limit >= 6 && s.battle.boss.limit <= 9, '步数战对手 6～9 回合逃跑'); s.battle.over = 'lose'; s.endBattle(0, 0, false); assert.equal(state().steps, steps); const next = state().cur % 10 === 0 ? state().cur - 1 : state().cur + 1; assert.equal(code(45778, 54, 3, 18, next), 0); assert.deepEqual([state().cur, state().steps], [next, steps - 1]); assert.equal(code(45778, 54, 3, 18, next + 25), S.UNMET);
   state().found = 3; again([45778, 54, 3, 19, 1]); assert.equal(forever(3)[0] >> 8 & 255, 10);
   const wrongRoad = state().right % 3 + 1; call(45778, 54, 3, 20, wrongRoad); for (let i = 0; i < 12 && state().road; i++) again([45778, 54, 3, 21, 1]); assert.equal(state().road, 0); assert.equal(nums(reply(41206, 1, 1025).body)[1] & 255, 1); assert.deepEqual(read(d.value), [2]);
   call(45778, 54, 3, 20, state().right); nextDay(p, 54); call(45778, 54, 3, 21, 1); assert.equal(s.battle.me.pets.length, 3); s.battle.over = 'lose'; s.endBattle(0, 0, false); for (let i = 0; i < 12 && read(d.value)[0] < 3; i++) again([45778, 54, 3, 21, 1]); assert.deepEqual(read(d.value), [3]);
