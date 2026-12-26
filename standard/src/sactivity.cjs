@@ -71,14 +71,14 @@ function drop(p, w, i, random) {
   const table = probs[w.prob], [low, high] = table.count.slice(i * 2, i * 2 + 2), before = [0, 2, 5][i]; let roll = random() * 100, n = low;
   while (n < high && (roll -= table.odds[before + n - low] || 0) >= 0) n++; p.items[w.item] = (p.items[w.item] || 0) + n; return [[w.item, n]];
 }
-/** 通关领精灵。有前置形态的活动由首发进化而来，别的直接给一只；特性、第五技能先锁着，在能力提升面板开。 */
+/** 通关领精灵。有前置形态的活动由首发进化而来，别的直接给一只；特性、第五技能先锁着，在能力提升面板开。没有能力提升的活动没法解锁，直接给开好的。 */
 function receive(s, id) {
   const p = s.player, d = designs[id], w = d.power, now = own(p, id); if (now.done < d.tasks.length) return { code: UNMET }; if (now.gain & 1) return { code: TAKEN };
   let pet = p.bag[0]; if (d.origin) { if (pet?.id !== d.origin) return { code: UNMET }; Super.transform(p, pet, w.pet); } else { pet = P.create(w.pet, 1, s.store.nextCatchTime(p)); p.storage.push(pet); Daily.record(p, Daily.KIND.PET); }
-  pet.locked = { ...w.se && { trait: 1 }, ...P.pets[w.pet].fifth && { fifth: 1 } }; if (!Object.keys(pet.locked).length) delete pet.locked; P.learnFifth(pet); now.gain |= 1; return { pet, fresh: !d.origin };
+  pet.locked = { ...w.item && w.se && { trait: 1 }, ...w.item && P.pets[w.pet].fifth && { fifth: 1 } }; if (!Object.keys(pet.locked).length) delete pet.locked; P.learnFifth(pet); now.gain |= 1; return { pet, fresh: !d.origin };
 }
 function exchange(p, id, op) {
-  const w = designs[id].power, now = own(p, id), what = EXCHANGE[op], bit = 1 << op, pet = p.bag[0], price = w.count[op - 1]; if (!(now.gain & 1) || pet?.id !== w.pet) return UNMET; if (now.gain & bit) return TAKEN;
+  const w = designs[id].power, now = own(p, id), what = EXCHANGE[op], bit = 1 << op, pet = p.bag[0], price = w.count[op - 1]; if (!w.item || !(now.gain & 1) || pet?.id !== w.pet) return UNMET; if (now.gain & bit) return TAKEN;
   const needed = what === 'mark' ? !!w.mark : !!pet.locked?.[what]; // 刻印、特性、第五技能有的活动没有，直接记成开过
   if (needed) { if ((p.items[w.item] || 0) < price) return NO_ITEM; p.items[w.item] -= price; if (what === 'mark') Marks.add(p, w.mark); else { delete pet.locked[what]; if (!Object.keys(pet.locked).length) delete pet.locked; P.learnFifth(pet); } }
   now.gain |= bit; return 0;
@@ -87,7 +87,7 @@ function main(s, id, op) {
   const p = s.player, d = designs[id];
   if (op === RECEIVE) { const { code, pet, fresh } = receive(s, id); if (code) return s.error(MAIN, code); s.changed(); s.reply(MAIN, OK); return fresh ? s.reply(8004, L.award([], pet)) : s.reply(2508, L.updateProp([pet])); }
   if (EXCHANGE[op]) { const code = exchange(p, id, op); if (code) return s.error(MAIN, code); s.changed(); return s.reply(MAIN, OK); }
-  const i = op - FIGHT, now = own(p, id); if (!(i >= 0 && i < 3)) return s.unknown(MAIN, `${id}/${op}`); if (!(now.gain & 1)) return s.error(MAIN, UNMET); if (usedToday(now, UP) >= d.power.normal) return s.error(MAIN, LIMIT);
+  const i = op - FIGHT, now = own(p, id); if (!(i >= 0 && i < 3)) return s.unknown(MAIN, `${id}/${op}`); if (!d.power.item || !(now.gain & 1)) return s.error(MAIN, UNMET); if (usedToday(now, UP) >= d.power.normal) return s.error(MAIN, LIMIT);
   if (start(s, MAIN, id, UP, { pet: d.power.pet, tier: Rule.power[i], tag: i })) { const u = day(now).used; u[UP] = (u[UP] || 0) + 1; }
 }
 /** 关卡命令：活动、第几关、操作、参数。 */

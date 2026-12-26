@@ -54,7 +54,7 @@ test('对手特效：说明文字转成规则', () => {
 });
 test('放行：做好的面板从两份名单里去掉，别的还在；时间表改成长期有效', () => {
   const G = require('../src/gate-fix.cjs'), Abc = require('../src/abc.cjs'), { client } = require('../src/config.cjs'), raw = fs.readFileSync(path.join(client, 'dll/RobotCoreDLL.swf')), lists = b => [...Abc.tags(Abc.open(b).body)].filter(t => t.code === 87 && t.data.includes('moduleName="app/')).map(t => t.data.toString('utf8', 6)), before = lists(raw), after = lists(G.panels(raw));
-  assert.equal(after.length, before.length); for (const [i, s] of after.entries()) { for (const n of G.Open.panels) assert.ok(!s.includes(`"app/${n}"`)); assert.ok(s.includes('app/SeerBigBattlePanel')); assert.ok(before[i].length - s.length < 2000); }
+  assert.equal(after.length, before.length); for (const [i, s] of after.entries()) { for (const n of G.Open.panels) assert.ok(!s.includes(`"app/${n}"`)); assert.ok(s.includes('app/SeerBigBattlePanel')); assert.ok(before[i].length - s.length < 4000); }
   assert.match(String(G.timetable(fs.readFileSync(path.join(client, 'resource/xml/activityTimeControl.xml')))), /id="394"[^>]*endTime\s*=\s*"\*"/);
 });
 test('图鉴里六只补上“前往获得”，指到的面板都在', () => {

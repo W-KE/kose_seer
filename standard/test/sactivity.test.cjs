@@ -13,7 +13,7 @@ function setup(t, id) {
 const nextDay = (p, id) => { p.sact[id].day.n -= 1; };
 test('配置：放行的活动每一关都做好了，对手、道具、精灵都在', () => {
   for (const id of S.Rule.open) {
-    const d = S.playable[id]; assert.ok(d, `${id}`); assert.ok(P.pets[d.power.pet]); assert.ok(d.power.item > 0); assert.equal(d.power.count.length, 3); assert.ok(S.probs[d.power.prob]); if (d.origin) assert.ok(P.pets[d.origin]);
+    const d = S.playable[id]; assert.ok(d, `${id}`); assert.ok(P.pets[d.power.pet]); if (d.power.item) { assert.equal(d.power.count.length, 3); assert.ok(S.probs[d.power.prob]); } if (d.origin) assert.ok(P.pets[d.origin]);
     for (const t of d.tasks) { assert.ok(S.moulds[t.mould], `${id} 第 ${t.id} 关种类 ${t.mould}`); assert.ok(t.forever.length); for (const b of t.bosses) assert.ok(P.pets[b] && S.movesOf(b, 1).length, `${b}`); }
   }
   for (const v of Object.values(S.Rule.foes)) assert.ok(v.hp > 0 && v.hit > 0);
@@ -54,4 +54,8 @@ test('通关领查梅洛，特性、第五技能锁着；打能力提升攒道�
   for (const [i, low, high] of [[0, 1, 1], [1, 2, 4], [2, 4, 6]]) { const before = p.items[w.item] || 0; assert.equal(fight([45759, 54, 4 + i, 0]), 0); const n = p.items[w.item] - before; assert.ok(n >= low && n <= high, `${i}: ${n}`); }
   assert.deepEqual(read(w.times), [3]); assert.equal(code(45759, 54, 4, 0), S.LIMIT);
   p.items[w.item] = 45; for (const op of [1, 2, 3]) assert.equal(code(45759, 54, op), 0); assert.deepEqual([p.items[w.item], pet.locked, !!pet.fifth, read(w.gain)[0]], [0, undefined, true, 15]); assert.ok(Marks.list(p).some(m => m.id === w.mark)); assert.equal(code(45759, 54, 1), S.TAKEN);
+});
+test('没有能力提升的活动：领到的精灵直接开好，兑换和提升对战都拒绝', t => {
+  const { p, d, code, call } = setup(t, 98); assert.ok(!d.power.item); p.sact = { 98: { done: 3, gain: 0, tasks: {} } }; call(45759, 98, 10); const pet = p.storage.at(-1); assert.deepEqual([pet.id, pet.locked], [d.power.pet, undefined]); p.bag[0] = pet;
+  for (const op of [1, 2, 3, 4]) assert.equal(code(45759, 98, op, 0), S.UNMET); assert.ok(Object.values(p.items).every(Number.isFinite));
 });
