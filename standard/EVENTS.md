@@ -48,7 +48,7 @@ npm run events -- --doc    # 同时更新本文最后的清单表
 | 2 | 放行“活动已结束”的面板 | 解锁 1000 多个活动 | 机制已经做了，每做好一个活动就加进 `data/open-events.json` |
 | 3 | 精灵王的试炼 | 18 只精灵王和专属刻印 | **已经做了**，见 README |
 | 4 | 圣霆·雷伊 | 1 只，战神联盟 | **已经做了**，见 README |
-| 5 | 冰之契约·阿克希亚 | 1 只，经典 BOSS | 主面板、四个关卡入口 |
+| 5 | 冰之契约·阿克希亚 | 1 只，经典 BOSS | **已经做了**，见 README |
 | 6 | 欢喜元旦节 | 4 只：梅诺西斯、亚梅迪丝、吉格尼斯、卡洛恩斯 | **已经做了**，见 README |
 | 7 | S 级活动（模板）第一批关卡 | 36 个活动 | 查梅洛：主面板、第一关 |
 | 8 | 圣灵谱尼 | 1 只 | **已经做了**，见 README |
@@ -89,11 +89,9 @@ npm run events -- --doc    # 同时更新本文最后的清单表
 
 做法、照官方的部分和自定的数值见 README“圣霆·雷伊”。四神兽按钮的编号按面板里的摆放位置定：10091 青龙、10092 朱雀、10093 白虎、10094 玄武。
 
-### 5. [标准版] 冰之契约·阿克希亚
+### 5. [标准版] 冰之契约·阿克希亚（已完成）
 
-**要做什么**：四关混沌之袭、冰雪之殇、陨星之锋、天心之契；命令 42375，子编号 15 到 19；兑换 11769、11770；配置 `2018/0803/AkexiyaEvo.json`。
-
-**完成标准**：四关打完得到精灵，能力提升可用。数值还没有查实录。
+做法、照官方的部分和自定的数值见 README“冰之契约·阿克希亚”。能力提升面板三个兑换按钮依次发 `[19, 1]` 刻印、`[19, 2]` 特性、`[19, 3]` 第五技能。
 
 ### 6. [标准版] 欢喜元旦节（已完成）
 
@@ -125,7 +123,7 @@ npm run events -- --doc    # 同时更新本文最后的清单表
 只列可单人复原、能确定给一只现在拿不到的精灵的，按价值从高到低，同分的难度低的在前。其余的和三套模板的明细在 `generated/events.tsv`。
 
 <!-- 清单开始 -->
-共 365 个。
+共 364 个。
 
 | # | 活动 | 年份 | 现在拿不到的精灵 | 价值 | 难度 | 备注 | 入口面板 |
 |---:|---|---|---|---:|---|---|---|
@@ -170,8 +168,8 @@ npm run events -- --doc    # 同时更新本文最后的清单表
 | 39 | 伽玛星魂 | 2019 | 伽玛星魂 | 7 | 中 8.5 | 拦截：名单 | `GammaStarSpiritMainPanel` |
 | 40 | 天道魂帝超进化 | 2019 | 魂帝·天循道 | 7 | 中 8.7 |  | `HeavenlySoulSuperEvolutionMainPanel` |
 | 41 | 玛洛恩完全体 | 2018 | 玛洛迪斯 | 7 | 中 9 |  | `MaluoenCompleteMainPanel` |
-| 42 | B-混沌暗王霍德尔 | 2019 | 混沌暗王霍德尔 | 7 | 中 9.1 |  | `ChaosShadowSpiritKingMainPanel` |
-| 43 | 冰之契约·阿克希亚 | 2018 | 冰之契约·阿克希亚 | 7 | 中 9.3 |  | `AkexiyaEvoMainPanel` |
+| 42 | 飞王凡尔斯强化 | 2018 | 擎空·凡尔斯 | 7 | 中 9.1 |  | `FlyingKingVansStrongMainPanel` |
+| 43 | B-混沌暗王霍德尔 | 2019 | 混沌暗王霍德尔 | 7 | 中 9.1 |  | `ChaosShadowSpiritKingMainPanel` |
 | 44 | 遨天之煞 | 2018 | 遨天之煞 | 7 | 中 9.3 |  | `AotianzhishaMainPanel` |
 | 45 | 圣瞳缪斯 | 2017 | 圣瞳缪斯 | 7 | 中 9.4 |  | `ShengtongmiusiMainPanel` |
 | 46 | 灵天圣君萨尔蒙 | 2018 | 灵天圣君·萨尔蒙 | 7 | 中 9.5 | 拦截：名单 | `LTSJSaermengMainPanel` |
@@ -207,85 +205,85 @@ npm run events -- --doc    # 同时更新本文最后的清单表
 | 76 | 墨影星魂 | 2019 | 墨影星魂 | 7 | 难 15.4 |  | `InkShadowStarSoul190906MainPanel` |
 | 77 | 厉魇魔王咤克斯 | 2018 | 厉魇魔王·咤克斯 | 7 | 难 15.5 |  | `ZakesCompleteMainPanel` |
 | 78 | 斯蒂亚完全体 | 2018 | 风暴女神·斯蒂亚 | 7 | 难 15.8 |  | `StiaCompleteMainPanel` |
-| 79 | 飞王凡尔斯强化 | 2018 | 擎空·凡尔斯 | 7 | 难 17.1 |  | `FlyingKingVansStrongMainPanel` |
-| 80 | 元宵节舞狮大会 | 2019 | 甜蜜宵宵 | 7 | 难 17.5 | 复用过 | `LanternLionDanceConferenceMainPanel` |
-| 81 | 元宵节猜灯谜 | 2019 | 甜蜜宵宵 | 7 | 难 17.5 | 复用过 | `LanternFestivalRiddlesMainPanel` |
-| 82 | 常长老输出 | 2018 | 艾夏拉 | 7 | 难 17.7 |  | `ChangLeaderMainPanel` |
-| 83 | 邪冥兽皇 | 2016 | 邪冥·兽皇 | 7 | 难 17.7 | 有排名 | `EvilHadesMainPanel` |
-| 84 | 【复用】春游节福利活动 | 2019 | 阿兜、喔喔 | 7 | 难 18.2 | 拦截：名单；缺 1 个文件；复用过 | `SpringTourWelfareMainPanel` |
-| 85 | 真命龙王王之哈莫 | 2016 | 王之哈莫 | 7 | 难 20.3 |  | `DragonFatePanel` |
-| 86 | S16喵咗完全体 | 2020 | 飒雷孤影·喵佐 | 7 | 难 20.3 | 拦截：名单 | `S16MiaoZuoCompletelyStateMainPanel` |
-| 87 | 圣王萨格罗斯 | 2017 | 圣王·萨格罗斯 | 7 | 难 22.9 |  | `WangSaCompleteMainPanel` |
-| 88 | 混沌魔君索伦森 | 2017 | 混沌魔君索伦森 | 7 | 难 26 |  | `SorensonCompleteMainPanel` |
-| 89 | 卡诺 | 2022 | 卡诺 | 6 | 易 2.1 | 拦截：名单；复用过 | `KaKaTuoSiOfLegendBMainPanel` |
-| 90 | 暑期签到送萌宠 | 2021 | 塔洛洛 | 6 | 易 3.1 | 拦截：时间 314；复用过 | `SummerVacationSignIn2021MainPanel` |
-| 91 | 圣诞节专属精灵 | 2018 | 圣诞哈姆 | 6 | 易 4.1 | 复用过 | `ChristmasLimitPetMainPanel` |
-| 92 | 时钟秘境活动A | 2021 | 沃奇 | 6 | 易 4.1 | 拦截：名单；复用过 | `ClockRecordsOfAdventureS1Panel` |
-| 93 | 汀汀 | 2021 | 汀汀 | 6 | 易 4.7 | 拦截：名单；复用过 | `TheEndOfTheBurningMineMainPanel` |
-| 94 | 千变万化的对决 | 2023 | 孙悟空 | 6 | 中 5.4 | 拦截：名单；复用过 | `EverChangeDuelPanel` |
-| 95 | 闪光皮神 | 2025 | 闪光皮神、皮神 | 6 | 中 5.6 | 复用过 | `PiGodLevelMainPanel` |
-| 96 | 环•源 | 2021 | 环·源 | 6 | 中 5.6 | 拦截：名单；复用过 | `NewFormOfRingZeroMainPanel` |
-| 97 | 奇镰嬉戏 | 2023 | 罗萨尔 | 6 | 中 6.1 | 拦截：名单；复用过；在地图里 | `QiLianXiXiGoToMapPanel` |
-| 98 | 召唤龙族先祖 | 2019 | 摩尔卡洛 | 6 | 中 6.3 | 拦截：名单；有排名 | `CallDragonAncestorMainPanel` |
-| 99 | 消失的侦察兵 | 2020 | 斯考特 | 6 | 中 6.3 | 拦截：名单；复用过 | `LostScoutMainPanel` |
-| 100 | 阿浣的坚果转移计划 | 2023 | 阿浣 | 6 | 中 6.8 | 拦截：名单；复用过；在地图里 | `ChuXiaOfJianGuoGoToMapMainPanel` |
-| 101 | 夏日美食派对主题活动集合面板 | 2023 | 豹豹大师 | 6 | 中 6.8 | 拦截：名单；复用过；在地图里 | `SummerArtPartyGoToMapPanel` |
-| 102 | 伽玛夜煞 千裳 | 2019 | 千裳、伽玛·夜煞 | 6 | 中 7 | 复用过 | `GammaNightShattersThousandsOfClothesMainPanel` |
-| 103 | 泰坦之灵狂欢节主题活动 | 2018 | 食晶怪 | 6 | 中 7.3 | 拦截：名单、时间 97；复用过 | `TaitanActivityMainPanel` |
-| 104 | 植树节主题精灵输出 | 2019 | 三叶草 | 6 | 中 7.8 | 复用过 | `ArborDayThemeSpriteOutput2019MainPanel` |
-| 105 | 劳动节主题精灵 | 2019 | 果果、狸狸 | 6 | 中 7.9 | 复用过 | `LaborDayThemeSpiritMainPanel` |
-| 106 | 獭獭先生 | 2020 | 獭獭先生 | 6 | 中 8 | 复用过 | `AmusementParkThemeS1Panel` |
-| 107 | 翡翠棘球 | 2021 | 翡翠棘球 | 6 | 中 8.4 | 拦截：名单；复用过 | `RescueGreenBallMainPanel` |
-| 108 | [魔花仙子完全体]植树节精灵 | 2021 | 魔花仙灵 | 6 | 中 8.7 | 拦截：名单；复用过 | `MoHuaXianZiEvoMainPanel` |
-| 109 | 仲夏夜的美食家 | 2023 | 华夫家族 | 6 | 中 8.9 | 拦截：名单；复用过；在地图里 | `MidsummerFestivalGoToMapPanel` |
-| 110 | 群星的复调·上篇 | 2024 | 西塔伦 | 6 | 中 9 | 拦截：名单；复用过 | `Anniversary15thActivityMainPanel` |
-| 111 | 冰雪奇缘 | 2022 | 薇尔拉 | 6 | 中 9.8 | 拦截：名单；复用过；在地图里 | `IceSnowFestivalGoToMapMap` |
-| 112 | 魔界精兵修炼场 | 2019 | 狇伐 | 6 | 中 10.8 | 拦截：名单；复用过 | `DevildomSoldierTrainMainPanel` |
-| 113 | 精灵觉醒 | 2024 | 浩瀚昆仑 | 6 | 难 12.5 | 复用过 | `ElfAwakeningNewMainPanel` |
-| 114 | 吉罗德完全体 | 2016 | 狂热之诚·吉罗德、妖王·吉罗德 | 6 | 难 13.8 | 拦截：名单 | `JiluodeEvoMainPanel` |
-| 115 | 巡逻者T1 | 2019 | 巡逻者T1、护卫者P2 | 6 | 难 17.3 | 拦截：时间 165；缺 3 个文件；复用过 | `PatrollerMainPanel` |
-| 116 | 炽寒妖兽 | 2019 | 炽寒妖兽、暗夜·诺伊尔顿 | 6 | 难 18.6 | 拦截：名单；复用过 | `BlackAndMonsterMainPanel` |
-| 117 | 魔界凶兽1+1 | 2019 | 极寒魔兽、极炎魔兽 | 6 | 难 22.2 | 拦截：名单；复用过 | `MoJieMonster1Add1MainPanel` |
-| 118 | 芽史莱姆育成记 | 2022 | 芽史莱姆 | 5 | 易 1.3 | 复用过 | `YaShiLaiMuGrowUpMainPanel` |
-| 119 | 鲨鱼娘 | 2022 | 鲨鱼娘 | 5 | 易 1.3 |  | `PromotionofTaoleFestivalSpecialStationManPanel` |
-| 120 | 大电影兑换功能 | 2018 | 板凳毛 | 5 | 易 1.4 | 拦截：名单 | `MovieGiftVoucherMainPanel` |
-| 121 | 帕图 | 2022 | 帕图 | 5 | 易 1.6 | 复用过 | `MiYanRuShaWuMainPanel` |
-| 122 | 希瓦 | 2019 | 希瓦 | 5 | 易 1.8 | 拦截：名单 | `DestroyerOfTheVoidMainPanel` |
-| 123 | 煞 | 2021 | 煞 | 5 | 易 1.8 | 拦截：名单 | `SpecialSpiritShaMainPanel` |
-| 124 | 尘沙随风 | 2022 | 呼叶叶 | 5 | 易 1.8 | 拦截：名单；复用过 | `SCSFJHPanel` |
-| 125 | 蒂朵 | 2022 | 蒂朵 | 5 | 易 1.8 | 拦截：名单 | `AnniversaryBingoMainPanel` |
-| 126 | 游宇仙凤 | 2022 | 赤虹凤灵 | 5 | 易 1.8 | 拦截：名单；复用过 | `Aggregate20220819MianPanel` |
-| 127 | 始皇帝·嬴政震撼降临 | 2023 | 始皇帝·嬴政 | 5 | 易 1.8 | 拦截：名单 | `GetYingZhenPanel` |
-| 128 | 萌兔贺岁 时尽福至 | 2023 | 兔兔警探 | 5 | 易 1.8 | 拦截：名单；复用过 | `SpringFestivalActivityGoToMainPanel` |
-| 129 | 忙碌的冬日 | 2024 | 古拉库 | 5 | 易 1.8 | 拦截：名单；复用过 | `MangLuOfDongRiGoToMainPanel` |
-| 130 | 金蛋拜年大作战 | 2025 | 巳璟 | 5 | 易 2.1 | 拦截：名单；复用过 | `GoldenEggsNewYearsGreetingsMainPanel` |
-| 131 | 淘乐节主题精灵桃桃 | 2018 | 桃桃 | 5 | 易 2.1 | 拦截：名单 | `TaoLeFestivalThemeSpiritTaoTaoMainPanel` |
-| 132 | 龙仪•机械塔克林 | 2021 | 龙仪·机械塔克林 | 5 | 易 2.1 | 拦截：名单 | `GetLongYiJiTaMainPanel` |
-| 133 | 圣谕邪魇 | 2023 | 圣谕邪魇 | 5 | 易 2.1 | 拦截：名单 | `GetShengYuXieMoMainPanel` |
-| 134 | 暴躁的迪尔克 | 2025 | 驭火·迪尔克 | 5 | 易 2.2 | 复用过 | `GrumpyDiKeErMainPanel` |
-| 135 | K•计划的新造物 | 2021 | K·疾羽 | 5 | 易 2.2 | 复用过 | `PlanKNewSpiritMainPanel` |
-| 136 | 【支线】尘封的记忆 | 2020 | 科艾 | 5 | 易 2.3 |  | `DustLadenMemoryMainPanel` |
-| 137 | 溯洄•拉伯克 | 2021 | 溯洄·拉伯克 | 5 | 易 2.3 |  | `SuhuiLaBoKeMainPanel` |
-| 138 | 8月月签到精灵 | 2018 | 素咔 | 5 | 易 2.3 |  | `AugustSignPet2018Panel` |
-| 139 | 8月月签精灵 | 2019 | 露希安 | 5 | 易 2.3 |  | `SignInToElvesInAugustMainPanel` |
-| 140 | 限时活动莫塔里安 | 2023 | 莫塔里安 | 5 | 易 2.4 | 拦截：名单；复用过 | `MoTaLiAnChallengeEnter` |
-| 141 | 倪克斯 | 2022 | 倪克斯 | 5 | 易 2.4 | 拦截：名单 | `DaAnTiaoNiKeSiMainPanel` |
-| 142 | 凛锋剑心 | 2022 | 凛锋剑心 | 5 | 易 2.4 | 拦截：名单 | `DaantiaoLinFengJianhaoMainPanel` |
-| 143 | 混沌大天使完全体 | 2022 | 终末大天使 | 5 | 易 2.4 | 拦截：名单 | `DaantiaoHunDunDaTianShiMainPanel` |
-| 144 | 幻魅灵狐·苏璃 | 2022 | 幻魅灵狐·苏璃 | 5 | 易 2.4 | 拦截：名单 | `DaantiaoSuLiMainPanel` |
-| 145 | 夏日美食派对 | 2023 | 菠萝霸王 | 5 | 易 2.4 | 拦截：名单 | `HamburgMasterMainPanel` |
-| 146 | 冰下之虫 | 2019 | 力蒲 | 5 | 易 2.5 |  | `SubglacialWormMainPanel` |
-| 147 | 炽焰金刚完全体 | 2015 | 烈焰之主·炽焰金刚 | 5 | 易 2.5 |  | `KingKongMainPanel` |
-| 148 | 莫伊莱 | 2021 | 莫伊莱 | 5 | 易 2.6 |  | `SPetMoeraeMainPanel` |
-| 149 | 露琪的礼物对决 | 2024 | 露琪 | 5 | 易 2.7 | 拦截：名单、时间 405；复用过 | `GiftShowdownEnterPanel` |
-| 150 | 7月月签到精灵 | 2018 | 雅莉斯 | 5 | 易 2.8 | 拦截：名单 | `JulySignPet2018Panel` |
-| 151 | 兌钻送精灵春节版 | 2019 | 妮莎 | 5 | 易 2.8 | 拦截：名单、时间 139 | `NewExchangeDiamondMainPanel` |
-| 152 | 寒假签到精灵 | 2019 | 愔愔 | 5 | 易 2.8 | 拦截：名单 | `WinterVacationMainPanel` |
-| 153 | 米欧 | 2020 | 米欧 | 5 | 易 2.8 | 拦截：名单 | `PeripheralExplorationMainPanel` |
-| 154 | S3噬雷狂兽 | 2019 | 噬雷狂兽 | 5 | 易 2.8 | 拦截：名单 | `PhagocyticBeastMainPanel` |
-| 155 | 夜语者输出 | 2021 | 夜语者 | 5 | 易 3.1 | 拦截：名单 | `YeYuZheOfRiChuangMainPanel` |
-| 156 | S-霍瑞洛吉 | 2021 | 霍瑞洛吉 | 5 | 易 3.1 | 拦截：名单 | `HuoRuiRuoJiMainPanel` |
-| 157 | 黯魂·索比拉特 | 2025 | 黯魂·索比拉特 | 5 | 易 3.2 |  | `AnHunSuoBiLaTeMainPanel` |
+| 79 | 元宵节舞狮大会 | 2019 | 甜蜜宵宵 | 7 | 难 17.5 | 复用过 | `LanternLionDanceConferenceMainPanel` |
+| 80 | 元宵节猜灯谜 | 2019 | 甜蜜宵宵 | 7 | 难 17.5 | 复用过 | `LanternFestivalRiddlesMainPanel` |
+| 81 | 常长老输出 | 2018 | 艾夏拉 | 7 | 难 17.7 |  | `ChangLeaderMainPanel` |
+| 82 | 邪冥兽皇 | 2016 | 邪冥·兽皇 | 7 | 难 17.7 | 有排名 | `EvilHadesMainPanel` |
+| 83 | 【复用】春游节福利活动 | 2019 | 阿兜、喔喔 | 7 | 难 18.2 | 拦截：名单；缺 1 个文件；复用过 | `SpringTourWelfareMainPanel` |
+| 84 | 真命龙王王之哈莫 | 2016 | 王之哈莫 | 7 | 难 20.3 |  | `DragonFatePanel` |
+| 85 | S16喵咗完全体 | 2020 | 飒雷孤影·喵佐 | 7 | 难 20.3 | 拦截：名单 | `S16MiaoZuoCompletelyStateMainPanel` |
+| 86 | 圣王萨格罗斯 | 2017 | 圣王·萨格罗斯 | 7 | 难 22.9 |  | `WangSaCompleteMainPanel` |
+| 87 | 混沌魔君索伦森 | 2017 | 混沌魔君索伦森 | 7 | 难 26 |  | `SorensonCompleteMainPanel` |
+| 88 | 卡诺 | 2022 | 卡诺 | 6 | 易 2.1 | 拦截：名单；复用过 | `KaKaTuoSiOfLegendBMainPanel` |
+| 89 | 暑期签到送萌宠 | 2021 | 塔洛洛 | 6 | 易 3.1 | 拦截：时间 314；复用过 | `SummerVacationSignIn2021MainPanel` |
+| 90 | 圣诞节专属精灵 | 2018 | 圣诞哈姆 | 6 | 易 4.1 | 复用过 | `ChristmasLimitPetMainPanel` |
+| 91 | 时钟秘境活动A | 2021 | 沃奇 | 6 | 易 4.1 | 拦截：名单；复用过 | `ClockRecordsOfAdventureS1Panel` |
+| 92 | 汀汀 | 2021 | 汀汀 | 6 | 易 4.7 | 拦截：名单；复用过 | `TheEndOfTheBurningMineMainPanel` |
+| 93 | 千变万化的对决 | 2023 | 孙悟空 | 6 | 中 5.4 | 拦截：名单；复用过 | `EverChangeDuelPanel` |
+| 94 | 闪光皮神 | 2025 | 闪光皮神、皮神 | 6 | 中 5.6 | 复用过 | `PiGodLevelMainPanel` |
+| 95 | 环•源 | 2021 | 环·源 | 6 | 中 5.6 | 拦截：名单；复用过 | `NewFormOfRingZeroMainPanel` |
+| 96 | 奇镰嬉戏 | 2023 | 罗萨尔 | 6 | 中 6.1 | 拦截：名单；复用过；在地图里 | `QiLianXiXiGoToMapPanel` |
+| 97 | 召唤龙族先祖 | 2019 | 摩尔卡洛 | 6 | 中 6.3 | 拦截：名单；有排名 | `CallDragonAncestorMainPanel` |
+| 98 | 消失的侦察兵 | 2020 | 斯考特 | 6 | 中 6.3 | 拦截：名单；复用过 | `LostScoutMainPanel` |
+| 99 | 阿浣的坚果转移计划 | 2023 | 阿浣 | 6 | 中 6.8 | 拦截：名单；复用过；在地图里 | `ChuXiaOfJianGuoGoToMapMainPanel` |
+| 100 | 夏日美食派对主题活动集合面板 | 2023 | 豹豹大师 | 6 | 中 6.8 | 拦截：名单；复用过；在地图里 | `SummerArtPartyGoToMapPanel` |
+| 101 | 伽玛夜煞 千裳 | 2019 | 千裳、伽玛·夜煞 | 6 | 中 7 | 复用过 | `GammaNightShattersThousandsOfClothesMainPanel` |
+| 102 | 泰坦之灵狂欢节主题活动 | 2018 | 食晶怪 | 6 | 中 7.3 | 拦截：名单、时间 97；复用过 | `TaitanActivityMainPanel` |
+| 103 | 植树节主题精灵输出 | 2019 | 三叶草 | 6 | 中 7.8 | 复用过 | `ArborDayThemeSpriteOutput2019MainPanel` |
+| 104 | 劳动节主题精灵 | 2019 | 果果、狸狸 | 6 | 中 7.9 | 复用过 | `LaborDayThemeSpiritMainPanel` |
+| 105 | 獭獭先生 | 2020 | 獭獭先生 | 6 | 中 8 | 复用过 | `AmusementParkThemeS1Panel` |
+| 106 | 翡翠棘球 | 2021 | 翡翠棘球 | 6 | 中 8.4 | 拦截：名单；复用过 | `RescueGreenBallMainPanel` |
+| 107 | [魔花仙子完全体]植树节精灵 | 2021 | 魔花仙灵 | 6 | 中 8.7 | 拦截：名单；复用过 | `MoHuaXianZiEvoMainPanel` |
+| 108 | 仲夏夜的美食家 | 2023 | 华夫家族 | 6 | 中 8.9 | 拦截：名单；复用过；在地图里 | `MidsummerFestivalGoToMapPanel` |
+| 109 | 群星的复调·上篇 | 2024 | 西塔伦 | 6 | 中 9 | 拦截：名单；复用过 | `Anniversary15thActivityMainPanel` |
+| 110 | 冰雪奇缘 | 2022 | 薇尔拉 | 6 | 中 9.8 | 拦截：名单；复用过；在地图里 | `IceSnowFestivalGoToMapMap` |
+| 111 | 魔界精兵修炼场 | 2019 | 狇伐 | 6 | 中 10.8 | 拦截：名单；复用过 | `DevildomSoldierTrainMainPanel` |
+| 112 | 精灵觉醒 | 2024 | 浩瀚昆仑 | 6 | 难 12.5 | 复用过 | `ElfAwakeningNewMainPanel` |
+| 113 | 吉罗德完全体 | 2016 | 狂热之诚·吉罗德、妖王·吉罗德 | 6 | 难 13.8 | 拦截：名单 | `JiluodeEvoMainPanel` |
+| 114 | 巡逻者T1 | 2019 | 巡逻者T1、护卫者P2 | 6 | 难 17.3 | 拦截：时间 165；缺 3 个文件；复用过 | `PatrollerMainPanel` |
+| 115 | 炽寒妖兽 | 2019 | 炽寒妖兽、暗夜·诺伊尔顿 | 6 | 难 18.6 | 拦截：名单；复用过 | `BlackAndMonsterMainPanel` |
+| 116 | 魔界凶兽1+1 | 2019 | 极寒魔兽、极炎魔兽 | 6 | 难 22.2 | 拦截：名单；复用过 | `MoJieMonster1Add1MainPanel` |
+| 117 | 芽史莱姆育成记 | 2022 | 芽史莱姆 | 5 | 易 1.3 | 复用过 | `YaShiLaiMuGrowUpMainPanel` |
+| 118 | 鲨鱼娘 | 2022 | 鲨鱼娘 | 5 | 易 1.3 |  | `PromotionofTaoleFestivalSpecialStationManPanel` |
+| 119 | 大电影兑换功能 | 2018 | 板凳毛 | 5 | 易 1.4 | 拦截：名单 | `MovieGiftVoucherMainPanel` |
+| 120 | 帕图 | 2022 | 帕图 | 5 | 易 1.6 | 复用过 | `MiYanRuShaWuMainPanel` |
+| 121 | 希瓦 | 2019 | 希瓦 | 5 | 易 1.8 | 拦截：名单 | `DestroyerOfTheVoidMainPanel` |
+| 122 | 煞 | 2021 | 煞 | 5 | 易 1.8 | 拦截：名单 | `SpecialSpiritShaMainPanel` |
+| 123 | 尘沙随风 | 2022 | 呼叶叶 | 5 | 易 1.8 | 拦截：名单；复用过 | `SCSFJHPanel` |
+| 124 | 蒂朵 | 2022 | 蒂朵 | 5 | 易 1.8 | 拦截：名单 | `AnniversaryBingoMainPanel` |
+| 125 | 游宇仙凤 | 2022 | 赤虹凤灵 | 5 | 易 1.8 | 拦截：名单；复用过 | `Aggregate20220819MianPanel` |
+| 126 | 始皇帝·嬴政震撼降临 | 2023 | 始皇帝·嬴政 | 5 | 易 1.8 | 拦截：名单 | `GetYingZhenPanel` |
+| 127 | 萌兔贺岁 时尽福至 | 2023 | 兔兔警探 | 5 | 易 1.8 | 拦截：名单；复用过 | `SpringFestivalActivityGoToMainPanel` |
+| 128 | 忙碌的冬日 | 2024 | 古拉库 | 5 | 易 1.8 | 拦截：名单；复用过 | `MangLuOfDongRiGoToMainPanel` |
+| 129 | 金蛋拜年大作战 | 2025 | 巳璟 | 5 | 易 2.1 | 拦截：名单；复用过 | `GoldenEggsNewYearsGreetingsMainPanel` |
+| 130 | 淘乐节主题精灵桃桃 | 2018 | 桃桃 | 5 | 易 2.1 | 拦截：名单 | `TaoLeFestivalThemeSpiritTaoTaoMainPanel` |
+| 131 | 龙仪•机械塔克林 | 2021 | 龙仪·机械塔克林 | 5 | 易 2.1 | 拦截：名单 | `GetLongYiJiTaMainPanel` |
+| 132 | 圣谕邪魇 | 2023 | 圣谕邪魇 | 5 | 易 2.1 | 拦截：名单 | `GetShengYuXieMoMainPanel` |
+| 133 | 暴躁的迪尔克 | 2025 | 驭火·迪尔克 | 5 | 易 2.2 | 复用过 | `GrumpyDiKeErMainPanel` |
+| 134 | K•计划的新造物 | 2021 | K·疾羽 | 5 | 易 2.2 | 复用过 | `PlanKNewSpiritMainPanel` |
+| 135 | 【支线】尘封的记忆 | 2020 | 科艾 | 5 | 易 2.3 |  | `DustLadenMemoryMainPanel` |
+| 136 | 溯洄•拉伯克 | 2021 | 溯洄·拉伯克 | 5 | 易 2.3 |  | `SuhuiLaBoKeMainPanel` |
+| 137 | 8月月签到精灵 | 2018 | 素咔 | 5 | 易 2.3 |  | `AugustSignPet2018Panel` |
+| 138 | 8月月签精灵 | 2019 | 露希安 | 5 | 易 2.3 |  | `SignInToElvesInAugustMainPanel` |
+| 139 | 限时活动莫塔里安 | 2023 | 莫塔里安 | 5 | 易 2.4 | 拦截：名单；复用过 | `MoTaLiAnChallengeEnter` |
+| 140 | 倪克斯 | 2022 | 倪克斯 | 5 | 易 2.4 | 拦截：名单 | `DaAnTiaoNiKeSiMainPanel` |
+| 141 | 凛锋剑心 | 2022 | 凛锋剑心 | 5 | 易 2.4 | 拦截：名单 | `DaantiaoLinFengJianhaoMainPanel` |
+| 142 | 混沌大天使完全体 | 2022 | 终末大天使 | 5 | 易 2.4 | 拦截：名单 | `DaantiaoHunDunDaTianShiMainPanel` |
+| 143 | 幻魅灵狐·苏璃 | 2022 | 幻魅灵狐·苏璃 | 5 | 易 2.4 | 拦截：名单 | `DaantiaoSuLiMainPanel` |
+| 144 | 夏日美食派对 | 2023 | 菠萝霸王 | 5 | 易 2.4 | 拦截：名单 | `HamburgMasterMainPanel` |
+| 145 | 冰下之虫 | 2019 | 力蒲 | 5 | 易 2.5 |  | `SubglacialWormMainPanel` |
+| 146 | 炽焰金刚完全体 | 2015 | 烈焰之主·炽焰金刚 | 5 | 易 2.5 |  | `KingKongMainPanel` |
+| 147 | 莫伊莱 | 2021 | 莫伊莱 | 5 | 易 2.6 |  | `SPetMoeraeMainPanel` |
+| 148 | 露琪的礼物对决 | 2024 | 露琪 | 5 | 易 2.7 | 拦截：名单、时间 405；复用过 | `GiftShowdownEnterPanel` |
+| 149 | 7月月签到精灵 | 2018 | 雅莉斯 | 5 | 易 2.8 | 拦截：名单 | `JulySignPet2018Panel` |
+| 150 | 兌钻送精灵春节版 | 2019 | 妮莎 | 5 | 易 2.8 | 拦截：名单、时间 139 | `NewExchangeDiamondMainPanel` |
+| 151 | 寒假签到精灵 | 2019 | 愔愔 | 5 | 易 2.8 | 拦截：名单 | `WinterVacationMainPanel` |
+| 152 | 米欧 | 2020 | 米欧 | 5 | 易 2.8 | 拦截：名单 | `PeripheralExplorationMainPanel` |
+| 153 | S3噬雷狂兽 | 2019 | 噬雷狂兽 | 5 | 易 2.8 | 拦截：名单 | `PhagocyticBeastMainPanel` |
+| 154 | 夜语者输出 | 2021 | 夜语者 | 5 | 易 3.1 | 拦截：名单 | `YeYuZheOfRiChuangMainPanel` |
+| 155 | S-霍瑞洛吉 | 2021 | 霍瑞洛吉 | 5 | 易 3.1 | 拦截：名单 | `HuoRuiRuoJiMainPanel` |
+| 156 | 黯魂·索比拉特 | 2025 | 黯魂·索比拉特 | 5 | 易 3.2 |  | `AnHunSuoBiLaTeMainPanel` |
+| 157 | 重盾杰西卡 | 2018 | 重盾·杰西卡 | 5 | 易 3.3 | 拦截：名单 | `GetjiexikaMainPanel` |
 | 158 | 冠绝神龙进化输出 | 2020 | 天幕神龙 | 5 | 易 3.4 | 拦截：名单 | `GjslMainPanel` |
 | 159 | S-环•零 | 2021 | 环·零 | 5 | 易 3.4 | 拦截：名单 | `SpetHuanLingPanel` |
 | 160 | 全民助力-帕菲菲 | 2019 | 帕菲菲 | 5 | 易 3.6 | 有排名 | `HelpingGodPaFeiFeiMianPanel` |
@@ -374,27 +372,27 @@ npm run events -- --doc    # 同时更新本文最后的清单表
 | 243 | 里奥斯完全体 | 2018 | 火炎巨鹿·里奥斯 | 5 | 中 8.1 | 拦截：名单 | `RiosCompleteBodyMainPanel` |
 | 244 | 混沌之沙德莱斯顿 | 2018 | 德莱斯顿 | 5 | 中 8.3 | 拦截：名单 | `HundunSDLSDMainPanel` |
 | 245 | 光火将军伊兰尼斯 | 2018 | 伊兰尼斯 | 5 | 中 8.3 | 拦截：名单 | `GetyilannisiMainPanel` |
-| 246 | 弗洛娅 | 2018 | 弗洛娅 | 5 | 中 8.4 | 拦截：名单 | `FroyaMainPanel` |
-| 247 | 岗岩巨兽 | 2019 | 岗岩巨兽 | 5 | 中 8.4 | 拦截：名单 | `GraniteBehemothMainPanel` |
-| 248 | 朱雀完全体 | 2017 | 炽羽炎凰·朱雀 | 5 | 中 8.4 | 有排名 | `YanhuangZhuqueCompleteBodyMainPanel` |
-| 249 | 冰雪节主题精灵 | 2018 | 雪绒 | 5 | 中 8.5 | 拦截：名单 | `SnowFestivalThemeSpriteOutputMainPanel` |
-| 250 | 魔化庚辰 | 2019 | 魔化庚辰 | 5 | 中 8.5 | 拦截：名单 | `EnchantedGengchenMainPanel` |
-| 251 | 鬼灵丸 | 2018 | 鬼灵丸 | 5 | 中 8.5 | 拦截：名单 | `GhostSpiritWanMainPanel` |
-| 252 | 萨奥森混沌化 | 2018 | 萨里奥森 | 5 | 中 8.6 | 拦截：名单 | `HundunSaaosenMainPanel` |
-| 253 | 海盗精灵巴斯蒂安 | 2018 | 巴斯蒂安 | 5 | 中 8.6 | 拦截：名单 | `GetbasidianMainPanel` |
-| 254 | 卡罗特利超进化 | 2019 | 卡莱特斯 | 5 | 中 8.6 | 拦截：名单 | `KaluoteliEvoMainPanel` |
-| 255 | 斯内普完全体 | 2018 | 寒光之哀·斯内普 | 5 | 中 8.6 | 拦截：名单 | `PuneisiEvoMainPanel` |
-| 256 | 伽玛千花 | 2019 | 伽玛·千花 | 5 | 中 8.6 | 拦截：名单 | `GamaQianhuaMainPanel` |
-| 257 | 幻世海瑟薇 | 2017 | 幻世·海瑟薇 | 5 | 中 8.7 | 有排名 | `HaiseweiEvoMainPanel` |
-| 258 | 春节精灵输出 | 2019 | 咲居儿 | 5 | 中 8.8 |  | `SpringFestivalThemeSpriteOutput2019MainPanel` |
-| 259 | 尤米娜完全体 | 2018 | 冰幽仙子·尤米娜 | 5 | 中 8.8 | 拦截：名单 | `UminaCompleteBodyMainPanel` |
-| 260 | 爆裂·杰西卡 | 2018 | 爆裂·杰西卡 | 5 | 中 8.9 | 拦截：名单 | `BaolieJiexikaMainPanel` |
-| 261 | 无治奇 | 2018 | 无治奇 | 5 | 中 8.9 | 拦截：名单 | `WuZhiQiMainPanel` |
-| 262 | 阿米尔完全体 | 2018 | 至善之心·阿米尔 | 5 | 中 8.9 | 拦截：名单 | `AmierCompleteMainPanel` |
-| 263 | 奥德迪尔超进化 | 2019 | 奥德迪斯 | 5 | 中 9 | 拦截：名单 | `AodedierSuperEvoMainPanel` |
-| 264 | 辛西娅超进化 | 2019 | 辛西娅娜 | 5 | 中 9 | 拦截：名单 | `XinxiyaSuperEvolutionMainPanel` |
-| 265 | 混沌之音安布罗妮 | 2018 | 安布罗妮 | 5 | 中 9.1 | 拦截：名单 | `ChaosVoiceAmbroniMainPanel` |
-| 266 | 重盾杰西卡 | 2018 | 重盾·杰西卡 | 5 | 中 9.3 | 拦截：名单 | `GetjiexikaMainPanel` |
+| 246 | 艾里克超进化 | 2018 | 守护者·艾里克 | 5 | 中 8.3 | 拦截：名单 | `EricSuperEvoMainPanel` |
+| 247 | 弗洛娅 | 2018 | 弗洛娅 | 5 | 中 8.4 | 拦截：名单 | `FroyaMainPanel` |
+| 248 | 岗岩巨兽 | 2019 | 岗岩巨兽 | 5 | 中 8.4 | 拦截：名单 | `GraniteBehemothMainPanel` |
+| 249 | 朱雀完全体 | 2017 | 炽羽炎凰·朱雀 | 5 | 中 8.4 | 有排名 | `YanhuangZhuqueCompleteBodyMainPanel` |
+| 250 | 冰雪节主题精灵 | 2018 | 雪绒 | 5 | 中 8.5 | 拦截：名单 | `SnowFestivalThemeSpriteOutputMainPanel` |
+| 251 | 魔化庚辰 | 2019 | 魔化庚辰 | 5 | 中 8.5 | 拦截：名单 | `EnchantedGengchenMainPanel` |
+| 252 | 鬼灵丸 | 2018 | 鬼灵丸 | 5 | 中 8.5 | 拦截：名单 | `GhostSpiritWanMainPanel` |
+| 253 | 萨奥森混沌化 | 2018 | 萨里奥森 | 5 | 中 8.6 | 拦截：名单 | `HundunSaaosenMainPanel` |
+| 254 | 海盗精灵巴斯蒂安 | 2018 | 巴斯蒂安 | 5 | 中 8.6 | 拦截：名单 | `GetbasidianMainPanel` |
+| 255 | 卡罗特利超进化 | 2019 | 卡莱特斯 | 5 | 中 8.6 | 拦截：名单 | `KaluoteliEvoMainPanel` |
+| 256 | 斯内普完全体 | 2018 | 寒光之哀·斯内普 | 5 | 中 8.6 | 拦截：名单 | `PuneisiEvoMainPanel` |
+| 257 | 伽玛千花 | 2019 | 伽玛·千花 | 5 | 中 8.6 | 拦截：名单 | `GamaQianhuaMainPanel` |
+| 258 | 幻世海瑟薇 | 2017 | 幻世·海瑟薇 | 5 | 中 8.7 | 有排名 | `HaiseweiEvoMainPanel` |
+| 259 | 春节精灵输出 | 2019 | 咲居儿 | 5 | 中 8.8 |  | `SpringFestivalThemeSpriteOutput2019MainPanel` |
+| 260 | 尤米娜完全体 | 2018 | 冰幽仙子·尤米娜 | 5 | 中 8.8 | 拦截：名单 | `UminaCompleteBodyMainPanel` |
+| 261 | 爆裂·杰西卡 | 2018 | 爆裂·杰西卡 | 5 | 中 8.9 | 拦截：名单 | `BaolieJiexikaMainPanel` |
+| 262 | 无治奇 | 2018 | 无治奇 | 5 | 中 8.9 | 拦截：名单 | `WuZhiQiMainPanel` |
+| 263 | 阿米尔完全体 | 2018 | 至善之心·阿米尔 | 5 | 中 8.9 | 拦截：名单 | `AmierCompleteMainPanel` |
+| 264 | 奥德迪尔超进化 | 2019 | 奥德迪斯 | 5 | 中 9 | 拦截：名单 | `AodedierSuperEvoMainPanel` |
+| 265 | 辛西娅超进化 | 2019 | 辛西娅娜 | 5 | 中 9 | 拦截：名单 | `XinxiyaSuperEvolutionMainPanel` |
+| 266 | 混沌之音安布罗妮 | 2018 | 安布罗妮 | 5 | 中 9.1 | 拦截：名单 | `ChaosVoiceAmbroniMainPanel` |
 | 267 | 月照·雪芙 | 2019 | 月照·雪芙 | 5 | 中 9.3 | 拦截：名单 | `MoonShineEvoPanel` |
 | 268 | 洛拉菲德混沌化 | 2019 | 混沌·洛拉菲德 | 5 | 中 9.3 | 拦截：名单 | `LolafidChaoticMainPanel` |
 | 269 | 鬼灵丸超进化 | 2019 | 踏花鬼灵 | 5 | 中 9.3 | 拦截：名单 | `GuilingwanEvoMainPanel` |
@@ -447,51 +445,50 @@ npm run events -- --doc    # 同时更新本文最后的清单表
 | 316 | 弑神猎皇 | 2017 | 弑神猎皇 | 5 | 难 12.8 |  | `ShiShenLieHuangMainPanel` |
 | 317 | 茉蕊儿强化 | 2018 | 芳馨·茉蕊儿 | 5 | 难 12.9 |  | `MoleculeIntensificationMainPanel` |
 | 318 | 虚空之眼苏利文 | 2018 | 苏利文 | 5 | 难 13 | 拦截：名单 | `VoidEyeSullivanMainPanel` |
-| 319 | 艾里克超进化 | 2018 | 守护者·艾里克 | 5 | 难 13.3 | 拦截：名单 | `EricSuperEvoMainPanel` |
-| 320 | 玄武完全体 | 2017 | 万世北溟·玄武 | 5 | 难 13.3 | 有排名 | `BeiMingXuanwuCompleteMainPanel` |
-| 321 | 机甲布莱克完全体 | 2016 | 圣甲·布莱克 | 5 | 难 13.3 |  | `HolyArmorBlackCompleteMainPanel` |
-| 322 | 极鳞魔兽 | 2019 | 极鳞魔兽 | 5 | 难 13.4 | 拦截：名单 | `JILinDevilWorldMonsterMainPanel` |
-| 323 | 断空完全体 | 2017 | 冥王·断空烈 | 5 | 难 13.4 |  | `DuankongMainPanel` |
-| 324 | 赛伯斯特完全体 | 2018 | 异星装甲·赛伯斯特 | 5 | 难 13.5 |  | `CyberstallCompleteMainPanel` |
-| 325 | 圣羽天翔·英普瑞斯 | 2018 | 圣羽天翔·英普瑞斯 | 5 | 难 13.7 |  | `ShengYuTianXiangYingPriusMainPanel` |
-| 326 | 该隐混沌化 | 2018 | 该洛西斯 | 5 | 难 13.9 | 拦截：名单 | `GaiYinHunDunMainPanel` |
-| 327 | 圣灵守护奥斯卡 | 2017 | 圣灵守护奥斯卡 | 5 | 难 14 |  | `ShenglingAosikaMainPanel` |
-| 328 | 混沌蒂亚斯 | 2017 | 混沌蒂亚斯 | 5 | 难 14.2 |  | `ChaosTiasMainPanel` |
-| 329 | 圣钢·拉乌托 | 2018 | 圣钢·拉乌托 | 5 | 难 14.3 | 拦截：名单 | `SanSteelLaUtoMainPanel` |
-| 330 | 蜜雪儿 | 2019 | 蜜雪儿 | 5 | 难 14.4 |  | `MiXueErMainPanel` |
-| 331 | 春游节福利活动 | 2019 | 喔喔 | 5 | 难 14.4 |  | `SpringTourWelfareS1Panel` |
-| 332 | 春游节福利活动 | 2019 | 喔喔 | 5 | 难 14.4 |  | `SpringTourWelfareS4Panel` |
-| 333 | 玛法里奥超进化 | 2017 | 玛洛恩 | 5 | 难 14.4 |  | `MalfurionSuperMainPanel` |
-| 334 | 梦境之神完全体 | 2017 | 梦·赫尔墨斯 | 5 | 难 14.4 |  | `TheGodOfDreamsMainPanel` |
-| 335 | 杰洛恩超进化 | 2019 | 光天使·杰洛恩 | 5 | 难 14.5 | 拦截：名单 | `AngelOfLightJieEnLuoMainPanel` |
-| 336 | 圣光斯嘉丽 | 2017 | 圣光斯嘉丽 | 5 | 难 14.5 |  | `HolyLightScarlettMainPanel` |
-| 337 | 巨石灵王完全体 | 2019 | 天石灵皇·阿洛比斯 | 5 | 难 14.6 | 拦截：名单 | `GiantStoneSpiritKingMainPanel` |
-| 338 | 麒麟之女波西利亚 | 2018 | 波西利亚 | 5 | 难 14.8 | 拦截：名单 | `KirinDaughterPosillaMainPanel` |
-| 339 | 混沌 天蛇太祖 | 2018 | 混沌天蛇太祖 | 5 | 难 14.9 |  | `ChaosTianSheTiaZhuMainPanel` |
-| 340 | 艾辛格斯超进化 | 2019 | 暗战·艾辛格斯 | 5 | 难 15.3 | 拦截：名单 | `AiXinGeSiEvoMainPanel` |
-| 341 | 盖亚封王 | 2016 | 王·盖亚 | 5 | 难 15.6 | 有排名 | `GaiyaBeKingMainPanel` |
-| 342 | 逆势麒麟超进化 | 2018 | 恐魇·逆势麒麟 | 5 | 难 15.8 |  | `ContrarianKirinEvoMainPanel` |
-| 343 | 夜刃完全体 | 2017 | 冥王·夜刃绝 | 5 | 难 15.9 |  | `YeRenCompleteMainPanel` |
-| 344 | 圣魂迈尔斯超进化 | 2017 | 圣灵之魂迈尔斯 | 5 | 难 16 |  | `ShenghunMaiersiEvoMainPanel` |
-| 345 | 毁灭魔神超进化 | 2019 | 屠戮·毁灭魔神 | 5 | 难 16.6 | 拦截：名单 | `DevilOfDestructionSuperEvolutionMainPanel` |
-| 346 | 混沌埃兰 | 2017 | 混沌埃兰 | 5 | 难 16.6 |  | `HunDunAiLanMainPanel` |
-| 347 | 卡修斯封王 | 2016 | 王·卡修斯 | 5 | 难 17.4 |  | `BeKingofCassiusPanel` |
-| 348 | 机械精灵王 | 2017 | 马尔修斯 | 5 | 难 17.6 |  | `MachineELFKINGMainPanel` |
-| 349 | 咤克斯超进化放送 | 2016 | 魔王·咤克斯 | 5 | 难 17.6 | 有排名 | `ZhakesiSuperEvoMainPanel` |
-| 350 | 墨影星魂 | 2019 | 墨影星魂 | 5 | 难 18.4 | 拦截：名单 | `InkShadowStarSoulMainPanel` |
-| 351 | 混沌魔使超进化 | 2017 | 混沌魔尊 | 5 | 难 18.8 |  | `HundunmoshiEvoMainPanel` |
-| 352 | 精灵王雷伊 | 2016 | 王·雷伊 | 5 | 难 19.2 | 有排名 | `ElectricalKingPanel` |
-| 353 | 伊诺美丽 | 2017 | 伊诺美丽 | 5 | 难 19.5 | 拦截：名单 | `YinuomeiEvoMainPanel` |
-| 354 | 公主节活动A | 2019 | 时分公主 | 5 | 难 21.1 | 拦截：名单 | `PrincessFestivalWelfareActivityCollectPanel` |
-| 355 | 镇世龙威！龙系精灵王乔特鲁德 | 2016 | 王之哈莫 | 5 | 难 21.3 | 拦截：名单 | `DragonKingGertrudePanel` |
-| 356 | 斗皇完全体 | 2017 | 雷焰斗皇 | 5 | 难 21.4 |  | `FightingEmperorCompleteMainPanel` |
-| 357 | 白虎完全体 | 2017 | 圣尊啸傲·白虎 | 5 | 难 21.6 | 有排名 | `WhiteTigerCompMainPanel` |
-| 358 | 冰暗影精灵王 | 2017 | 柯尔霍德 | 5 | 难 25.9 | 拦截：时间 10 | `IceShadowKingMainPanel` |
-| 359 | 精灵王合体电火 | 2017 | 格劳恩斯 | 5 | 难 42.5 |  | `FireAndElectricityPetMainPanel` |
-| 360 | 墨染余香 霞姿月韵 | 2024 | 墨韵 | 4 | 易 1.8 | 拦截：名单；复用过 | `VIPDiscountByArticle20241108MainPanel` |
-| 361 | 轮盘星启 光耀天魂 | 2024 | 星辰万象·天启星魂 | 4 | 易 2.1 | 拦截：名单；复用过 | `TianQiXingHunEvoMainPanel` |
-| 362 | 贝利亚奥特曼输出 | 2024 | 贝利亚奥特曼 | 4 | 易 3.1 | 拦截：名单；复用过 | `AoTeMan_BeiLiYaMainPanel` |
-| 363 | 全民助力精灵-招财 | 2024 | 招财 | 4 | 易 4.1 | 拦截：名单；复用过；有排名 | `HelpingGodPetZhaoCaiMianPanel` |
-| 364 | 全民助力精灵 | 2025 | 紫幽 | 4 | 易 4.1 | 拦截：名单；复用过；有排名 | `HelpingGodPetZiYouMianPanel` |
-| 365 | 拉斯塔特 | 2019 | 拉斯塔特 | 4 | 中 8.5 | 拦截：时间 151；复用过 | `LaSiTaYaMainPanel` |
+| 319 | 玄武完全体 | 2017 | 万世北溟·玄武 | 5 | 难 13.3 | 有排名 | `BeiMingXuanwuCompleteMainPanel` |
+| 320 | 机甲布莱克完全体 | 2016 | 圣甲·布莱克 | 5 | 难 13.3 |  | `HolyArmorBlackCompleteMainPanel` |
+| 321 | 极鳞魔兽 | 2019 | 极鳞魔兽 | 5 | 难 13.4 | 拦截：名单 | `JILinDevilWorldMonsterMainPanel` |
+| 322 | 断空完全体 | 2017 | 冥王·断空烈 | 5 | 难 13.4 |  | `DuankongMainPanel` |
+| 323 | 赛伯斯特完全体 | 2018 | 异星装甲·赛伯斯特 | 5 | 难 13.5 |  | `CyberstallCompleteMainPanel` |
+| 324 | 圣羽天翔·英普瑞斯 | 2018 | 圣羽天翔·英普瑞斯 | 5 | 难 13.7 |  | `ShengYuTianXiangYingPriusMainPanel` |
+| 325 | 该隐混沌化 | 2018 | 该洛西斯 | 5 | 难 13.9 | 拦截：名单 | `GaiYinHunDunMainPanel` |
+| 326 | 圣灵守护奥斯卡 | 2017 | 圣灵守护奥斯卡 | 5 | 难 14 |  | `ShenglingAosikaMainPanel` |
+| 327 | 混沌蒂亚斯 | 2017 | 混沌蒂亚斯 | 5 | 难 14.2 |  | `ChaosTiasMainPanel` |
+| 328 | 圣钢·拉乌托 | 2018 | 圣钢·拉乌托 | 5 | 难 14.3 | 拦截：名单 | `SanSteelLaUtoMainPanel` |
+| 329 | 蜜雪儿 | 2019 | 蜜雪儿 | 5 | 难 14.4 |  | `MiXueErMainPanel` |
+| 330 | 春游节福利活动 | 2019 | 喔喔 | 5 | 难 14.4 |  | `SpringTourWelfareS1Panel` |
+| 331 | 春游节福利活动 | 2019 | 喔喔 | 5 | 难 14.4 |  | `SpringTourWelfareS4Panel` |
+| 332 | 玛法里奥超进化 | 2017 | 玛洛恩 | 5 | 难 14.4 |  | `MalfurionSuperMainPanel` |
+| 333 | 梦境之神完全体 | 2017 | 梦·赫尔墨斯 | 5 | 难 14.4 |  | `TheGodOfDreamsMainPanel` |
+| 334 | 杰洛恩超进化 | 2019 | 光天使·杰洛恩 | 5 | 难 14.5 | 拦截：名单 | `AngelOfLightJieEnLuoMainPanel` |
+| 335 | 圣光斯嘉丽 | 2017 | 圣光斯嘉丽 | 5 | 难 14.5 |  | `HolyLightScarlettMainPanel` |
+| 336 | 巨石灵王完全体 | 2019 | 天石灵皇·阿洛比斯 | 5 | 难 14.6 | 拦截：名单 | `GiantStoneSpiritKingMainPanel` |
+| 337 | 麒麟之女波西利亚 | 2018 | 波西利亚 | 5 | 难 14.8 | 拦截：名单 | `KirinDaughterPosillaMainPanel` |
+| 338 | 混沌 天蛇太祖 | 2018 | 混沌天蛇太祖 | 5 | 难 14.9 |  | `ChaosTianSheTiaZhuMainPanel` |
+| 339 | 艾辛格斯超进化 | 2019 | 暗战·艾辛格斯 | 5 | 难 15.3 | 拦截：名单 | `AiXinGeSiEvoMainPanel` |
+| 340 | 盖亚封王 | 2016 | 王·盖亚 | 5 | 难 15.6 | 有排名 | `GaiyaBeKingMainPanel` |
+| 341 | 逆势麒麟超进化 | 2018 | 恐魇·逆势麒麟 | 5 | 难 15.8 |  | `ContrarianKirinEvoMainPanel` |
+| 342 | 夜刃完全体 | 2017 | 冥王·夜刃绝 | 5 | 难 15.9 |  | `YeRenCompleteMainPanel` |
+| 343 | 圣魂迈尔斯超进化 | 2017 | 圣灵之魂迈尔斯 | 5 | 难 16 |  | `ShenghunMaiersiEvoMainPanel` |
+| 344 | 毁灭魔神超进化 | 2019 | 屠戮·毁灭魔神 | 5 | 难 16.6 | 拦截：名单 | `DevilOfDestructionSuperEvolutionMainPanel` |
+| 345 | 混沌埃兰 | 2017 | 混沌埃兰 | 5 | 难 16.6 |  | `HunDunAiLanMainPanel` |
+| 346 | 卡修斯封王 | 2016 | 王·卡修斯 | 5 | 难 17.4 |  | `BeKingofCassiusPanel` |
+| 347 | 机械精灵王 | 2017 | 马尔修斯 | 5 | 难 17.6 |  | `MachineELFKINGMainPanel` |
+| 348 | 咤克斯超进化放送 | 2016 | 魔王·咤克斯 | 5 | 难 17.6 | 有排名 | `ZhakesiSuperEvoMainPanel` |
+| 349 | 墨影星魂 | 2019 | 墨影星魂 | 5 | 难 18.4 | 拦截：名单 | `InkShadowStarSoulMainPanel` |
+| 350 | 混沌魔使超进化 | 2017 | 混沌魔尊 | 5 | 难 18.8 |  | `HundunmoshiEvoMainPanel` |
+| 351 | 精灵王雷伊 | 2016 | 王·雷伊 | 5 | 难 19.2 | 有排名 | `ElectricalKingPanel` |
+| 352 | 伊诺美丽 | 2017 | 伊诺美丽 | 5 | 难 19.5 | 拦截：名单 | `YinuomeiEvoMainPanel` |
+| 353 | 公主节活动A | 2019 | 时分公主 | 5 | 难 21.1 | 拦截：名单 | `PrincessFestivalWelfareActivityCollectPanel` |
+| 354 | 镇世龙威！龙系精灵王乔特鲁德 | 2016 | 王之哈莫 | 5 | 难 21.3 | 拦截：名单 | `DragonKingGertrudePanel` |
+| 355 | 斗皇完全体 | 2017 | 雷焰斗皇 | 5 | 难 21.4 |  | `FightingEmperorCompleteMainPanel` |
+| 356 | 白虎完全体 | 2017 | 圣尊啸傲·白虎 | 5 | 难 21.6 | 有排名 | `WhiteTigerCompMainPanel` |
+| 357 | 冰暗影精灵王 | 2017 | 柯尔霍德 | 5 | 难 25.9 | 拦截：时间 10 | `IceShadowKingMainPanel` |
+| 358 | 精灵王合体电火 | 2017 | 格劳恩斯 | 5 | 难 42.5 |  | `FireAndElectricityPetMainPanel` |
+| 359 | 墨染余香 霞姿月韵 | 2024 | 墨韵 | 4 | 易 1.8 | 拦截：名单；复用过 | `VIPDiscountByArticle20241108MainPanel` |
+| 360 | 轮盘星启 光耀天魂 | 2024 | 星辰万象·天启星魂 | 4 | 易 2.1 | 拦截：名单；复用过 | `TianQiXingHunEvoMainPanel` |
+| 361 | 贝利亚奥特曼输出 | 2024 | 贝利亚奥特曼 | 4 | 易 3.1 | 拦截：名单；复用过 | `AoTeMan_BeiLiYaMainPanel` |
+| 362 | 全民助力精灵-招财 | 2024 | 招财 | 4 | 易 4.1 | 拦截：名单；复用过；有排名 | `HelpingGodPetZhaoCaiMianPanel` |
+| 363 | 全民助力精灵 | 2025 | 紫幽 | 4 | 易 4.1 | 拦截：名单；复用过；有排名 | `HelpingGodPetZiYouMianPanel` |
+| 364 | 拉斯塔特 | 2019 | 拉斯塔特 | 4 | 中 8.5 | 拦截：时间 151；复用过 | `LaSiTaYaMainPanel` |
 <!-- 清单结束 -->

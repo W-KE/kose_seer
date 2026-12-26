@@ -31,6 +31,10 @@ const SOULS = {
   1317: { round: (b, s, o) => { if (b.roll(10)) b.inflict(o, FROSTBITE); } }, 2322: { sureSpecial: true }, 2132: { struck: (b, s, o) => { if (!b.boss && b.roll(1)) b.lose(o, o.pet.hp); } },
   2190: { boost: 1.01, take: () => .99 }, 2189: { round: (b, s) => { if (raised(s)) b.heal(s, max(s) / 10); } }, 300: { human: true, begin: (b, s) => { s.eff.noStatus ??= {}; } },
   2933: { enter: (s, first) => { if (first) s.eff.endure = endure(2, (b, me, o) => { dispel(o); clear(o); delete me.eff.endure; }); }, round: (b, s) => b.heal(s, (max(s) - s.pet.hp) / 2) }, 3043: { take: () => .5, haze: true },
+  // 冰之契约·阿克希亚“希”：受到的伤害（含固定伤害）第一回合减 20%，每多一回合再加 10%，最多 50%；无视对手的特防强化；一半几率伤害翻倍，没翻倍则下回合必定翻倍
+  3699: { begin: (b, s) => {
+    const soul = s.eff.soul, cut = Math.min(50, 20 + 10 * (b.round - s.arrived)), twice = !!soul.owed || b.roll(50); soul.owed = !twice; soul.boost = twice ? 2 : 1; soul.soak = cut; soul.take = () => 1 - cut / 100; s.eff.breach = { turns: 2 };
+  } },
   // 三主宠完全体：特性写着“boss无效”的部分按那句说明单独判断
   2947: { hurt: (b, s) => { for (const i of [1, 3]) b.shift(s, i, 1); }, round: (b, s) => b.heal(s, max(s) / 5) },
   2958: { enter: even, struck: (b, s, o, { m }) => { if (m.category === 2) b.heal(s, 250); else if (!b.boss) b.direct(o, 120); } },

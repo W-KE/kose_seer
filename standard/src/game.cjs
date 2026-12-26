@@ -1,6 +1,6 @@
 'use strict';
 const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Care = require('./care.cjs'), Bosses = require('./bosses.cjs'), Hatch = require('./hatch.cjs'), Clothes = require('./clothes.cjs'), Rewards = require('./rewards.cjs'), Tasks = require('./tasks.cjs'), Story = require('./story.cjs'), Daily = require('./daily.cjs'), Home = require('./home.cjs'), Materials = require('./materials.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
-const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Spet = require('./spet.cjs'), Trial = require('./trial.cjs'), SActivity = require('./sactivity.cjs'), NewYear = require('./new-year.cjs'), HolyPuni = require('./holy-puni.cjs'), Shengting = require('./shengting.cjs'), Towers = require('./towers.cjs'), Wish = require('./wish.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs'), Gear = require('./gear.cjs'), Dark = require('./dark.cjs'), Career = require('./career.cjs');
+const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Spet = require('./spet.cjs'), Trial = require('./trial.cjs'), SActivity = require('./sactivity.cjs'), NewYear = require('./new-year.cjs'), Akexiya = require('./akexiya.cjs'), HolyPuni = require('./holy-puni.cjs'), Shengting = require('./shengting.cjs'), Towers = require('./towers.cjs'), Wish = require('./wish.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs'), Gear = require('./gear.cjs'), Dark = require('./dark.cjs'), Career = require('./career.cjs');
 /** 告知最新赛尔豆数，客户端自己弹“获得多少” */
 const CHANGE_COINS = 11187;
 /** 部分主线看完后的抽奖面板：奖品只在官方服务端，这里报 4 次机会都用完，免得点了没反应。 */
@@ -295,7 +295,7 @@ const H = {
   1013(s, r) { const on = new Set(s.player.seen); for (let n = r.u32(); n-- && r.left >= 8;) { const i = r.u32(); if (r.u32() && i < 1600) on.add(i); else on.delete(i); } s.player.seen = [...on]; s.changed(); return zero(0); },
   42019: (s, r) => { s.setBit(r.u32(), r.u32()); return zero(0); },
   42036: (s, r) => { for (let n = r.u32(); n-- && r.left >= 3;) s.setBit(r.u16(), r.u8()); return zero(0); },
-  46046: (s, r) => { const n = Math.min(r.u32(), 5000), w = new Writer().u32(n); for (let i = 0; i < n; i++) { const id = r.u32(); if (id === Newcomer.FLAG) s.lastLesson = Newcomer.lastLesson(s.player); w.u32(MainPets.value(s.player, id) ?? Shengting.value(s.player, id) ?? Spet.value(s.player, id) ?? Trial.value(s.player, id) ?? NewYear.value(s.player, id) ?? Towers.value(s.player, id) ?? Wish.value(s.player, id) ?? HolyPuni.value(s.player, id) ?? SActivity.value(s.player, id) ?? Career.value(s.player, id) ?? s.player.forever[id] ?? (NO_DRAWS.has(id) ? DRAWS : 0)); } return w.done(); },
+  46046: (s, r) => { const n = Math.min(r.u32(), 5000), w = new Writer().u32(n); for (let i = 0; i < n; i++) { const id = r.u32(); if (id === Newcomer.FLAG) s.lastLesson = Newcomer.lastLesson(s.player); w.u32(MainPets.value(s.player, id) ?? Shengting.value(s.player, id) ?? Spet.value(s.player, id) ?? Trial.value(s.player, id) ?? Akexiya.value(s.player, id) ?? NewYear.value(s.player, id) ?? Towers.value(s.player, id) ?? Wish.value(s.player, id) ?? HolyPuni.value(s.player, id) ?? SActivity.value(s.player, id) ?? Career.value(s.player, id) ?? s.player.forever[id] ?? (NO_DRAWS.has(id) ? DRAWS : 0)); } return w.done(); },
   /** 与上一条相同，另一个入口。 */
   46057: (s, r) => H[46046](s, r),
   9003: s => u32(s.player.id, 0),
@@ -315,11 +315,11 @@ const H = {
     s.changed(); return new Writer().u32(g.panel).list(g.items, (w, [id, n]) => w.u32(id, n)).done();
   },
   /** 借用精灵的对战：编号，后面几个数是指定用哪几只，剧情里都是 0。 */
-  4517(s, r) { const id = r.u32(); if (Shengting.lend(s, id) || HolyPuni.lend(s, id)) return null; const t = !s.battle && Newcomer.trial(s.player, id); if (!t) return s.unknown(4517, id); s.reply(4517, zero(4)); s.beginBattle(t.pet, L.LENT, t.boss, t.bag); },
+  4517(s, r) { const id = r.u32(); if (Shengting.lend(s, id) || HolyPuni.lend(s, id)) return null; const t = !s.battle && (Akexiya.lent(s.player, id) || Newcomer.trial(s.player, id)); if (!t) return s.unknown(4517, id); if (t.code) return s.error(4517, t.code); s.changed(); s.reply(4517, zero(4)); s.beginBattle(t.pet || require('./bosses.cjs').create(t.boss), L.LENT, t.boss, t.bag); },
   /** 分配学习力点数：捕捉时间，体、攻、防、特攻、特防、速各加多少。 */
   45720(s, r) { const pet = s.ownPet(r.u32()), code = s.battle ? Newcomer.LOCKED : Newcomer.train(s.player, pet, r.rest()); if (code) return s.error(45720, code); s.changed(); return zero(4); },
   /* —— 三主宠与融合，规则见 main-pets.cjs、fusion.cjs —— */
-  ...MainPets.commands, ...Fusion.commands, ...Spet.commands, ...Trial.commands, ...NewYear.commands, ...Shengting.commands, ...Dark.commands, ...Towers.commands, ...Wish.commands, ...HolyPuni.commands, ...SActivity.commands, ...Career.commands,
+  ...MainPets.commands, ...Fusion.commands, ...Spet.commands, ...Trial.commands, ...NewYear.commands, ...Akexiya.commands, ...Shengting.commands, ...Dark.commands, ...Towers.commands, ...Wish.commands, ...HolyPuni.commands, ...SActivity.commands, ...Career.commands,
   /** 好几个玩法共用的两个命令，第一个数是哪个玩法；没列出的归精灵王的试炼。 */
   42395(s, r) { const [kind, a, b] = new Reader(r.b).rest(); if (Towers.has(kind)) return Towers.act(s, kind, a, b); if (kind === 109 && Wish.goods[a]) return Wish.buy(s, a); return Trial.commands[42395](s, r); },
   42396(s, r) { const [kind, floor] = new Reader(r.b).rest(); return Towers.has(kind) ? Towers.start(s, kind, floor) : Trial.commands[42396](s, r); },
@@ -371,7 +371,7 @@ class Session {
   grown(list) { this.reply(2508, L.updateProp(list.map(v => v[0]))); const learned = list.filter(v => v[1].learned.length).map(([pet, r]) => ({ pet, learned: r.learned })); if (learned.length) this.reply(2507, L.updateSkill(learned)); }
   exchange(cmd, id, n) {
     const career = this.battle ? null : Career.swap(this.player, id); if (career !== null) { if (career) return this.error(cmd, career); this.changed(); return u32(0, 0, 0, 0, 0, 0, 0); }
-    const own = this.battle ? null : Shengting.exchange(this.player, id) ?? MainPets.exchange(this.player, id); if (own?.code) return this.error(cmd, own.code);
+    const own = this.battle ? null : Shengting.exchange(this.player, id) ?? MainPets.exchange(this.player, id) ?? Akexiya.exchange(this.player, id, () => this.store.nextCatchTime(this.player)); if (own?.code) return this.error(cmd, own.code);
     // 带上精灵，客户端会重取它的资料；背包满时它会改放进待命背包，所以不带，等玩家打开背包再刷新
     if (own) { this.changed(); const pet = this.player.bag.length < 6 && own.pet; return u32(0, 0, 0, pet ? pet.id : 0, pet ? pet.catchTime : 0, own.items?.length || 0, ...(own.items || []).flat(), 0); }
     const mid = Shop.EXCHANGES[id]; if (!mid) return this.unknown(cmd, id);
@@ -416,14 +416,14 @@ class Session {
     if (b.boss?.lesson) { if (reward) Newcomer.won(p, b.boss.lesson); [...p.bag, ...p.reserve].forEach(P.heal); this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); return; } // 教学战没有经验和掉落，打完恢复
     if (b.boss?.holy?.lent) { HolyPuni.ended(p, b.boss, reward, b); this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); return; } // 借来的精灵没有经验和掉落
     if (b.boss?.sact?.lent) { const loot = SActivity.ended(p, b.boss, reward, b); this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); if (loot.length) this.reply(8004, L.award(loot)); return; } // 借来的精灵打的，没有经验和掉落
-    if (reward) { const p = b.me.pet; P.gainEv(p, b.foe.pet.id); const r = P.gainExp(p, b.reward()); this.reply(2508, L.updateProp([p])); if (r.learned.length) this.reply(2507, L.updateSkill([{ pet: p, learned: r.learned }])); }
+    if (reward && !b.boss?.akexiya?.lent) { const p = b.me.pet; P.gainEv(p, b.foe.pet.id); const r = P.gainExp(p, b.reward()); this.reply(2508, L.updateProp([p])); if (r.learned.length) this.reply(2507, L.updateSkill([{ pet: p, learned: r.learned }])); }
     if (reward) Daily.record(this.player, KIND.WIN, b.foe.pets.length); if (reward && b.boss?.map) Achieve.won(this.player, b.foe.pet.id, b.round);
     if (winner && this.wildIndex >= 0) this.wild[this.wildIndex] = null; this.wildIndex = -1; const loot = Materials.prize(p, b.prize);
     if (reward) { const got = Marks.spoils(p, b.foe.pet.level, !!b.boss?.map); if (b.boss?.map) loot.push(...got); } // 野生精灵给的泰坦之灵不弹提示，免得每场都要点
     if (reward && b.boss) { p.coins += b.boss.coins; const first = Bosses.beaten(p, b.boss); if (first) this.reply(41048, u32(b.boss.task, Bosses.COMPLETE)); if (first && b.boss.essence) loot.push([b.boss.essence, 1]); }
     else if (reward) { const item = MainPets.stone(p, b.foe.pet.id) || Materials.drop(p, b.foe.pet.id); if (item) loot.push([item, 1]); Shop.reward(p, b.foe.pet.level); }
     if (b.boss?.dark) loot.push(...Dark.ended(p, b.boss, reward));
-    if (b.boss?.shengting) loot.push(...Shengting.ended(p, b.boss, reward, b)); if (b.boss?.gate) loot.push(...MainPets.ended(p, b.boss, reward)); if (b.boss?.spet) loot.push(...Spet.ended(p, b.boss, reward, b)); if (b.boss?.sact) loot.push(...SActivity.ended(p, b.boss, reward, b)); if (reward && b.boss?.trial) Daily.record(p, KIND.TRIAL); if (b.boss?.trial) loot.push(...Trial.ended(p, b.boss, reward, this.allPets().some(x => x.id === b.boss.pet))); if (b.boss?.newYear) loot.push(...NewYear.ended(p, b.boss, reward)); if (b.boss?.career) loot.push(...Career.ended(p, b.boss, reward));
+    if (b.boss?.shengting) loot.push(...Shengting.ended(p, b.boss, reward, b)); if (b.boss?.akexiya) loot.push(...Akexiya.ended(p, b.boss, reward)); if (b.boss?.gate) loot.push(...MainPets.ended(p, b.boss, reward)); if (b.boss?.spet) loot.push(...Spet.ended(p, b.boss, reward, b)); if (b.boss?.sact) loot.push(...SActivity.ended(p, b.boss, reward, b)); if (reward && b.boss?.trial) Daily.record(p, KIND.TRIAL); if (b.boss?.trial) loot.push(...Trial.ended(p, b.boss, reward, this.allPets().some(x => x.id === b.boss.pet))); if (b.boss?.newYear) loot.push(...NewYear.ended(p, b.boss, reward)); if (b.boss?.career) loot.push(...Career.ended(p, b.boss, reward));
     const holy = b.boss?.holy && HolyPuni.ended(p, b.boss, reward, b, () => this.store.nextCatchTime(p)); if (holy) loot.push(...holy.items);
     const tower = b.boss?.tower && Towers.ended(p, b.boss, reward, b.round, () => this.store.nextCatchTime(p)); if (tower) loot.push(...tower.list.filter(([id]) => id !== 1)); /* 赛尔豆由下面的余额通知来弹 */
     if (reward && !b.boss) loot.push(...Career.spoils(p, b.foe.pet.id));
