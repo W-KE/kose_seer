@@ -18,14 +18,21 @@ const ADDED = [
   ['darkArenaGate', '暗黑武斗场', 'type="map">110', 'pet/head/169', 'texingqianghuamianban" x="280"', 150, 355, .9],
 ];
 const OBJECT = '<object name="', DEFINED = OBJECT + 'threePetUpgrade" tip=';
+/** 重建太空站（职业任务）和它的注入能量面板：按钮图 careerTaskBtn.swf 还在归档里，摆它的地图配置已经删掉，两个入口都补在传送舱。职业任务点了走官方控制器，没看过前置剧情的先看剧情。
+ * 注入能量面板官方只从第 338 期周报进得去，用闪光聚能量的道具图放一个。 */
+const CAREER = [
+  ['careerTaskBtn', '重建太空站', 'type="funcWithController">com.robot.app2.mapProcess.control.CareerTaskController:open', 360, 100, 1],
+  ['spaceStationEnergy', '注入能量', 'type="module">app/ElfStoryNationalReconstructionSpaceStationPanel', 290, 190, 1.5],
+], CABIN = '<map id="1">';
 /** [原文, 出现几次, 改成什么]。新图标写两处：点了做什么、摆在哪张地图的哪里。 */
 const EDITS = [
   ['type="func">threePetRedoBtn<', 2, APP + 'ThreePetRedoPanel<'],
-  [DEFINED, 1, ADDED.map(([name, tip, act]) => `${OBJECT}${name}" tip="${tip}" ${act}</object>\r\n    `).join('') + DEFINED],
+  [DEFINED, 1, ADDED.map(([name, tip, act]) => `${OBJECT}${name}" tip="${tip}" ${act}</object>\r\n    `).join('') + CAREER.map(([name, tip, act]) => `${OBJECT}${name}" tip="${tip}" ${act}</object>\r\n    `).join('') + DEFINED],
+  [CABIN, 1, CABIN + CAREER.map(([name, , , x, y, scale]) => `\r\n      ${OBJECT}${name}" x="${x}" y="${y}" isFlipHorizontally="0" scale="${scale}" time="" countID=""/>`).join('')],
   ...[...new Set(ADDED.map(v => v[4]))].map(near => [OBJECT + near, 1, ADDED.filter(v => v[4] === near).map(([name, , , , , x, y, scale]) => `${OBJECT}${name}" x="${x}" y="${y}" isFlipHorizontally="0" scale="${scale}" time="" countID=""/>\r\n      `).join('') + OBJECT + near]),
 ];
 /** 新图标的图：地址 → 归档里顶替的文件。 */
-const ALIASES = Object.fromEntries(ADDED.map(([name, , , image]) => [`/resource/forApp/mapobj/${name}.swf`, `/resource/${image}.swf`]));
+const ALIASES = Object.fromEntries([...ADDED.map(([name, , , image]) => [name, image]), ['spaceStationEnergy', 'item/doodle/icon/1700857']].map(([name, image]) => [`/resource/forApp/mapobj/${name}.swf`, `/resource/${image}.swf`]));
 const crc32 = b => { let c = ~0; for (const x of b) { c ^= x; for (let k = 8; k--;) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; };
 /** 换掉 ZIP 里一个文件的内容，其余文件的压缩数据原样搬过来。 */
 function replaceEntry(zip, name, change) {

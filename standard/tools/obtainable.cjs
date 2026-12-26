@@ -6,7 +6,7 @@
  */
 const fs = require('node:fs'), path = require('node:path'), { generated, root } = require('../src/config.cjs');
 /** 已经核对过的、会造出或改变精灵的源文件。bosses 和 gm 不给玩家发，store 里那只建号时会清空，super-evolution 和 hatch 在下面按规则算。 */
-const CHECKED = ['bosses', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'holy-puni', 'main-pets', 'new-year', 'newcomer', 'sactivity', 'shengting', 'spet', 'store', 'super-evolution', 'towers', 'trial', 'wish'];
+const CHECKED = ['bosses', 'career', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'holy-puni', 'main-pets', 'new-year', 'newcomer', 'sactivity', 'shengting', 'spet', 'store', 'super-evolution', 'towers', 'trial', 'wish'];
 /** S 级精灵关卡有面板的最后一个编号；之后的只有因子表，进不去。 */
 const LAST_PANEL = 203;
 const json = n => JSON.parse(fs.readFileSync(path.join(generated, n), 'utf8'));
@@ -14,7 +14,8 @@ const json = n => JSON.parse(fs.readFileSync(path.join(generated, n), 'utf8'));
 function load() {
   const P = require('../src/pets.cjs'), Main = require('../data/main-pets.json'); require('../src/main-pets.cjs'); // 后者会补上元素神殿的野生精灵
   const year = fs.existsSync(path.join(root, 'src/new-year.cjs')) ? require('../data/new-year.json') : null;
-  return { P, Main, year, Super: require('../src/super-evolution.cjs'), Spet: json('spet.json'), Trial: json('trial.json'), SActivity: json('sactivity.json'), open: require('../data/sactivity.json').open, Towers: json('towers.json'), Wish: json('wish.json'), Tasks: json('tasks.json'), extra: require('../data/tasks.json'), Story: json('story.json'), book: json('book.json'), essences: json('essences.json'), shop: json('shop.json'), care: json('care.json'), Achieve: json('achieve.json'), Daily: json('daily.json'), bosses: require('../data/bosses.json').bosses, Collect: require('../src/collect.cjs').GROUPS, Newcomer: require('../data/newcomer.json'), Materials: require('../src/materials.cjs'), dark: require('../src/dark.cjs').all };
+  const career = fs.existsSync(path.join(root, 'src/career.cjs')) ? require('../data/career.json') : null;
+  return { P, Main, year, career, Super: require('../src/super-evolution.cjs'), Spet: json('spet.json'), Trial: json('trial.json'), SActivity: json('sactivity.json'), open: require('../data/sactivity.json').open, Towers: json('towers.json'), Wish: json('wish.json'), Tasks: json('tasks.json'), extra: require('../data/tasks.json'), Story: json('story.json'), book: json('book.json'), essences: json('essences.json'), shop: json('shop.json'), care: json('care.json'), Achieve: json('achieve.json'), Daily: json('daily.json'), bosses: require('../data/bosses.json').bosses, Collect: require('../src/collect.cjs').GROUPS, Newcomer: require('../data/newcomer.json'), Materials: require('../src/materials.cjs'), dark: require('../src/dark.cjs').all };
 }
 /** 道具 → 最多能攒到几个；能反复得到的是 Infinity。只管精元、因子、进化材料这些会变成精灵的。 */
 function items(R) {
@@ -47,6 +48,7 @@ function direct(R, have) {
   for (const id of R.year?.pets.list || []) add(id, '活动', '欢喜元旦节');
   add(300, '活动', '圣灵谱尼第六关通关');
   for (const id of R.open) { const d = R.SActivity.designs[id]; if (!d.origin) add(d.power.pet, '活动', d.name); }
+  for (const j of R.career?.jobs || []) add(j.pet, '活动', `重建太空站（${j.name}兑换）`);
   return out;
 }
 /** 要先有别的精灵才行的：{ need 每组至少有一只, to, how, note }。 */

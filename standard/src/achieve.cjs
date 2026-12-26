@@ -17,7 +17,7 @@ const AGAIN = { 319: 538, 328: 855 }, beat = (p, pet) => wins(p, pet) > 0;
 const CHECKS = {
   ...Object.fromEntries(SPT.map(b => [b, (p, task) => AGAIN[task] ? wins(p, AGAIN[task]) > 1 : done(p, task)])),
   10: (p, t, rule) => rule === 1 && done(p, GAIA), 14: (p, pet) => !!p.swift?.[pet], 21: (p, t, rule) => rule === 5 ? beat(p, t) : done(p, t),
-  31: beat, 39: beat, 50: beat, 52: beat, 57: beat, [RANK]: (p, t, rule) => rule <= (p.rank || 0),
+  124: (p, t, rule) => !!p.career?.titles?.[rule], 31: beat, 39: beat, 50: beat, 52: beat, 57: beat, [RANK]: (p, t, rule) => rule <= (p.rank || 0),
 };
 const has = (p, branch, rule) => !!p.achieved?.[branch]?.includes(rule);
 function* completed(p) { for (const [b, list] of Object.entries(p.achieved ?? {})) for (const r of branches[b]?.rules || []) if (list.includes(r.id)) yield [+b, r]; }

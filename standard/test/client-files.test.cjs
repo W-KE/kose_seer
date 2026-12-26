@@ -7,10 +7,10 @@ function unzip(b) {
   for (let i = b.readUInt16LE(end + 10); i--;) { const n = b.readUInt16LE(p + 28), at = b.readUInt32LE(p + 42); assert.equal(b.toString('latin1', at, at + 4), 'PK\x03\x04'); const from = at + 30 + b.readUInt16LE(at + 26) + b.readUInt16LE(at + 28), d = b.subarray(from, from + b.readUInt32LE(p + 20)), v = b.readUInt16LE(p + 10) ? zlib.inflateRawSync(d) : d; assert.equal(v.length, b.readUInt32LE(p + 24)); out.set(b.toString('utf8', p + 46, p + 46 + n), v); p += 46 + n + b.readUInt16LE(p + 30) + b.readUInt16LE(p + 32); }
   assert.equal(p, end); return out;
 }
-test('场景配置：“三主宠进阶”改成打开官方的三主宠面板，补五个新图标，别的文件和别的图标一字不差', () => {
+test('场景配置：“三主宠进阶”改成打开官方的三主宠面板，补五个新图标和太空站的两个入口，别的文件和别的图标一字不差', () => {
   const raw = fs.readFileSync(path.join(client, Fix.FILE)), old = unzip(raw), now = unzip(Fix.fix(raw)); assert.deepEqual([...now.keys()], [...old.keys()]);
   for (const [name, v] of old) if (name !== Fix.ENTRY) assert.ok(v.equals(now.get(name)), name);
-  const lines = m => m.get(Fix.ENTRY).toString('utf8').split('\n'), before = lines(old), added = Object.keys(Fix.ALIASES).map(f => path.basename(f, '.swf')), rest = lines(now).filter(l => !added.some(n => l.includes(`name="${n}"`))), changed = rest.filter((l, i) => l !== before[i]); assert.equal(rest.length, before.length); assert.equal(lines(now).length, before.length + added.length * 2);
+  const lines = m => m.get(Fix.ENTRY).toString('utf8').split('\n'), before = lines(old), added = [...Object.keys(Fix.ALIASES).map(f => path.basename(f, '.swf')), 'careerTaskBtn'], rest = lines(now).filter(l => !added.some(n => l.includes(`name="${n}"`))), changed = rest.filter((l, i) => l !== before[i]); assert.equal(rest.length, before.length); assert.equal(lines(now).length, before.length + added.length * 2);
   assert.equal(changed.length, 2); for (const l of changed) assert.match(l, /name="(threePetUpgrade|ThreePetRedoBtn)".*type="module">app\/ThreePetRedoPanel</); assert.ok(fs.existsSync(path.join(client, 'module/com/robot/module/app/ThreePetRedoPanel.swf')));
 });
 test('任务档案缺的页图：长度对得上，导出 item 类，字节码能完整解析，里面有 party 和 tab', () => {
