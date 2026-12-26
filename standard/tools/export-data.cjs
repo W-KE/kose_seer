@@ -329,6 +329,7 @@ function exportWish(box) {
 /**
  * S 级活动模板（SActivity* 面板）。designs 按活动编号：tasks 是各关（mould 关卡种类，args 规则参数，forever、daily 是面板来读的计数编号，bosses 对手），
  * value 是通关进度的编号；power 是拿到精灵后的能力提升（刻印、特性、第五技能用 item 换，gain 是领取情况的编号，times 是今天挑战次数的编号）。
+ * tickets 是通行证小关卡（配置里的 NotPassMould，打赢两只给 item 这种通行证），只有部分活动有。
  * probs 是能力提升掉道具的数量和概率：三个对手依次占两个数量（最少、最多）。
  */
 function exportSActivity(pets) {
@@ -336,9 +337,10 @@ function exportSActivity(pets) {
   for (const m of body.matchAll(/<ProbID\s([^>]*)>/g)) { const a = attributes(m[1]); probs[a.ID] = { count: numbers(a.ProbNum), odds: numbers(a.Prob) }; }
   for (const m of body.matchAll(/<Design\s([^>]*)>([\s\S]*?)<\/Design>/g)) {
     const a = attributes(m[1]), head = tag(m[2], 'Tasks'), power = m[2].match(/<Power>([\s\S]*?)<\/Power>/)?.[1] || '', c = tag(power, 'Cehua'), h = tag(power, 'Houtai'), cover = m[2].match(/<Cover>([\s\S]*?)<\/Cover>/)?.[1] || '', front = tag(cover, 'Cehua'), back = tag(cover, 'Houtai');
+    const pass = m[2].match(/<NotPassMould>([\s\S]*?)<\/NotPassMould>/)?.[1] || '', pc = tag(pass, 'Cehua'), ph = tag(pass, 'Houtai');
     if (!head.TaskValue || !pets[c.MonsterID]) continue;
     const tasks = [...m[2].matchAll(/<Mould>([\s\S]*?)<\/Mould>/g)].map(x => { const q = tag(x[1], 'Cehua'), s = tag(x[1], 'Houtai'); return { id: +q.TaskId, mould: +q.MouldId || 0, args: numbers(q.Args), forever: numbers(s.Forever), daily: numbers(s.Daily), bosses: numbers(q.BossId), ...(+q.ResType && { res: +q.ResType }) }; }).sort((x, y) => x.id - y.id);
-    designs[a.ID] = { name: (a.Desc || '').replace(/^\d+\s*/, ''), style: +head.Style, value: +head.TaskValue, tasks, evolve: +back.SuperEvolveID || 0, origin: +front.OriginMonsterID || +back.OriginMonsterID || 0, power: { pet: +c.MonsterID, mark: +c.MintmarkID || 0, se: +h.NewSeID || 0, item: +c.ItemID, count: numbers(c.ItemCount), prob: +c.ProbID, gain: +h.GainValue, times: +h.TimesValue, normal: +c.NotVipTimes } };
+    designs[a.ID] = { name: (a.Desc || '').replace(/^\d+\s*/, ''), style: +head.Style, value: +head.TaskValue, tasks, ...(pass && { tickets: { args: numbers(pc.Args), forever: numbers(ph.Forever), daily: numbers(ph.Daily), bosses: numbers(pc.BossId), item: +pc.Items } }), evolve: +back.SuperEvolveID || 0, origin: +front.OriginMonsterID || +back.OriginMonsterID || 0, power: { pet: +c.MonsterID, mark: +c.MintmarkID || 0, se: +h.NewSeID || 0, item: +c.ItemID, count: numbers(c.ItemCount), prob: +c.ProbID, gain: +h.GainValue, times: +h.TimesValue, normal: +c.NotVipTimes } };
   }
   return { designs, probs };
 }

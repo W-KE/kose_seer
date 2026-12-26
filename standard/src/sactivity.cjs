@@ -8,7 +8,8 @@
  *   op(c, op, arg) 一次操作，返回 { code } 出错提示、{ reply } 回包内容、{ fight } 开打，或什么都不返回（回 4 个 0）；
  *   ended(c, won, battle, tag) 打完一场，返回得到的 [[道具, 数量]]。
  * c 是这一关的上下文：p 玩家，id 活动，d 配置，t 这一关的配置，args 规则参数，s 存档里这一关的状态，used() 今天用掉几次，use() 记一次，pass() 通关，random。
- * fight：{ pet 对手, tier 强度档, lent? 借给玩家的精灵, team? 出战的自己精灵, soften? 对手伤害打几折, limit? 回合上限, rules?, hooks?, tag? 打完原样带回, started? 确实开打时调用（扣次数） }。
+ * fight：{ pet 对手, tier 强度档, hp? 和 status? 改掉这一档的体力、属性技能个数, lent? 借给玩家的精灵, team? 出战的自己精灵, soften? 对手伤害打几折, limit? 回合上限, rules?, hooks?, tag? 打完原样带回, started? 确实开打时调用（扣次数） }。
+ * 有的活动另有通行证小关卡（配置的 tickets，接口同关卡，见 sactivity/tickets.cjs），不分先后、不算通关进度。
  * 日期按北京时间，与客户端一致。
  */
 const path = require('node:path'), fs = require('node:fs'), P = require('./pets.cjs'), L = require('./layouts.cjs'), Marks = require('./marks.cjs'), Daily = require('./daily.cjs'), Super = require('./super-evolution.cjs'), Bosses = require('./bosses.cjs'), { generated } = require('./config.cjs'), Codes = require('./sactivity-codes.cjs'), Rule = require('../data/sactivity.json');
@@ -18,6 +19,10 @@ const { designs, probs } = require(path.join(generated, 'sactivity.json'));
 const MAIN = 45759, RECEIVE = 10, EXCHANGE = { 1: 'mark', 2: 'fifth', 3: 'trait' }, FIGHT = 4, OK = Buffer.alloc(4), DAY = 86400, UP = 'up';
 const moulds = {};
 for (const f of fs.readdirSync(path.join(__dirname, 'sactivity'))) { const m = f.match(/^m(\d+)\.cjs$/); if (m) moulds[m[1]] = require(`./sactivity/${f}`); }
+const Tickets = require('./sactivity/tickets.cjs'), TICKET = 'ticket';
+for (const d of Object.values(designs)) if (d.tickets) d.tickets.id = TICKET;
+/** 一关归哪个模块管；活动的全部关卡连通行证小关卡。 */
+const mouldOf = t => t.id === TICKET ? Tickets : moulds[t.mould], stagesOf = d => d.tickets ? [...d.tasks, d.tickets] : d.tasks;
 /** 每一关的种类都做好了的活动。别的活动读不到任何东西，发命令也不理。 */
 const playable = Object.fromEntries(Object.entries(designs).filter(([, d]) => d.tasks.length && d.tasks.every(t => moulds[t.mould])));
 const clock = { now: () => Math.floor(Date.now() / 1000) }, today = () => Math.floor((clock.now() + 8 * 3600) / DAY);
@@ -35,8 +40,8 @@ for (const [id, d] of Object.entries(playable)) {
   counters.set(d.value, p => peek(p, id).done);
   if (d.power.gain) counters.set(d.power.gain, p => peek(p, id).gain);
   if (d.power.times) counters.set(d.power.times, p => usedToday(peek(p, id), UP));
-  for (const t of d.tasks) {
-    const m = moulds[t.mould];
+  for (const t of stagesOf(d)) {
+    const m = mouldOf(t);
     t.forever.forEach((n, i) => counters.set(n, p => m.forever(context(p, id, t, false))[i] || 0));
     t.daily.forEach((n, i) => counters.set(n, p => { const c = context(p, id, t, false); return (m.daily ? m.daily(c)[i] : i ? 0 : c.used()) || 0; }));
     if (m.info) infos.push(p => m.info(context(p, id, t, false)));
@@ -44,13 +49,15 @@ for (const [id, d] of Object.entries(playable)) {
 }
 /** 面板读的计数；不归这里管的返回 undefined。 */
 const value = (p, n) => counters.get(n)?.(p);
+/** 几个种类共用的玩家资料编号：各读各的，以玩家最近操作的那一关为准。 */
+const recent = new WeakMap(), SHARED = 1025;
 /** 玩家资料里的几个数；不归这里管的返回 undefined。 */
-function info(p, n) { for (const f of infos) { const v = f(p)[n]; if (v !== undefined) return v; } return undefined; }
+function info(p, n) { const [id, t] = recent.get(p) || [], mine = t && mouldOf(t).info; if (mine) { const v = mine(context(p, id, t, false))[n]; if (v !== undefined) return v; if (n === SHARED) return 0; } for (const f of infos) { const v = f(p)[n]; if (v !== undefined) return v; } return undefined; }
 /** 对手的四个技能：最晚学会的 n 个属性技能，其余是最晚学会的攻击技能。 */
 function movesOf(pet, n) { const all = P.pets[pet].moves.map(m => m[0]).filter(id => P.moves[id]), status = all.filter(id => P.moves[id].category === 4), hits = all.filter(id => P.moves[id].category !== 4); return [...n ? status.slice(-n) : [], ...hits.slice(n - 4)]; }
 /** tier 是 data/sactivity.json 里的强度档。 */
 function boss(id, tid, f) {
-  const v = Rule.foes[f.tier], hooks = { ...f.hooks, boost: v.hit * (f.soften ?? 1) };
+  const v = { ...Rule.foes[f.tier], ...f.hp && { hp: f.hp }, ...f.status !== undefined && { status: f.status } }, hooks = { ...f.hooks, boost: v.hit * (f.soften ?? 1) };
   return { pet: f.pet, level: 100, hp: v.hp, moves: movesOf(f.pet, v.status), rules: { noEqualize: true, noPercent: true, ...f.rules }, hooks, limit: f.limit || 0, coins: 0, exp: f.lent ? 0 : Math.floor((P.pets[f.pet].exp || 50) * 100 / 7), sact: { id: +id, task: tid, tag: f.tag, lent: !!f.lent } };
 }
 /** 借给玩家的精灵：满级、体力全满，技能是最晚学会的四个。 */
@@ -63,7 +70,7 @@ function start(s, cmd, id, tid, f) {
 /** 打完一场，返回得到的 [[道具, 数量]]。 */
 function ended(p, { sact: { id, task, tag } }, won, battle, random = Math.random) {
   if (task === UP) return won ? drop(p, designs[id].power, tag, random) : [];
-  const t = designs[id].tasks.find(x => x.id === task), got = moulds[t.mould].ended(context(p, id, t, true, random), won, battle, tag) || [];
+  const t = stagesOf(designs[id]).find(x => x.id === task), got = mouldOf(t).ended(context(p, id, t, true, random), won, battle, tag) || [];
   for (const [item, n] of got) p.items[item] = (p.items[item] || 0) + n; return got;
 }
 /** 能力提升的掉落：第 i 个对手给 count[2i] 到 count[2i+1] 个，概率从少到多排在 odds 里。 */
@@ -92,11 +99,11 @@ function main(s, id, op) {
 }
 /** 关卡命令：活动、第几关、操作、参数。 */
 function task(cmd, s, r) {
-  const id = r.u32(), tid = r.u32(), op = r.u32(), arg = r.u32(), p = s.player, d = playable[id], t = d?.tasks.find(x => x.id === tid);
-  if (!t || moulds[t.mould].cmd !== cmd) return s.unknown(cmd, `${id}/${tid}/${op}`); if (s.battle || tid > peek(p, id).done + 1) return s.error(cmd, UNMET);
-  const c = context(p, id, t, true), out = moulds[t.mould].op(c, op, arg) || {}; if (out.code) return s.error(cmd, out.code);
-  if (out.fight) return void start(s, cmd, id, tid, out.fight); s.changed(); s.reply(cmd, out.reply || OK);
+  const id = r.u32(), tid = r.u32(), op = r.u32(), arg = r.u32(), p = s.player, d = playable[id], extra = cmd === Tickets.cmd, t = extra ? tid === 1 && d?.tickets : d?.tasks.find(x => x.id === tid);
+  if (!t || mouldOf(t).cmd !== cmd) return s.unknown(cmd, `${id}/${tid}/${op}`); if (s.battle || !extra && tid > peek(p, id).done + 1) return s.error(cmd, UNMET);
+  recent.set(p, [id, t]); const c = context(p, id, t, true), out = mouldOf(t).op(c, op, arg) || {}; if (out.code) return s.error(cmd, out.code);
+  if (out.fight) return void start(s, cmd, id, t.id, out.fight); s.changed(); s.reply(cmd, out.reply || OK);
 }
 const commands = { [MAIN](s, r) { const id = r.u32(), op = r.u32(); if (!playable[id]) return s.unknown(MAIN, `${id}/${op}`); if (s.battle) return s.error(MAIN, UNMET); main(s, id, op); } };
-for (const m of Object.values(moulds)) commands[m.cmd] ??= (s, r) => { task(m.cmd, s, r); };
+for (const m of [...Object.values(moulds), Tickets]) commands[m.cmd] ??= (s, r) => { task(m.cmd, s, r); };
 module.exports = { designs, playable, moulds, Rule, probs, ...Codes, UP, clock, value, info, movesOf, context, ended, commands };
