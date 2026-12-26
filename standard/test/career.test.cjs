@@ -64,3 +64,19 @@ test('注入能量的来源：火炎贝另掉火焰能量，闪光塔奇拉顿�
   s.beginBattle(P.create(2210, 5, 0), 3); over(); assert.equal(count(1700857), 1); assert.deepEqual(C.spoils(p, 38, () => 0), [[400798, 1]]); assert.deepEqual(C.spoils(p, 38, () => .99), []);
   p.career.energy.level = 3; assert.deepEqual(C.spoils(p, 38, () => 0), []); assert.deepEqual(C.rare(p, 15), []);
 });
+/** 1104 的数量是两个字节。 */
+const order = (t, product, n = 1) => { const b = Buffer.alloc(6); b.writeUInt32BE(product); b.writeUInt16BE(n, 4); return t.call.raw(1104, b).find(m => m.cmd === 1104).result; };
+test('快速完成：前置考验 2 钻走兑换 7721，任务花券走 43677，做完的不再收券', t => {
+  const env = setup(t), { p, op, code, read, count } = env; p.diamonds = 100; assert.equal(code(2901, C.QUICK_INTRO), C.NO_ITEM); assert.equal(order(env, 246113), 0); assert.notEqual(order(env, 246113), 0); assert.equal(p.diamonds, 98);
+  assert.equal(code(2901, C.QUICK_INTRO), 0); assert.equal(read(8505), 15); assert.deepEqual([count(C.ALL), count(C.COMMON_TICKET)], [5, 0]); assert.equal(code(2901, C.QUICK_INTRO), C.TAKEN);
+  op(7, MECH); assert.equal(op(1, 2), C.NO_ITEM); order(env, 246114); assert.equal(p.diamonds, 93); assert.equal(op(1, 2), 0); assert.equal(count(C.JOB_TICKET), 0); order(env, 246114); assert.equal(op(1, 2), C.TAKEN); assert.equal(count(C.JOB_TICKET), 1);
+  assert.equal(count(medal(MECH)), 0); assert.equal(op(1, 1), 0); order(env, 246114); assert.equal(op(1, 3), 0); assert.deepEqual([count(medal(MECH)), count(C.ALL)], [1, 11]);
+  order(env, 246113); assert.equal(op(2, 4), 0); assert.equal(count(C.ALL), 12); assert.equal(read(15844), 0b1111 << 9); assert.equal(op(2, 5), C.UNMET);
+});
+test('钻石买勋章和能量：买几个换几个', t => {
+  const env = setup(t), { p, call, code, count } = env; p.diamonds = 100;
+  for (const [exchange, product, item, price] of [[7727, 246116, C.ALL, 2], [7728, 246093, medal(FIRE), 20], [7730, 246095, medal(MECH), 20], [7774, 246119, 1700857, 1], [7775, 246120, 400006, 1], [7776, 246121, 400798, 1], [7777, 246118, 400008, 1]]) {
+    const before = p.diamonds; assert.equal(order(env, product, 2), 0, String(product)); assert.equal(before - p.diamonds, price * 2);
+    assert.equal(code(2904, exchange, 3), C.NO_ITEM); const reply = nums(call(2904, exchange, 2).find(m => m.cmd === 2904).body); assert.deepEqual(reply.slice(5, 8), [1, item, 2]); assert.equal(count(item), 2);
+  }
+});

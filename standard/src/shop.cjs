@@ -2,8 +2,8 @@
 /** 商店：价格照官方表；只卖服务端已经支持使用的东西（精灵胶囊、对战药剂、升级秘药、能量珠、形态胶囊、培养道具、服装、家具），免得买到没用的商品。 */
 const path = require('node:path'), P = require('./pets.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Care = require('./care.cjs'), { isCloth, FREE } = require('./clothes.cjs'), { isFurniture } = require('./home.cjs'), Resist = require('./resist.cjs'), Marks = require('./marks.cjs'), Stones = require('./stones.cjs'), { generated } = require('./config.cjs');
 const { coins, diamonds, max, rooms } = require(path.join(generated, 'shop.json'));
-/** 重建太空站换职业要先花钻石买一张券（中间物品），再用兑换 7720 收走。主程序商品表里有这件，导出时没收。 */
-diamonds[246115] = { item: 1707559, mid: 1707559, price: 30, ticket: true };
+/** 重建太空站的钻石按钮：先花钻石买一张券（中间物品），再由活动收走，见 career.cjs。商品编号、券和价格照官方商品表（导出时没收这些）；最后一个数是最多持有几张。 */
+for (const [product, mid, price, ticket] of [[246113, 1707557, 2, 1], [246114, 1707558, 5, 1], [246115, 1707559, 30, 1], [246116, 1707560, 2, 999], ...[0, 1, 2, 3].map(i => [246093 + i, 1707532 + i, 20, 999]), ...[0, 1, 2, 3].map(i => [246118 + i, 1707567 + i, 1, 999])]) diamonds[product] = { item: mid, mid, price, ticket };
 /** 精灵胶囊倍率，取自官方物品表的 Bonus。时空类胶囊只能在特定场景用，不收。 */
 const BALLS = { 300001: 1, 300002: 1.5, 300003: 2, 300004: 3, 300006: 256, 300658: 256 };
 /** 客户端对这些结果码有现成提示：已下架、赛尔豆不足、钻石不足、数量出错、不能拥有过多。 */
@@ -26,7 +26,7 @@ function buyRoom(p, id, n) {
   if (!rooms[id]) return GONE; const bad = check(p, id, n); if (bad) return bad; if (p.coins < rooms[id] * n) return NO_COINS; p.coins -= rooms[id] * n; p.items[id] = own(p, id) + n; return 0;
 }
 function buyWithDiamonds(p, product, n) {
-  const g = diamonds[product]; if (!g || !g.ticket && !usable(g.item)) return GONE; const bad = g.ticket ? n !== 1 && BAD_COUNT || own(p, g.mid) && TOO_MANY : check(p, g.item, n, g.mid ? own(p, g.mid) : 0); if (bad) return bad;
+  const g = diamonds[product]; if (!g || !g.ticket && !usable(g.item)) return GONE; const bad = g.ticket ? (n < 1 || n > g.ticket) && BAD_COUNT || own(p, g.mid) + n > g.ticket && TOO_MANY : check(p, g.item, n, g.mid ? own(p, g.mid) : 0); if (bad) return bad;
   if (p.diamonds < g.price * n) return NO_DIAMONDS; p.diamonds -= g.price * n; const id = g.mid || g.item; p.items[id] = own(p, id) + n; return 0;
 }
 const MIDS = Object.fromEntries(Object.values(diamonds).filter(g => g.mid).map(g => [g.mid, g.item]));

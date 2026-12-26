@@ -13,6 +13,10 @@ const ALL = 1707527, OK = Buffer.alloc(4), INIT_DONE = 22997, JOBS = 4, ACCEPT =
 /** 43677 里四个职业各用一个类别：消防员 6、急救师 8、机械师 9、护卫队 10。43678 的类别：1 公共商店，2～5 四个职业的专属奖励。 */
 /** 换职业的花费在兑换 7720 里收：一张钻石券和全能勋章，收完置位 17769，43677 换过去时清掉。 */
 const CHANGE_EXCHANGE = 7720, TICKET = 1707559, PAID = 17769;
+/** 钻石按钮买到的券。快速完成：任务发 43677 类别 1（职业任务第几步）、2（全民任务第几项），前置考验走兑换 7721。 */
+const QUICK_JOB = 1, QUICK_COMMON = 2, QUICK_INTRO = 7721, COMMON_TICKET = 1707557, JOB_TICKET = 1707558;
+/** 买勋章和能量：兑换编号（2904 带数量）→ [收哪种券, 给什么]。7727 全能勋章，7728～7731 四种职业勋章，7774～7777 按面板里能量柱的顺序。 */
+const BUY = { 7727: [1707560, ALL], ...Object.fromEntries(Rule.jobs.map((j, i) => [7728 + i, [1707532 + i, j.medal]])), ...Object.fromEntries([1707568, 1707569, 1707570, 1707567].map((t, i) => [7774 + i, [t, Rule.energy.items[i]]])) };
 const STEP = { 6: 1, 8: 2, 9: 3, 10: 4 }, SHOP = 1;
 const clock = { now: () => Math.floor(Date.now() / 1000) };
 /** 1970-01-01 是周四，加 3 天后按周一起算。 */
@@ -64,6 +68,13 @@ function ended(p, { career: { region } }, won) {
   if (f.field === 'intro') { own(p).intro |= bit; return own(p).intro === bits(0, f.pets.length) && !own(p).introPaid ? (own(p).introPaid = 1, Rewards.give(p, Rule.reward.intro)) : []; }
   if (f.field === 'common') progress(p).common |= bit; else progress(p).jobs[f.job - 1] |= bit; return settle(p);
 }
+/** 花券直接完成一步职业任务或一项全民任务。做完的不收券。 */
+function quick(p, kind, n) {
+  const c = own(p), d = progress(p), mine = kind === QUICK_JOB, ticket = mine ? JOB_TICKET : COMMON_TICKET;
+  const step = mine ? STEPS[c.job - 1]?.[n - 1] : COMMON[n - 1]; if (!step) return { code: UNMET };
+  const mask = mine ? bits(...step) : masks([step])[0]; if (((mine ? d.jobs[c.job - 1] : d.common) & mask) === mask) return { code: TAKEN }; if (!p.items[ticket]) return { code: NO_ITEM };
+  p.items[ticket]--; if (mine) d.jobs[c.job - 1] |= mask; else d.common |= mask; return { code: 0, list: settle(p) };
+}
 /** 43677：类别, 参数。返回 { code, list }。 */
 function task(p, kind, n) {
   const c = own(p), d = progress(p);
@@ -71,15 +82,23 @@ function task(p, kind, n) {
   if (kind === CHANGE) { if (!c.job || c.job === n || n < 1 || n > JOBS || !p.bits[PAID]) return { code: UNMET }; delete p.bits[PAID]; c.job = n; return { code: 0 }; }
   if (kind === ACCEPT) { d.accepted = n; return { code: 0 }; }
   if (kind === STONES && n === 1) { d.common |= bits(COMMON[0][0]); return { code: 0, list: settle(p) }; }
+  if (kind === QUICK_JOB || kind === QUICK_COMMON) return quick(p, kind, n);
   const job = STEP[kind]; if (!job || job !== c.job) return { code: UNMET };
   // 客户端只为对话和点一点的步骤发包：打架的步骤由对战结果记，不能从这里交
   const step = STEPS[job - 1][n - 1]; if (!step || Rule.fights.some(f => f.field === 'job' && f.job === job && f.bit === step[0])) return { code: UNMET };
   d.jobs[job - 1] |= bits(...step); return { code: 0, list: settle(p) };
 }
-/** 2901 里归这个活动的两种兑换：换职业的花费和注入能量。不归这里管的返回 null，否则返回结果码。 */
-function swap(p, id) {
-  if (id === CHANGE_EXCHANGE) return pay(p); const i = id - INJECT, item = Rule.energy.items[i]; if (!item) return null; const e = energy(p);
-  if (!collecting(p) || e.poured[i] >= FULL) return UNMET; if (!p.items[item]) return NO_ITEM; p.items[item]--; e.poured[i]++; return 0;
+/** 直接过前置考验：和打完四场一样，奖励照发。 */
+function skipIntro(p) {
+  const all = bits(0, where(Rule.fights[0].region).pets.length); if (own(p).intro === all) return { code: TAKEN }; if (!p.items[COMMON_TICKET]) return { code: NO_ITEM };
+  p.items[COMMON_TICKET]--; own(p).intro = all; if (own(p).introPaid) return { items: [] }; own(p).introPaid = 1; return { items: Rewards.give(p, Rule.reward.intro) };
+}
+/** 2901、2904 里归这个活动的兑换。不归这里管的返回 null，否则返回 { code } 或换到的 { items }。 */
+function swap(p, id, n = 1) {
+  if (id === CHANGE_EXCHANGE) return { code: pay(p), items: [] }; if (id === QUICK_INTRO) return skipIntro(p);
+  if (BUY[id]) { const [ticket, item] = BUY[id]; if (n < 1 || (p.items[ticket] || 0) < n) return { code: NO_ITEM }; p.items[ticket] -= n; return { items: Rewards.give(p, [[item, n]]) }; }
+  const i = id - INJECT, item = Rule.energy.items[i]; if (!item) return null; const e = energy(p);
+  if (!collecting(p) || e.poured[i] >= FULL) return { code: UNMET }; if (!p.items[item]) return { code: NO_ITEM }; p.items[item]--; e.poured[i]++; return { items: [] };
 }
 /** 43676：领当前这一级的奖励，能量柱清空重来。 */
 function claim(p) {
@@ -113,4 +132,4 @@ const commands = {
   43677(s, r) { const kind = r.u32(), n = r.u32(); return answer(s, 43677, s.battle ? { code: UNMET } : task(s.player, kind, n)); },
   43678(s, r) { const kind = r.u32(), n = r.u32(), p = s.player; return answer(s, 43678, s.battle ? { code: UNMET } : exchange(p, kind, n, () => s.store.nextCatchTime(p))); },
 };
-module.exports = { INJECT, FULL, rare, spoils, swap, claim, Rule, CHANGE_EXCHANGE, TICKET, PAID, pay, ALL, NO_ITEM, LIMIT, UNMET, TAKEN, STEPS, COMMON, careerMask, clock, value, challenge, ended, task, exchange, commands };
+module.exports = { BUY, QUICK_INTRO, COMMON_TICKET, JOB_TICKET, INJECT, FULL, rare, spoils, swap, claim, Rule, CHANGE_EXCHANGE, TICKET, PAID, pay, ALL, NO_ITEM, LIMIT, UNMET, TAKEN, STEPS, COMMON, careerMask, clock, value, challenge, ended, task, exchange, commands };
