@@ -6,7 +6,7 @@
  */
 const fs = require('node:fs'), path = require('node:path'), { generated, root } = require('../src/config.cjs');
 /** 已经核对过的、会造出或改变精灵的源文件。bosses 和 gm 不给玩家发，store 里那只建号时会清空，super-evolution 和 hatch 在下面按规则算。 */
-const CHECKED = ['bosses', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'main-pets', 'new-year', 'newcomer', 'shengting', 'spet', 'store', 'super-evolution', 'towers', 'trial', 'wish'];
+const CHECKED = ['bosses', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'holy-puni', 'main-pets', 'new-year', 'newcomer', 'shengting', 'spet', 'store', 'super-evolution', 'towers', 'trial', 'wish'];
 /** S 级精灵关卡有面板的最后一个编号；之后的只有因子表，进不去。 */
 const LAST_PANEL = 203;
 const json = n => JSON.parse(fs.readFileSync(path.join(generated, n), 'utf8'));
@@ -45,6 +45,7 @@ function direct(R, have) {
   for (const t of Object.values(R.Towers)) t.floors.forEach((f, i) => f.pet && add(f.pet, '勇者之塔', `打败第 ${i + 1} 层首领 ${f.need} 次`));
   for (const g of Object.values(R.Wish.goods)) if (g.pet) add(g.pet, '星愿漂流瓶', '星愿石换');
   for (const id of R.year?.pets.list || []) add(id, '活动', '欢喜元旦节');
+  add(300, '活动', '圣灵谱尼第六关通关');
   return out;
 }
 /** 要先有别的精灵才行的：{ need 每组至少有一只, to, how, note }。 */
@@ -56,6 +57,7 @@ function steps(R, have) {
     if (P.pets[c.from] && Object.keys(R.care).some(i => R.care[i].do === 'reset' && have.get(+i))) { let base = +id; while (P.pets[P.pets[base].from]) base = P.pets[base].from; add([[+id]], base, '还原', `${name(id)}用还原药剂`); }
   }
   for (const [id, list] of Object.entries(Super.routes)) for (const r of list) add([[+id]], r.to, '超进化', name(id)); // 材料都能从 BOSS 掉
+  add([[300]], 5000, '超进化', '圣灵谱尼的获得页');
   for (const l of Main.lines) add([l.base], l.evo, '超进化', '三主宠');
   for (const r of Main.fusion.recipes) add([[r.main], r.sub], r.pet, '融合', `${name(r.main)}＋${name(r.sub[0])}一族`);
   for (const g of Object.values(R.Collect)) for (const id of g.reward) add(g.need.map(n => [n]), id, '收集计划', g.need.map(name).join('、'));

@@ -4,5 +4,5 @@
   "scenes": [110, 10030],
   "panels": ["SpetQTPanel", "SpetWeiYueMainPanel", "SpetAnPanel", "SpetYaoPanel", "SpetZhouPanel", "SPetATeLuoBoSiPanel", "NewYearsDayThemeMainS1Panel", "NewYearsDaySpiritPageantMainPanel"],
   "times": [394],
-  "book": { "4378": "SpetQTPanel", "4500": "SpetWuXinChanImproveMainPanel", "4510": "SpetWeiYueMainPanel", "4249": "SpetAnPanel", "4250": "SpetYaoPanel", "4251": "SpetZhouPanel", "1473": "NewYearsDaySpiritPageantMainPanel", "2056": "NewYearsDaySpiritPageantMainPanel", "4457": "NewYearsDayThemeMainS1Panel" }
+  "book": { "4378": "SpetQTPanel", "4500": "SpetWuXinChanImproveMainPanel", "4510": "SpetWeiYueMainPanel", "4249": "SpetAnPanel", "4250": "SpetYaoPanel", "4251": "SpetZhouPanel", "1473": "NewYearsDaySpiritPageantMainPanel", "2056": "NewYearsDaySpiritPageantMainPanel", "4457": "NewYearsDayThemeMainS1Panel", "5000": "HolyPunnyMainPanel" }
 }

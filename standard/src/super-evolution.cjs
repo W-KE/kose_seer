@@ -14,7 +14,8 @@ const official = e => e.items.length > 0 && e.items.every(([id]) => !paid.includ
 /** 精灵 → [{ to, cost, bit }]。官方给同一个进化开了多条的（一键、限时优惠等）合成一条：有正常材料就用官方材料，否则用超进化原石。 */
 const routes = {};
 const rank = e => official(e) * 2 + Rule.prefer.includes(e.id);
-for (const e of [...open].sort((a, b) => rank(b) - rank(a))) for (const id of e.from) {
+const elsewhere = new Set(Rule.activity);
+for (const e of open.filter(e => !elsewhere.has(e.id)).sort((a, b) => rank(b) - rank(a))) for (const id of e.from) {
   if (!P.pets[id] || P.evolutions[P.pets[id].evolveFlag]?.some(b => b.to === e.to)) continue; // 进化仓里本来就有
   const list = routes[id] ??= [], same = list.find(r => r.to === e.to); if (same) same.bit ||= e.bit; else list.push({ to: e.to, cost: official(e) ? e.items : COST, bit: e.bit, from: e.from });
 }
@@ -44,7 +45,7 @@ function machine(player, pet, branch) {
   const b = branches[pet.id]?.[branch - n - 1]; return b ? pay(player, pet, b.route) : CANNOT;
 }
 /** 官方面板：按超进化编号。官方只写了活动条件、没有材料的，也收超进化原石。 */
-function byId(player, pet, id) { const e = open.find(v => v.id === id && v.from.includes(pet.id)); return e ? pay(player, pet, { ...e, cost: e.items.length ? e.items : COST }) : CANNOT; }
+function byId(player, pet, id) { const e = open.find(v => v.id === id && !elsewhere.has(id) && v.from.includes(pet.id)); return e ? pay(player, pet, { ...e, cost: e.items.length ? e.items : COST }) : CANNOT; }
 /** 这个编号的超进化做过没有。没有记录位的条目一律算没做过。 */
 const done = (player, id) => { const e = entries.find(v => v.id === id); return !!(e?.bit && player.bits[e.bit]); };
 

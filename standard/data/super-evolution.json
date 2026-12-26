@@ -1,5 +1,6 @@
 {
-  "source": "官方超进化表（SuperEvoXMLInfo.xml）里有 15 条的目标填的是占位精灵，真正的目标由官方服务端决定。targets 按客户端面板和图鉴里的编号改正：127 见 TsarZahnFernandezSuperEvolutionMainPanel 的 NEWLPETID；108、109 见 DarkKaMiuSiMainPanel；135、136 见 SevilleDragonSoulPossessedMainPanel；125 与同一只精灵的 124 相同（见 MuseEvoPanel）；118、119 只有图鉴文字“凯兮觉醒之后的形态”作依据；690 到 696 填的 3431 哪张表里都没有，圣灵谱尼在精灵表和图鉴里的编号是 5000。",
+  "source": "官方超进化表（SuperEvoXMLInfo.xml）里有 15 条的目标填的是占位精灵，真正的目标由官方服务端决定。targets 按客户端面板和图鉴里的编号改正：127 见 TsarZahnFernandezSuperEvolutionMainPanel 的 NEWLPETID；108、109 见 DarkKaMiuSiMainPanel；135、136 见 SevilleDragonSoulPossessedMainPanel；125 与同一只精灵的 124 相同（见 MuseEvoPanel）；118、119 只有图鉴文字“凯兮觉醒之后的形态”作依据；690 到 696 填的 3431 哪张表里都没有，圣灵谱尼在精灵表和图鉴里的编号是 5000。activity 里的条目由自己的活动做（690 到 696 见 holy-puni.cjs，691 到 696 是花钻石的），进化仓和通用面板都不收。",
+  "activity": [690, 691, 692, 693, 694, 695, 696],
   "targets": { "108": 2499, "109": 2499, "118": 2521, "119": 2521, "125": 2527, "127": 2533, "135": 2547, "136": 2547, "690": 5000, "691": 5000, "692": 5000, "693": 5000, "694": 5000, "695": 5000, "696": 5000 },
   "同一进化用哪条": "同一只精灵变成同一个目标有几条官方材料时，进化仓默认用编号小的；prefer 里的优先。80 是卡修斯的官方总面板用的那条，不要大地之灵。",
   "prefer": [80],

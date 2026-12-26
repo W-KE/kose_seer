@@ -10,13 +10,13 @@ function setup(t) {
 }
 const nums = b => Array.from({ length: b.length / 4 }, (_, i) => b.readUInt32BE(i * 4));
 
-test('官方表 450 条，加上漏掉的炽焰金刚完全体，都做得了：来源、目标和材料都是真实的；圣灵谱尼的凭证是付费购买用的，改收原石', () => {
-  assert.equal(S.entries.length, 451); assert.deepEqual(S.blocked, []); assert.deepEqual(S.routes[PUNI].map(r => [r.to, r.cost]), [[5000, [[STONE, Rule.stones]]]]);
+test('官方表 450 条，加上漏掉的炽焰金刚完全体，都做得了：来源、目标和材料都是真实的；圣灵谱尼由自己的活动做，进化仓里没有', () => {
+  assert.equal(S.entries.length, 451); assert.deepEqual(S.blocked, []); assert.equal(S.routes[PUNI], undefined);
   for (const e of S.entries.filter(e => !S.blocked.includes(e))) { assert.ok(P.pets[e.to].moves.length, e.id); for (const id of e.from) assert.ok(P.pets[id] && id !== e.to, e.id); }
   for (const id of Object.keys(Rule.targets)) assert.ok(S.entries.some(e => e.id === +id), id);
 });
 test('做得了的每一条，进化仓里都有最高形态通往目标的分支；材料数量都合理', () => {
-  for (const e of S.entries.filter(e => !S.blocked.includes(e))) assert.ok(e.from.some(id => S.branches[id]?.some(b => b.to === e.to) || P.evolutions[P.pets[id].evolveFlag]?.some(b => b.to === e.to)), e.id);
+  for (const e of S.entries.filter(e => !S.blocked.includes(e) && !Rule.activity.includes(e.id))) assert.ok(e.from.some(id => S.branches[id]?.some(b => b.to === e.to) || P.evolutions[P.pets[id].evolveFlag]?.some(b => b.to === e.to)), e.id);
   for (const b of Object.values(S.branches).flat()) assert.ok(b.item && b.count > 0 && (b.item !== STONE || b.count === Rule.stones));
 });
 test('卡修斯、布莱克：看完整条剧情，材料正好够进化一次；每集只发一次', t => {
