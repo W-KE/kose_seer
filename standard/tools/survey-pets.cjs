@@ -9,10 +9,10 @@ const KINDS = ['野外', 'BOSS', '活动', '兑换', '付费'], UNKNOWN = '不�
 const attrs = s => Object.fromEntries([...s.matchAll(/([\w.]+)\s*=\s*"([^"]*)"/g)].map(m => [m[1], m[2].trim()])), uniq = a => [...new Set(a)];
 /** 归档里一张表的某种标签。past 为真时连注释掉的往期也收。 */
 const rows = (dir, file, tag, past) => { const s = fs.readFileSync(path.join(dir, file), 'utf8'); return [...(past ? s : s.replace(/<!--[\s\S]*?-->/g, '')).matchAll(new RegExp(`<${tag}\\s([^>]*)>`, 'g'))].map(m => attrs(m[1])); }, core = (file, tag, past) => rows(path.join(archive, 'data/RobotCoreDLL'), file + '.xml', tag, past);
-/** 活动明细用 npm run events 的结果，没有或过时了就先扫一遍。 */
+/** 活动明细用 npm run events 的结果，没有或过时了就先扫一遍；--doc 只管自己的文档，不能让它顺带改写 EVENTS.md。 */
 function readEvents() {
   const file = path.join(generated, 'events.json'), time = f => fs.existsSync(f) ? fs.statSync(f).mtimeMs : 0;
-  if (time(file) < Math.max(time(path.join(__dirname, 'survey-events.cjs')), time(path.join(generated, 'pets.json')))) { console.log('先清点活动…'); require('./survey-events.cjs'); } return JSON.parse(fs.readFileSync(file, 'utf8')).events;
+  if (time(file) < Math.max(time(path.join(__dirname, 'survey-events.cjs')), time(path.join(generated, 'pets.json')))) { console.log('先清点活动…'); const argv = process.argv; process.argv = argv.filter(a => a !== '--doc'); require('./survey-events.cjs'); process.argv = argv; } return JSON.parse(fs.readFileSync(file, 'utf8')).events;
 }
 /** 图鉴把这些指到官网下载新版客户端，等于没说怎么得到；功勋商店是拿功勋换。 */
 const ELSEWHERE = 'FinalActivityPanel', MALL = 'PveRewardMallMainPanel', EVENTS_MAP = 77, ARENA = /武斗场|武道场|之门|七星殿|宫$/, SOLD = new Set(['sale', 'monthly']);

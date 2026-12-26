@@ -423,7 +423,7 @@ class Session {
     if (reward) { const got = Marks.spoils(p, b.foe.pet.level, !!b.boss?.map); if (b.boss?.map) loot.push(...got); } // 野生精灵给的泰坦之灵不弹提示，免得每场都要点
     if (reward && b.boss) { p.coins += b.boss.coins; const first = Bosses.beaten(p, b.boss); if (first) this.reply(41048, u32(b.boss.task, Bosses.COMPLETE)); if (b.boss.recruit) Muse.won(p, b.boss.hero); if (first && b.boss.essence && !b.boss.recruit) loot.push([b.boss.essence, 1]); }
     else if (reward) { const item = MainPets.stone(p, b.foe.pet.id) || Materials.drop(p, b.foe.pet.id); if (item) loot.push([item, 1]); Shop.reward(p, b.foe.pet.level); }
-    if (b.boss?.dark) loot.push(...Dark.ended(p, b.boss, reward));
+    if (b.boss?.dark || b.boss?.maze) loot.push(...Dark.ended(this, b.boss, reward));
     if (b.boss?.shengting) loot.push(...Shengting.ended(p, b.boss, reward, b)); if (b.boss?.akexiya) loot.push(...Akexiya.ended(p, b.boss, reward)); if (b.boss?.gate) loot.push(...MainPets.ended(p, b.boss, reward)); if (b.boss?.spet) loot.push(...Spet.ended(p, b.boss, reward, b)); if (b.boss?.sact) loot.push(...SActivity.ended(p, b.boss, reward, b)); if (reward && b.boss?.trial) Daily.record(p, KIND.TRIAL); if (b.boss?.trial) loot.push(...Trial.ended(p, b.boss, reward, this.allPets().some(x => x.id === b.boss.pet))); if (b.boss?.newYear) loot.push(...NewYear.ended(p, b.boss, reward)); if (b.boss?.career) loot.push(...Career.ended(p, b.boss, reward));
     const holy = b.boss?.holy && HolyPuni.ended(p, b.boss, reward, b); if (holy) loot.push(...holy.items);
     const tower = b.boss?.tower && Towers.ended(p, b.boss, reward, b.round, () => this.store.nextCatchTime(p)); if (tower) loot.push(...tower.list.filter(([id]) => id !== 1)); /* 赛尔豆由下面的余额通知来弹 */
