@@ -12,5 +12,5 @@ const NONE = 10420, COMPLETE = 3;
 const find = (map, region) => bosses.find(b => b.map === map && b.regions.includes(region));
 const create = b => P.create(b.pet, b.level, 0, { dv: 31, nature: 0, moves: b.moves.map(id => ({ id, pp: P.moves[id].pp })) });
 /** 记下战胜；返回是不是第一次。 */
-function beaten(player, b) { if (!b.task || player.tasks[b.task] === COMPLETE) return false; player.tasks[b.task] = COMPLETE; if (b.essence) player.items[b.essence] = (player.items[b.essence] || 0) + 1; return true; }
+function beaten(player, b) { if (!b.task || player.tasks[b.task] === COMPLETE) return false; player.tasks[b.task] = COMPLETE; if (b.essence && !b.recruit) player.items[b.essence] = (player.items[b.essence] || 0) + 1; return true; }
 module.exports = { bosses, NONE, COMPLETE, find, create, beaten };

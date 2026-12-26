@@ -22,6 +22,16 @@ test('BOSS 表：每行都写明出处，自定的字段只能是这一行有的
   for (const b of Bosses.bosses) { assert.ok(b.source || b.own, b.name); for (const k of b.own || []) assert.ok(k.startsWith('rules.') ? b.rules?.[k.slice(6)] !== undefined : ['level', 'hp', 'exp', 'coins'].includes(k), `${b.name} ${k}`); }
 });
 test('每只 BOSS 都能打完一整场而不出错', () => { for (const boss of Bosses.bosses) { const b = new Battle({ userId: 1, bag: Array.from({ length: 6 }, (_, i) => P.create(300, 100, i + 1)), enemy: Bosses.create(boss), boss }); assert.equal(b.foe.pet.hp, boss.hp); for (let i = 0; i < 400 && !b.over; i++) { if (b.me.pet.hp <= 0) b.switchTo(b.me.pets.find(p => p.hp > 0).catchTime); for (const m of b.me.pet.moves) m.pp = 9; b.turn(b.me.pet.moves[0].id); } assert.equal(b.missing.size, 0, boss.name); } });
+test('缪斯：四位各带着赢一次才能招募，精元只在招募时给一次', t => {
+  const { s, p, call } = setup(t), hit = move({ power: 9999, mustHit: true }), essence = Bosses.bosses.find(b => b.recruit).essence; p.map = 82;
+  const fightWith = id => { p.bag = [P.create(id, 100, p.lastCatchTime + id, { dv: 31, moves: slots([hit]) })]; assert.equal(call(11115, id)[0].result, 0); call(2411, 0); for (let i = 0; s.battle && i < 40; i++) { s.battle.foe.pet.hp = 1; s.battle.me.pet.hp = 999; call(2405, hit); } assert.equal(s.battle, null); };
+  const beat = () => call(11113).find(x => x.cmd === 11113).body.readUInt32BE(0);
+  assert.equal(beat(), 0); assert.notEqual(call(11114)[0].result, 0);
+  [70, 261, 798].forEach(fightWith); assert.equal(beat(), 7); assert.equal(p.items[essence], undefined); assert.notEqual(call(11114)[0].result, 0);
+  fightWith(2341); assert.equal(beat(), 15); assert.ok(call(11114).some(x => x.cmd === 8004)); assert.equal(p.items[essence], 1); assert.equal(p.tasks[356], 3);
+  assert.notEqual(call(11114)[0].result, 0); assert.equal(p.items[essence], 1);
+});
+test('缪斯面板查任务 99 当作打过盖亚', t => { const { p, call } = setup(t); p.tasks[997] = 3; assert.ok(call(11113).some(x => x.cmd === 41048)); assert.equal(p.tasks[99], 3); });
 test('多条命：倒下后满体力复活，最后一次才算赢', () => { const hit = move({ power: 200 }), b = fight({ lives: 1 }, [hit], { hp: 20 }), acts = b.turn(hit); assert.equal(b.over, null); assert.deepEqual([b.foe.pet.hp, acts[1].remain, acts[1].gain], [20, 20, 20]); b.turn(hit); assert.equal(b.over, 'win'); });
 test('顺序破防：只有轮到的属性有伤害，打空也算一次', () => {
   const water = move({ type: 2 }), fire = move({ type: 3 }), grass = move({ type: 1 }), miss = move({ type: 3, accuracy: 0 }), b = fight({ order: [2, 3, 1] }, [water, fire, grass, miss]), hit = id => { const h = b.foe.pet.hp; b.turn(id); return h - b.foe.pet.hp > 0; };
