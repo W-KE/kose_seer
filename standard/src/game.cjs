@@ -1,6 +1,6 @@
 'use strict';
 const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Care = require('./care.cjs'), Bosses = require('./bosses.cjs'), Hatch = require('./hatch.cjs'), Clothes = require('./clothes.cjs'), Rewards = require('./rewards.cjs'), Tasks = require('./tasks.cjs'), Story = require('./story.cjs'), Daily = require('./daily.cjs'), Home = require('./home.cjs'), Materials = require('./materials.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
-const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs');
+const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs');
 /** 告知最新赛尔豆数，客户端自己弹“获得多少” */
 const CHANGE_COINS = 11187;
 /** 部分主线看完后的抽奖面板：奖品只在官方服务端，这里报 4 次机会都用完，免得点了没反应。 */
@@ -24,7 +24,7 @@ const H = {
   2001(s, r) {
     const type = r.u32(), map = r.u32(), x = r.u32(), y = r.u32(), p = s.player; s.home = false; if (type === 0 && P.maps[map]) { p.map = map; s.newWild(); }
     p.x = x || P.maps[map]?.x || 480; p.y = y || P.maps[map]?.y || 300; s.changed();
-    return L.person(new Writer(), p, map, p.x, p.y).done();
+    s.reply(2001, L.person(new Writer(), p, map, p.x, p.y).done()); if (s.recruit && !Newcomer.active(p)) { s.recruit = false; s.coins(); } // 剧情里得的赛尔豆结业后再告诉客户端，免得提示框挡住指引
   },
   2002: s => u32(s.player.id),
   2003(s) { s.reply(2003, L.person(new Writer().u32(1), s.player, s.home ? s.player.id : s.player.map, s.player.x, s.player.y).done()); s.showWild(); },
@@ -118,7 +118,17 @@ const H = {
   2306: s => s.healAll(),
   /** 新版背包的“全体恢复”。 */
   47136: s => s.healAll(),
-  2308(s, r) { const t = r.u32(), i = s.player.bag.findIndex(p => p.catchTime === t); if (i > 0) { s.player.bag.unshift(...s.player.bag.splice(i, 1)); s.changed(); } return u32(t); },
+  /** 背包满时用仓库里的换掉一只：第几格，背包里的，仓库里的。两边原地对换。 */
+  41467(s, r) {
+    r.u32(); const a = r.u32(), b = r.u32(), p = s.player, bag = [p.bag, p.reserve].find(l => l.some(x => x.catchTime === a)), i = bag?.findIndex(x => x.catchTime === a), j = p.storage.findIndex(x => x.catchTime === b); if (s.battle || !bag || j < 0) return s.error(41467, 11004);
+    [bag[i], p.storage[j]] = [p.storage[j], bag[i]]; s.changed(); return zero(4);
+  },
+  /** 两只精灵换位置：各为序号、捕捉时间。序号是客户端自己排的，只认捕捉时间。 */
+  41462(s, r) {
+    const [, a, , b] = r.rest(), all = [s.player.bag, s.player.reserve], spot = t => { for (const l of all) { const i = l.findIndex(p => p.catchTime === t); if (i >= 0) return [l, i]; } }, x = spot(a), y = spot(b); if (s.battle || !x || !y) return s.error(41462, 11004);
+    [x[0][x[1]], y[0][y[1]]] = [y[0][y[1]], x[0][x[1]]]; s.changed(); return zero(4);
+  },
+  2308(s, r) { const t = r.u32(), i = s.player.bag.findIndex(p => p.catchTime === t); if (i > 0) s.player.bag.unshift(...s.player.bag.splice(i, 1)); if (s.lastLesson) Newcomer.graduate(s.player); if (i >= 0) s.changed(); return u32(t); },
   2310(s, r) { const t = r.u32(), p = s.player.bag.find(x => x.catchTime === t); if (p) { P.heal(p); s.changed(); } return u32(t); },
   /** 升级秘药：道具，捕捉时间。客户端随后自己重新读取精灵资料。 */
   2377(s, r) { const id = r.u32(), code = s.useTonic(id, r.u32(), Tonics.levelUp); return code ? s.error(2377, code) : zero(4); },
@@ -281,7 +291,7 @@ const H = {
   1013(s, r) { const on = new Set(s.player.seen); for (let n = r.u32(); n-- && r.left >= 8;) { const i = r.u32(); if (r.u32() && i < 1600) on.add(i); else on.delete(i); } s.player.seen = [...on]; s.changed(); return zero(0); },
   42019: (s, r) => { s.setBit(r.u32(), r.u32()); return zero(0); },
   42036: (s, r) => { for (let n = r.u32(); n-- && r.left >= 3;) s.setBit(r.u16(), r.u8()); return zero(0); },
-  46046: (s, r) => { const n = Math.min(r.u32(), 5000), w = new Writer().u32(n); for (let i = 0; i < n; i++) { const id = r.u32(); w.u32(MainPets.value(s.player, id) ?? s.player.forever[id] ?? (NO_DRAWS.has(id) ? DRAWS : 0)); } return w.done(); },
+  46046: (s, r) => { const n = Math.min(r.u32(), 5000), w = new Writer().u32(n); for (let i = 0; i < n; i++) { const id = r.u32(); if (id === Newcomer.FLAG) s.lastLesson = Newcomer.lastLesson(s.player); w.u32(MainPets.value(s.player, id) ?? s.player.forever[id] ?? (NO_DRAWS.has(id) ? DRAWS : 0)); } return w.done(); },
   /** 与上一条相同，另一个入口。 */
   46057: (s, r) => H[46046](s, r),
   9003: s => u32(s.player.id, 0),
@@ -294,11 +304,21 @@ const H = {
   /** 精灵收集计划：第几组领过没有；领奖（第几组，要哪只）。 */
   2313(s, r) { const g = r.u32(); return u32(g, +Collect.taken(s.player, g)); },
   2311(s, r) { const { code, pet } = Collect.claim(s.player, r.u32(), r.u32(), () => s.store.nextCatchTime(s.player)); if (code) return s.error(2311, code); Daily.record(s.player, KIND.PET); s.changed(); return u32(pet.id, pet.catchTime); },
+  /* —— 新手剧情，规则见 newcomer.cjs —— */
+  /** 领这一步的奖励：1，第几步。回：弹哪个面板，道具。 */
+  41392(s, r) {
+    r.u32(); const g = s.battle ? { code: 11001 } : Newcomer.gift(s.player, r.u32(), () => s.store.nextCatchTime(s.player)); if (g.code) return s.error(41392, g.code);
+    s.changed(); return new Writer().u32(g.panel).list(g.items, (w, [id, n]) => w.u32(id, n)).done();
+  },
+  /** 借用精灵的对战：编号，后面几个数是指定用哪几只，剧情里都是 0。 */
+  4517(s, r) { const id = r.u32(), t = !s.battle && Newcomer.trial(s.player, id); if (!t) return s.unknown(4517, id); s.reply(4517, zero(4)); s.beginBattle(t.pet, L.LENT, t.boss, t.bag); },
+  /** 分配学习力点数：捕捉时间，体、攻、防、特攻、特防、速各加多少。 */
+  45720(s, r) { const pet = s.ownPet(r.u32()), code = s.battle ? Newcomer.LOCKED : Newcomer.train(s.player, pet, r.rest()); if (code) return s.error(45720, code); s.changed(); return zero(4); },
   /* —— 三主宠与融合，规则见 main-pets.cjs、fusion.cjs —— */
   ...MainPets.commands, ...Fusion.commands,
 };
 class Session {
-  constructor({ store, uid, entered, send, log }) { Object.assign(this, { store, entered, sendRaw: send, log, key: null, player: store.get(uid), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [] }); Achieve.migrate(this.player); Marks.settle(this.player); Super.catchUp(this.player); this.record(); this.news = []; }
+  constructor({ store, uid, entered, send, log }) { Object.assign(this, { store, entered, sendRaw: send, log, key: null, player: store.get(uid), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [], recruit: Newcomer.active(store.get(uid)) }); Achieve.migrate(this.player); Marks.settle(this.player); Super.catchUp(this.player); this.record(); this.news = []; }
   handle({ cmd, body }) {
     const fn = H[cmd], known = !!fn; this.log(known ? '收' : '未实现', cmd, body.length <= 40 ? new Reader(body).rest().join(',') : `${body.length} 字节`);
     if (!fn) { this.counts.set(cmd, (this.counts.get(cmd) || 0) + 1); return this.reply(cmd, EMPTY); }
@@ -315,7 +335,7 @@ class Session {
   }
   /** 改动一枚刻印或一只精灵的命令：结果码不为 0 就报错，否则存档。 */
   done(cmd, code, body = zero(4)) { if (this.battle) code ||= Marks.CANNOT; if (code) return this.error(cmd, code); this.changed(); return body; }
-  changed() { for (const pet of [...this.player.bag, ...this.player.reserve, ...this.player.storage]) P.learnFifth(pet); Marks.settle(this.player); this.record(); this.store.save(this.player); }
+  changed() { for (const pet of [...this.player.bag, ...this.player.reserve, ...this.player.storage]) P.learnFifth(pet); Marks.settle(this.player); Newcomer.check(this.player); this.record(); this.store.save(this.player); }
   allPets() { return [...this.player.bag, ...this.player.reserve, ...this.player.storage]; }
   ownPet(t) { return this.allPets().find(p => p.catchTime === t); }
   /** 命令实现了，但这个编号没有：记日志，回空包。 */
@@ -370,7 +390,9 @@ class Session {
     const pet = Tasks.battle(this.player, this.player.map, region); if (!pet) return null; const level = Math.max(10, this.player.bag[0].level), p = P.create(pet, level, 0, { dv: 15, nature: 0 });
     return { pet, level, hp: P.statsOf(p)[0], moves: p.moves.map(m => m.id), rules: {}, coins: 0, exp: Math.floor((P.pets[pet].exp || 50) * level / 7) };
   }
-  beginBattle(enemy, mode, boss) { this.battle = new Battle({ userId: this.player.id, bag: this.player.bag, enemy, boss }); this.reply(2503, L.ready(this.battle, this.player, mode)); }
+  /** 新手剧情的教学战：能打就开打并返回 true。 */
+  lesson(id) { const t = !this.battle && this.player.bag.some(p => p.hp > 0) && Newcomer.lesson(this.player, id); if (!t) return false; this.beginBattle(t.pet, 3, t.boss); return true; }
+  beginBattle(enemy, mode, boss, bag = this.player.bag) { this.battle = new Battle({ userId: this.player.id, bag, enemy, boss }); this.reply(2503, L.ready(this.battle, this.player, mode)); }
   settle(acts) {
     const b = this.battle; if (!acts) return; this.reply(2505, L.useSkill(acts));
     if (b.over) this.endBattle(b.over === 'win' ? this.player.id : 0, 0, b.over === 'win'); else this.changed();
@@ -378,6 +400,7 @@ class Session {
   /** 先发经验和升级，再发结束包；客户端结算界面依赖这个顺序。 */
   endBattle(winner, reason, reward) {
     const b = this.battle, p = this.player; this.battle = null; b.me.used.forEach(Tonics.spend); if (b.missing.size) this.log('未生效的技能效果', [...b.missing].join(','), '');
+    if (b.boss?.lesson) { if (reward) Newcomer.won(p, b.boss.lesson); [...p.bag, ...p.reserve].forEach(P.heal); this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); return; } // 教学战没有经验和掉落，打完恢复
     if (reward) { const p = b.me.pet; P.gainEv(p, b.foe.pet.id); const r = P.gainExp(p, b.reward()); this.reply(2508, L.updateProp([p])); if (r.learned.length) this.reply(2507, L.updateSkill([{ pet: p, learned: r.learned }])); }
     if (reward) Daily.record(this.player, KIND.WIN); if (reward && b.boss?.map) Achieve.won(this.player, b.foe.pet.id, b.round);
     if (winner && this.wildIndex >= 0) this.wild[this.wildIndex] = null; this.wildIndex = -1; const loot = [];

@@ -119,7 +119,7 @@ const openFifth = l => (s, r) => {
 };
 const commands = {
   /** 不看地图的挑战：编号。 */
-  41129(s, r) { const id = r.u32(), f = !s.battle && s.player.bag.some(x => x.hp > 0) ? fight(s.player, id) : { code: 11001 }; if (!f) return s.unknown(41129, id); if (f.code) return s.error(41129, f.code); s.changed(); s.beginBattle(require('./bosses.cjs').create(f.boss), 3, f.boss); return null; },
+  41129(s, r) { const id = r.u32(); if (s.lesson(id)) return null; const f = !s.battle && s.player.bag.some(x => x.hp > 0) ? fight(s.player, id) : { code: 11001 }; if (!f) return s.unknown(41129, id); if (f.code) return s.error(41129, f.code); s.changed(); s.beginBattle(require('./bosses.cjs').create(f.boss), 3, f.boss); return null; },
   41080: (s, r) => { const id = r.u32(); return u32(value(s.player, id) ?? (s.player.forever[id] || 0)); },
   /** 正拥有哪些精灵，只回有的；曾经拥有过没有，逐个回。 */
   42011: (s, r) => { const n = Math.min(r.u32(), 500), ids = r.rest().slice(0, n), have = new Set(all(s.player).map(x => x.id)); return new Writer().list(ids.filter(id => have.has(id)), (w, id) => w.u32(id)).done(); },

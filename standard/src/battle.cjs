@@ -37,6 +37,7 @@ class Battle {
     const s = this.me, before = s.pet.hp; if (this.over || before <= 0) return null;
     if (item.hp) s.pet.hp = Math.min(s.stats[0], before + item.hp);
     if (item.pp) for (const m of P.movesOf(s.pet)) m.pp = Math.min(P.maxPp(s.pet, m.id), m.pp + item.pp);
+    if (item.regen) s.eff.flask = { turns: item.turns, round: (b, side) => b.heal(side, item.regen) };
     for (const i of item.cure || []) s.status[i] = 0;
     return s.pet.hp - before;
   }

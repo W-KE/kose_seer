@@ -27,7 +27,7 @@ function parse(b) {
   for (let n = u(); n--;) { u(); for (let k = u(); k--;) { u(); u(); } }
   const traits = () => { const out = {}; for (let n = u(); n--;) { const name = names[u()]?.name, k = b[p++], t = k & 15; u(); const v = u(); if (t === 0 || t === 6) { if (u()) p++; } else out[name] = v; if (k & 64) for (let m = u(); m--;) u(); } return out; };
   const classes = [], nc = u(); for (let i = 0; i < nc; i++) { const name = names[u()]?.name; u(); if (b[p++] & 8) u(); for (let k = u(); k--;) u(); u(); classes.push({ name, methods: traits() }); }
-  for (let i = 0; i < nc; i++) { u(); traits(); } for (let n = u(); n--;) { u(); traits(); }
+  for (let i = 0; i < nc; i++) { u(); classes[i].statics = traits(); } for (let n = u(); n--;) { u(); traits(); }
   const bodies = new Map(); for (let n = u(); n--;) { const m = u(); u(); u(); u(); u(); const at = p, len = u(), start = p; p += len; bodies.set(m, { at, start, end: p }); for (let k = u(); k--;) for (let i = 5; i--;) u(); traits(); }
   if (p !== b.length) throw new Error('字节码没有读到末尾'); return { names, classes, bodies, pools: { strings: [stringsAt, stringsEnd, strings.length], names: [namesAt, namesEnd, names.length] } };
 }

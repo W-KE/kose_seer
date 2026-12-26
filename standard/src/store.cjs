@@ -14,9 +14,9 @@ class Store {
     const f = this.file(id), p = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : this.fresh(id); p.bits ??= {}; for (const b of GUIDE_DONE) p.bits[b] ??= 1; p.reserve ??= []; p.diamonds ??= 0; p.cart ??= {}; p.steps ??= {}; p.story ??= {}; p.owed ??= {}; p.expPool ??= 0; if (!p.potions) { p.potions = 1; for (const [i, n] of Object.entries(POTIONS)) p.items[i] = (p.items[i] || 0) + n; }
     this.players.set(id, p); return p;
   }
-  /** 新账号的存档：带昵称和注册时选的初始精灵。 */
-  create(id, { nick, starter }) { this.save(this.fresh(id, nick, starter)); this.players.delete(id); return this.get(id); }
-  fresh(id, nick = '赛尔', starter = 1) { const t = now(); return { id, nick, regTime: t, coins: 10000, color: 0x3399ff, map: 1, x: 496, y: 304, clothes: [], items: { 300001: 20 }, forever: {}, bits: {}, tasks: {}, lastCatchTime: t, bag: [P.create(starter, 5, t)], reserve: [], storage: [] }; }
+  /** 新账号的存档：背包是空的，精灵在新手剧情里拿，见 newcomer.cjs。 */
+  create(id, { nick }) { this.save({ ...this.fresh(id, nick), map: 1, forever: { 120200: 0 }, bag: [] }); this.players.delete(id); return this.get(id); }
+  fresh(id, nick = '赛尔') { const t = now(); return { id, nick, regTime: t, coins: 10000, color: 0x3399ff, map: 1, x: 496, y: 304, clothes: [], items: { 300001: 20 }, forever: {}, bits: {}, tasks: {}, lastCatchTime: t, bag: [P.create(1, 5, t)], reserve: [], storage: [] }; }
   /** 每只精灵用捕捉时间作唯一编号，同一秒内也不能重复。 */
   nextCatchTime(p) { return p.lastCatchTime = Math.max(now(), p.lastCatchTime + 1); }
   save(p) { fs.mkdirSync(this.dir, { recursive: true }); const f = this.file(p.id); fs.writeFileSync(f + '.tmp', JSON.stringify(p, null, 1)); fs.renameSync(f + '.tmp', f); }

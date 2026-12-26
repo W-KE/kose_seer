@@ -2,6 +2,8 @@
 const path = require('node:path'), { generated } = require('./config.cjs');
 const load = n => require(path.join(generated, n + '.json'));
 const pets = load('pets'), moves = load('moves'), natures = load('natures'), types = load('types'), effects = load('effects'), maps = load('maps'), items = load('items'), wild = load('wild'), evolutions = load('evolutions'), kinds = load('kinds');
+/** 长效体力药剂：官方说明“接下来 3 回合内每回合恢复 70 点体力”，物品表里只写了立刻恢复的 100 点。 */
+Object.assign(items[300742], { regen: 70, turns: 3 });
 const MAX_LEVEL = 100, STATS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
 /** 官方各成长类型的经验曲线只在服务端，这里统一用等级³。 */
 const expAt = level => level ** 3;
