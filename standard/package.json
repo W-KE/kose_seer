@@ -8,6 +8,7 @@
     "start": "node src/main.cjs",
     "data": "node tools/export-data.cjs",
     "events": "node tools/survey-events.cjs",
+    "pets": "node tools/survey-pets.cjs",
     "admin": "npm ci --prefix admin --no-audit --no-fund && npm run build --prefix admin",
     "test": "node --test test/*.test.cjs"
   },
