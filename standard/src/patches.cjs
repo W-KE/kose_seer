@@ -3,7 +3,8 @@
 const MapFix = require('./map-fix.cjs'), EvolveFix = require('./evolve-fix.cjs'), NewcomerFix = require('./newcomer-fix.cjs'), ConfigFix = require('./config-fix.cjs'), RedoFix = require('./redo-fix.cjs'), IconFix = require('./icon-fix.cjs'), GateFix = require('./gate-fix.cjs');
 const PATCHES = {
   [MapFix.FILE]: MapFix.fix,
-  [EvolveFix.FILE]: raw => GateFix.panels(NewcomerFix.fix(EvolveFix.fix(raw))),
+  [EvolveFix.FILE]: raw => GateFix.maps(GateFix.panels(NewcomerFix.fix(EvolveFix.fix(raw)))),
+  '/dll/RobotAppDLL.swf': GateFix.scenes,
   [ConfigFix.FILE]: raw => GateFix.times(ConfigFix.fix(raw)),
   ...Object.fromEntries([...RedoFix.FILES.map(f => [f, RedoFix.fix]), ...Object.keys(ConfigFix.ALIASES).map(f => [f, IconFix.fix])]),
 };

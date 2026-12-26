@@ -1,6 +1,6 @@
 'use strict';
 const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Care = require('./care.cjs'), Bosses = require('./bosses.cjs'), Hatch = require('./hatch.cjs'), Clothes = require('./clothes.cjs'), Rewards = require('./rewards.cjs'), Tasks = require('./tasks.cjs'), Story = require('./story.cjs'), Daily = require('./daily.cjs'), Home = require('./home.cjs'), Materials = require('./materials.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
-const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Spet = require('./spet.cjs'), Trial = require('./trial.cjs'), NewYear = require('./new-year.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs'), Gear = require('./gear.cjs');
+const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Spet = require('./spet.cjs'), Trial = require('./trial.cjs'), NewYear = require('./new-year.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs'), Gear = require('./gear.cjs'), Dark = require('./dark.cjs');
 /** 告知最新赛尔豆数，客户端自己弹“获得多少” */
 const CHANGE_COINS = 11187;
 /** 部分主线看完后的抽奖面板：奖品只在官方服务端，这里报 4 次机会都用完，免得点了没反应。 */
@@ -317,7 +317,7 @@ const H = {
   /** 分配学习力点数：捕捉时间，体、攻、防、特攻、特防、速各加多少。 */
   45720(s, r) { const pet = s.ownPet(r.u32()), code = s.battle ? Newcomer.LOCKED : Newcomer.train(s.player, pet, r.rest()); if (code) return s.error(45720, code); s.changed(); return zero(4); },
   /* —— 三主宠与融合，规则见 main-pets.cjs、fusion.cjs —— */
-  ...MainPets.commands, ...Fusion.commands, ...Spet.commands, ...Trial.commands, ...NewYear.commands,
+  ...MainPets.commands, ...Fusion.commands, ...Spet.commands, ...Trial.commands, ...NewYear.commands, ...Dark.commands,
 };
 class Session {
   constructor({ store, uid, entered, send, log }) { Object.assign(this, { store, entered, sendRaw: send, log, key: null, player: store.get(uid), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [], recruit: Newcomer.active(store.get(uid)) }); Achieve.migrate(this.player); Marks.settle(this.player); Super.catchUp(this.player); Gear.refresh(this.player); this.record(); this.news = []; }
@@ -382,7 +382,7 @@ class Session {
   /** 小屋里也要发一份全空的，否则客户端会把上一张地图的野生精灵留在屋里。 */
   showWild() { this.reply(2004, u32(...Array.from({ length: SPOTS }, (_, i) => !this.home && this.wild[i]?.id || 0))); }
   challenge(cmd, region) {
-    const boss = Bosses.find(this.player.map, region) || this.taskBoss(region), timed = !boss && region === 0 && wild[this.player.map]?.find(e => e[3] === 0);
+    const boss = Bosses.find(this.player.map, region) || Dark.plaza(this.player.map, region) || this.taskBoss(region), timed = !boss && region === 0 && wild[this.player.map]?.find(e => e[3] === 0);
     if (timed && !this.battle && this.player.bag.some(p => p.hp > 0)) { this.beginBattle(P.create(timed[0], randomInt(timed[1], timed[2] + 1), 0), 3); return null; }
     if (!boss) this.log('未实现', cmd, `地图 ${this.player.map} 的 BOSS 编号 ${region}`); if (!boss) return this.error(cmd, Bosses.NONE);
     if (this.battle || !this.player.bag.some(p => p.hp > 0)) return this.error(cmd, 11001); this.beginBattle(Bosses.create(boss), 3, boss); return null;
@@ -409,6 +409,7 @@ class Session {
     if (reward) { const got = Marks.spoils(p, b.foe.pet.level, !!b.boss?.map); if (b.boss?.map) loot.push(...got); } // 野生精灵给的泰坦之灵不弹提示，免得每场都要点
     if (reward && b.boss) { p.coins += b.boss.coins; const first = Bosses.beaten(p, b.boss); if (first) this.reply(41048, u32(b.boss.task, Bosses.COMPLETE)); if (first && b.boss.essence) loot.push([b.boss.essence, 1]); }
     else if (reward) { const item = MainPets.stone(p, b.foe.pet.id) || Materials.drop(p, b.foe.pet.id); if (item) loot.push([item, 1]); Shop.reward(p, b.foe.pet.level); }
+    if (b.boss?.dark) loot.push(...Dark.ended(p, b.boss, reward));
     if (b.boss?.gate) loot.push(...MainPets.ended(p, b.boss, reward)); if (b.boss?.spet) loot.push(...Spet.ended(p, b.boss, reward, b)); if (reward && b.boss?.trial) Daily.record(p, KIND.TRIAL); if (b.boss?.trial) loot.push(...Trial.ended(p, b.boss, reward, this.allPets().some(x => x.id === b.boss.pet))); if (b.boss?.newYear) loot.push(...NewYear.ended(p, b.boss, reward));
     if (reward && (!b.boss || b.boss.map)) loot.push(...Super.spoils(p, !!b.boss));
     this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); if (reward || b.prize.coins) this.reply(CHANGE_COINS, u32(p.coins)); if (loot.length) this.reply(8004, L.award(loot));

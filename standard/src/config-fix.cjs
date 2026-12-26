@@ -2,6 +2,7 @@
 /**
  * 改客户端的场景图标配置。resource/xml/prexml.swf 其实是 ZIP，里面的 mapobject_config.xml 写着每个场景图标点了做什么。
  * 精灵中心的“三主宠进阶”和另外两张地图的“三主宠超进化”只剩一句“请前往微端”并跳到官网，但官方原来的面板还在归档里，这里重新接上。
+ * 暗黑武斗场在贾斯汀太空站补一个入口（原来的太空站整个换掉了，见 open-events.json 的 maps）。
  * 融合转生仓（精灵中心）和三主宠的三关考验（元素神殿）面板都在，入口被官方拆了，各补一个场景图标；精灵收集计划的入口在老实验室，那张地图已经走不进去，也补在精灵中心。归档里的原文件不动。
  */
 const zlib = require('node:zlib');
@@ -14,6 +15,7 @@ const ADDED = [
   ['grassMainPet', '蒙娜丽莎' + TIP, APP + 'GrassMainPetUpgradePanel', 'pet/head/2189', 'KingKongIcon" x="647"', 360, 425, .6],
   ['riverMainPet', '利爪鲁斯王' + TIP, APP + 'RiverMainPetUpgradePanel', 'pet/head/2220', 'KingKongIcon" x="647"', 450, 425, .6],
   ['fireMainPet', '炽焰金刚' + TIP, APP + 'FireMainPetUpgradePanel', 'pet/head/2221', 'KingKongIcon" x="647"', 540, 425, .6],
+  ['darkArenaGate', '暗黑武斗场', 'type="map">110', 'pet/head/169', 'texingqianghuamianban" x="280"', 150, 355, .9],
 ];
 const OBJECT = '<object name="', DEFINED = OBJECT + 'threePetUpgrade" tip=';
 /** [原文, 出现几次, 改成什么]。新图标写两处：点了做什么、摆在哪张地图的哪里。 */

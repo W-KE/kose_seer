@@ -8,12 +8,12 @@ test('会造出或改变精灵的源文件都核对过', () => {
 test('现在能得到的：各种途径都推得到，断掉的推不到', { skip: !there }, () => {
   const { pets, R } = O.obtainable(), how = id => pets.get(id)?.how;
   assert.equal(how(10), '野外'); assert.equal(how(48), 'BOSS'); assert.equal(how(50), '进化'); assert.equal(how(301), '融合'); assert.equal(how(2189), '超进化'); assert.equal(how(2739), '精灵王试炼'); assert.equal(how(2845), '新手剧情');
-  assert.ok(pets.has(1), '收集计划第一组凑得齐'); assert.ok(pets.has(669), '第四组凑不齐，但图鉴等级奖励也给'); assert.ok(!pets.has(83), '依依是 BOSS，捉不到也没有精元'); assert.ok(!pets.has(167), '暗黑武斗场没有做');
+  assert.ok(pets.has(1), '收集计划第一组凑得齐'); assert.ok(pets.has(669), '第四组凑不齐，但图鉴等级奖励也给'); assert.ok(!pets.has(83), '依依是 BOSS，捉不到也没有精元'); assert.equal(how(167), 'BOSS');
   for (const [id, h] of pets) if (h.via) assert.ok(pets.has(h.via), `${id} 的来源也要能得到`); assert.equal([...pets.keys()].filter(id => !R.book.pets.includes(id)).length, 0);
 });
 test('去掉一处来源，后面的就断了；补上一只，后面的跟着有', { skip: !there }, () => {
   const R = O.load(), cut = O.obtainable({ ...R, bosses: R.bosses.filter(b => b.name !== '阿克希亚') }); assert.ok(!cut.pets.has(48) && !cut.pets.has(50)); const back = cut.unlock(48); assert.ok(back.has(48) && back.has(49) && back.has(50));
-  const both = O.obtainable().unlock([167, 170]); assert.deepEqual([...both].sort((a, b) => a - b), [167, 168, 169, 170, 171]);
+  const dark = O.obtainable({ ...R, dark: [] }); assert.ok(!dark.pets.has(167) && !dark.pets.has(170)); assert.deepEqual([...dark.unlock([167, 170])].sort((a, b) => a - b), [167, 168, 169, 170, 171]);
 });
 test('因子要攒得够才算', { skip: !there }, () => {
   const R = O.load(), item = Object.keys(R.Spet.factors).find(i => !R.Spet.factors[i].need && !O.obtainable(R).pets.has(R.Spet.factors[i].pet)), f = R.Spet.factors[item], line = n => ({ ...R, Newcomer: { gifts: { 1: { items: [[+item, n]] } } } });

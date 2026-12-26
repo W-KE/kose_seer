@@ -3,6 +3,7 @@
   "key": {
     "client/Client.swf": "8c779ab7e08ba71099451cfc10b0c3cd431511ae597b5bdf273e983bf1b3ef93",
     "client/config/Server.xml": "331cd35080b18c9a89b535d9d9ee140e910f39981f6592cc90ffb6f51d6aa5f9",
+    "client/dll/RobotAppDLL.swf": "4f2479d02a53a17bfc92063c879f9f3b4d0ff91092d0d2b4cebede4404ed282d",
     "client/dll/RobotCoreDLL.swf": "bb71fe3cd18c2f9be791b162387aa5a10f3af26a6150b9aba4405c2a1d0605e5",
     "client/dll/TaomeeLibraryDLL.swf": "d5efef3bd99416761a99a0d247a1241cbc6f327ed65895949c3daf6d929de02d",
     "client/module/com/robot/module/app/AchievePanel_2013.swf": "ee730d6c7ba4128425b0dd65ec62806c6a5c1677ebac38a111dfc30b2deeadd9",
@@ -14,6 +15,7 @@
     "client/resource/appRes/update/MainStoryLine/Config/chapterpoint.json": "dcfb20d8c55b0af8bcaf9ba828b396c22db13284f0b1168d4a100a5a67a3feb8",
     "client/resource/appRes/update/MainStoryLine/Config/chapterpoint_temp.json": "2fc804e306de4af42ef93d39146ca49f3cdc8fdf0ddc8428e92a0be75c223d6e",
     "client/resource/appRes/update/MainStoryLine/Config/chapterreward.json": "bb08312c7063bad69974a64b1141bad48de59c68ba20abfffaa984e936b3b885",
+    "client/resource/pet/head/169.swf": "94313aa6241e66ff60f2914bf1c9edb60c74e0010ff7195944af239e2383008b",
     "client/resource/pet/head/2189.swf": "3911e1fd682e2407082aa96014193f81a5eebb318b313b69448b31f01892c544",
     "client/resource/pet/head/2220.swf": "e2a8c766ac33dd63439b1cde2994ff4291c08277015a37fc613099d0c35ac8ef",
     "client/resource/pet/head/2221.swf": "acea7446a6a0623ac6886c8a4180f8705bc0697fea23c39f4574b46f3398ced2",
