@@ -16,8 +16,13 @@ class Battle {
     this.me = this.side(userId, bag, Math.max(0, bag.findIndex(p => p.hp > 0))); this.foe = this.side(0, [enemy], 0);
     if (gear) { this.me.gear = gear; Gear.run('lead', this, this.me); }
     if (boss) { Object.assign(this.foe, { rules: boss.rules || {}, lives: boss.rules?.lives || 0, step: 0 }); this.foe.stats[0] = enemy.hp = boss.hp; if (boss.rules?.stages) this.foe.stages = [...boss.rules.stages]; if (boss.hooks) this.foe.eff.level = boss.hooks; if (boss.flatProof) this.foe.resist = { ...this.foe.resist, flat: 100 }; }
+    if (boss?.lendHp) this.me.stats[0] = this.me.pet.hp = boss.lendHp;
+    /** 对手接连上场的几只（boss.team），前一只倒下换下一只。 */
+    this.team = [...boss?.team || []]; this.foe.pets.push(...this.team.map(v => v.enemy)); this.changedFoe = false;
     Souls.arrive(this);
   }
+  /** 换上对手的下一只。 */
+  relieve() { const next = this.team.shift(); this.send(this.foe, next.enemy); this.foe.stats[0] = next.enemy.hp = next.hp; this.changedFoe = true; }
   side(userId, pets, index) { const s = { userId, pets, rules: {}, used: new Set(), later: [], taken: 0, loss: 0, gain: 0 }; this.send(s, pets[index]); return s; }
   /** 换上场：能力变化、异常和回合类效果都清空，再结算上一只留下的效果（59、67）。 */
   send(side, pet) {
@@ -115,7 +120,7 @@ class Battle {
     const acts = order.map(([a, b, m], i) => { a.acted = true; return this.act(a, b, m, i === 0); });
     this.actor = null; this.endRound(order.map(o => o[0])); this.revive(this.foe);
     for (const a of acts) Object.assign(a, { remain: a.side.pet.hp, gain: a.side.gain, loss: a.side.loss }); // 每条结算都带整个回合结束后的体力
-    this.me.switched = false; if (this.foe.pet.hp <= 0) this.over = 'win'; else if (!this.me.pets.some(p => p.hp > 0)) this.over = 'lose'; else if (this.boss?.limit && this.round >= this.boss.limit) { this.over = 'lose'; this.late = true; } if (this.over && this.me.soul) this.me.pet.hp = Math.min(this.me.pet.hp, P.statsOf(this.me.pet)[0]); // 对战里临时涨的体力上限不带出去
+    this.changedFoe = false; if (this.foe.pet.hp <= 0 && this.team.length && this.me.pets.some(p => p.hp > 0)) this.relieve(); this.me.switched = false; if (this.foe.pet.hp <= 0) this.over = 'win'; else if (!this.me.pets.some(p => p.hp > 0)) this.over = 'lose'; else if (this.boss?.limit && this.round >= this.boss.limit) { this.over = 'lose'; this.late = true; } if (this.over && this.me.soul) this.me.pet.hp = Math.min(this.me.pet.hp, P.statsOf(this.me.pet)[0]); // 对战里临时涨的体力上限不带出去
     return acts;
   }
   /** 技能自带的和持续效果给的先制。 */

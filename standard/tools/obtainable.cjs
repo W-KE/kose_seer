@@ -6,7 +6,7 @@
  */
 const fs = require('node:fs'), path = require('node:path'), { generated, root } = require('../src/config.cjs');
 /** 已经核对过的、会造出或改变精灵的源文件。bosses 和 gm 不给玩家发，store 里那只建号时会清空，super-evolution 和 hatch 在下面按规则算。 */
-const CHECKED = ['bosses', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'main-pets', 'new-year', 'newcomer', 'spet', 'store', 'super-evolution', 'trial'];
+const CHECKED = ['bosses', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'main-pets', 'new-year', 'newcomer', 'shengting', 'spet', 'store', 'super-evolution', 'trial'];
 /** S 级精灵关卡有面板的最后一个编号；之后的只有因子表，进不去。 */
 const LAST_PANEL = 203;
 const json = n => JSON.parse(fs.readFileSync(path.join(generated, n), 'utf8'));
@@ -39,6 +39,7 @@ function direct(R, have) {
   for (const [id, r] of Object.entries(R.extra.rewards)) if (r.pet) add(r.pet, '任务', R.Tasks[id]?.name || id);
   for (const g of Object.values(R.Newcomer.gifts)) for (const w of ['bag', 'reserve', 'storage']) for (const [id] of g[w] || []) add(id, '新手剧情', '');
   for (const s of Object.values(R.Trial.swaps)) if (s.pet && have.get(s.item) >= s.price) add(s.pet, '精灵王试炼', '王者晶石换');
+  add(require('../data/shengting.json').power.pet, '活动', '圣霆·雷伊');
   for (const id of R.year?.pets.list || []) add(id, '活动', '欢喜元旦节');
   return out;
 }
