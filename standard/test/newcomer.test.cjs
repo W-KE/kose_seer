@@ -39,6 +39,13 @@ test('入口补丁：只改“是不是新手”这一个判断', { skip: !fs.ex
   const seg = d => [...Abc.tags(Abc.open(d).body)].filter(t => t.code === 82).map(t => t.data.subarray(t.data.indexOf(0, 4) + 1)), raw = fs.readFileSync(file), a = seg(raw), z = seg(Fix.fix(raw)), diff = a.flatMap((b, i) => b.equals(z[i]) ? [] : [i]); assert.equal(diff.length, 1);
   const x = Abc.parse(z[diff[0]]), body = x.bodies.get(x.classes.find(c => c.name === 'NewSeerTaskController').statics.isNewseer2020), code = z[diff[0]].subarray(body.start, body.end); assert.deepEqual([...code.subarray(0, 4)], [0xd0, 0x30, 0xd0, 0x66]); assert.deepEqual([...code.subarray(-2)], [0x96, 0x48]); assert.throws(() => Fix.fix(raw.subarray(0, 100)));
 });
+test('引导补丁：最后一步开头总是用箭头提示打开精灵背包，其余引导不变', { skip: !fs.existsSync(file) }, () => {
+  const xml = d => [...Abc.tags(Abc.open(d).body)].filter(t => t.code === 87 && t.data.includes('<steps step="28"')).map(t => t.data.toString()), raw = fs.readFileSync(file), [a, ...more] = xml(raw), [z] = xml(Fix.fix(raw)); assert.equal(more.length, 0);
+  const steps = text => text.split('<steps ').slice(1).map(v => v.split('<substep ').slice(1).map(x => ({ skip: /skip="(\d)"/.exec(x)?.[1] ?? '0', type: /type="(\d)"/.exec(x)[1] }))), [before, after] = [steps(a), steps(z)]; assert.equal(after.length, N.LAST);
+  // 客户端在连着玩时会跳过 skip="1" 的小步；接下来的小步又在等背包打开，所以这一处跳过就没有任何提示了
+  const skipped = list => list.flatMap((v, i) => v.flatMap((x, k) => x.skip === '1' ? [[i + 1, k + 1]] : [])); assert.deepEqual([skipped(before), skipped(after)], [[[10, 1], [28, 1]], [[10, 1]]]); assert.equal(after[27][0].type, '5');
+  assert.equal(z.length, a.length); assert.equal([...a].filter((c, i) => c !== z[i]).length, 1); assert.throws(() => Fix.guide(Buffer.from('<steps step="28"><substep auto="1"/><substep skip="1"/>')), /不同/);
+});
 test('长效体力药剂：立刻恢复 100 点，之后 3 回合每回合 70 点', () => {
   const { Battle } = require('../src/battle.cjs'), me = P.create(2826, 100, 1, { dv: 31, nature: 0 }), foe = P.create(2826, 1, 0); foe.moves = []; me.hp = 1; const b = new Battle({ userId: 1, bag: [me], enemy: foe });
   assert.equal(b.useItem(P.items[300742]), 100); const seen = []; for (let i = 0; i < 4; i++) { b.turn(0); seen.push(me.hp); } assert.deepEqual(seen, [171, 241, 311, 311]);
