@@ -1,5 +1,7 @@
 # KOSE Server - 某童年游戏的怀旧服服务端TS实现版
 
+> 参与开发请先看 [协作指南](CONTRIBUTING.md)。下文的推送目标和部署授权是前任维护者的，已经失效。
+>
 > 想在自己电脑上玩或开发：双击 `start-local.bat`，说明见 [本地运行](deploy/README.md#本地运行)。
 >
 > 本 fork 的部署内容与修改方式见 [deploy/README.md](deploy/README.md)。下文是上游原始说明，其中的 npm 等命令需在 `deploy/baseline/app` 下执行；服务端源码在 `deploy/baseline/app/src`，构建方式见 deploy/README.md。
