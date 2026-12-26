@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>素材版本目录</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f8,#16181b);--card:light-dark(#fff,#1f2226);--line:light-dark(#dfe2e6,#363b41);--dim:light-dark(#5b636d,#a2abb5);--link:light-dark(#0b5cad,#7db8f5);--sel:light-dark(#e3effb,#223449);--ok:light-dark(#1d6b35,#86d49b);--warn:light-dark(#8a4b00,#f0b267)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card)}h1{font-size:18px;margin:0 0 8px}
+input{font:inherit;width:min(560px,100%);padding:7px 11px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit}
+#filters{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;padding:3px 10px;cursor:pointer}button[aria-pressed=true]{background:var(--sel);border-color:var(--link)}
+:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+main{display:grid;grid-template-columns:minmax(280px,2fr) 3fr;gap:16px;padding:16px 20px;align-items:start}#list{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#list button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:7px 12px}#list li:first-child button{border-top:0}#list small,.dim{color:var(--dim);font-size:13px}.path{overflow-wrap:anywhere}
+#one{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 18px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}h2{font-size:16px;margin:0;overflow-wrap:anywhere}h3{font-size:14px;margin:18px 0 6px}
+.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:5px 10px 5px 0;border-top:1px solid var(--line);vertical-align:top}th{font-weight:500;color:var(--dim);border:0}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}code{font:13px ui-monospace,Consolas,monospace}
+.ok{color:var(--ok)}.warn{color:var(--warn)}#count{margin:0 0 8px}
+@media(max-width:800px){main{grid-template-columns:1fr}#one{position:static;max-height:none;order:-1}}
+</style>
+<header><h1>素材版本目录</h1><input id="q" type="search" aria-label="搜索素材" placeholder="文件名、面板名称、精灵名或地图名，空格隔开多个词" autofocus><div id="filters"></div></header>
+<main><div><p id="count" class="dim" aria-live="polite"></p><ul id="list"></ul></div><section id="one" aria-label="素材详情"><p class="dim">从左边选一个素材。</p></section></main>
+<script src="data.js"></script>
+<script>
+const { info, rows, pets, maps } = window.CATALOG, SOURCE = ['怀旧服归档', 'Reseer', '标准版归档', '我们的 overlay'], KEY = { classic: 0, reseer: 1, standard: 2 }, $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k !== '' && k != null)); return e; };
+const kinds = r => new Set(r[1].map(v => v[1])).size, size = n => n < 1e4 ? n + ' 字节' : n < 1e6 ? Math.round(n / 1e3) + ' KB' : (n / 1e6).toFixed(1) + ' MB';
+/** 能从别处查到的中文名：精灵、地图、面板。 */
+function title(r) {
+  const t = r[2] || {}, m = /(?:^|\/)(pet|map)(?:\/[^/]*)*\/(\d+)\.\w+$/i.exec(r[0]), name = m ? (m[1].toLowerCase() === 'map' ? maps : pets)[m[2]] : '';
+  return [...new Set([name, ...(t.popup || []).map(x => x.name), ...(t.restored || []).map(x => x.tip), ...(t.icons || []).map(x => x.tip), ...(t.removed || []).map(x => x.name)].filter(Boolean))].join('、');
+}
+/** 入口状态：[说明, 样式]。 */
+function entries(r) {
+  const t = r[2] || {}, out = []; if (!r[1].length) out.push(['文件缺失：官方配置里提到它，几个来源都没有', 'warn']);
+  for (const x of t.restored || []) out.push([`我们已恢复：标准版的场景图标“${x.tip || x.icon}”能打开它`, 'ok']);
+  for (const x of t.popup || []) out.push([`官方把入口“${x.name}”改成了弹窗：“${x.now}”（写在 ${x.where}）`, 'warn']);
+  for (const x of t.removed || []) out.push([`在官方下架名单里：“${x.name}”，点开提示“${x.tip}”`, 'warn']);
+  for (const x of t.icons || []) out.push([`官方配置里有场景图标“${x.tip || x.icon}”指向它`, '']);
+  if (t.hint) out.push([`文件里有提示：“${t.hint}”`, 'warn']); return out;
+}
+const FILTERS = [['全部', () => true], ['有多个版本', r => kinds(r) > 1], ['我们改过', r => r[1].some(v => v[0] === 3) || r[2]?.patched], ['下架名单', r => r[2]?.removed], ['入口改弹窗', r => r[2]?.popup], ['我们已恢复', r => r[2]?.restored], ['含微端等提示', r => r[2]?.hint], ['文件缺失', r => !r[1].length]];
+const text = rows.map(r => (r[0] + ' ' + title(r)).toLowerCase()); let filter = 1, picked = null;
+FILTERS.forEach(([name, f], i) => $('filters').append(el('button', { type: 'button', textContent: `${name} ${rows.filter(f).length.toLocaleString()}`, onclick: () => { filter = i; draw(); } })));
+function draw() {
+  const words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean), found = []; let n = 0;
+  rows.forEach((r, i) => { if (FILTERS[filter][1](r) && words.every(w => text[i].includes(w))) { n++; if (found.length < 200) found.push(r); } });
+  [...$('filters').children].forEach((b, i) => b.setAttribute('aria-pressed', i === filter)); $('count').textContent = n ? `找到 ${n.toLocaleString()} 个${n > 200 ? '，只列前 200 个，再加几个词缩小范围' : ''}` : '没有找到。换个词，或点上面的“全部”再找。';
+  $('list').replaceChildren(...found.map(r => { const name = title(r), k = kinds(r); return el('li', {}, el('button', { type: 'button', onclick: e => { document.querySelector('#list [aria-pressed=true]')?.setAttribute('aria-pressed', false); e.currentTarget.setAttribute('aria-pressed', true); show(r); } }, el('div', { className: 'path', textContent: r[0].replace('module/com/robot/module/', '') }), el('small', { textContent: [name.length > 60 ? name.slice(0, 60) + '…' : name, k > 1 ? `${k} 个版本` : ''].filter(Boolean).join(' · ') }))); }));
+}
+const table = (head, body) => el('div', { className: 'wide' }, el('table', {}, el('tr', {}, ...head.map(h => el('th', { textContent: h }))), ...body.map(cells => el('tr', {}, ...cells.map(c => c instanceof Node ? el('td', {}, c) : el('td', { className: 'n', textContent: c }))))));
+function show(r) {
+  const [name, vs, t0] = r, t = t0 || {}, has = i => vs.some(v => v[0] === i), using = i => [i === (has(3) ? 3 : 1) && '怀旧版', i === 2 && '标准版' + (t.patched ? '（发送时再改）' : '')].filter(Boolean).join('、'), out = [el('h2', { textContent: name }), el('p', { className: 'dim', textContent: [title(r), vs.length ? `${vs.length} 个来源，${kinds(r)} 个不同版本` : ''].filter(Boolean).join(' · ') })];
+  if (vs.length) out.push(el('h3', { textContent: '各来源的版本' }), table(['版本', '来源', '内容哈希', '大小', '官方修改日期', '谁在用'], vs.map(v => ['版本 ' + 'ABCD'[v[1]], SOURCE[v[0]], el('code', { textContent: v[2] }), size(v[3]), v[4] || '没有记录', using(v[0])])));
+  const e = entries(r); if (e.length) out.push(el('h3', { textContent: '入口' }), ...e.map(([s, c]) => el('div', { className: c, textContent: s })));
+  if (has(3)) { const same = (t.log || []).findLast(c => c.same); out.push(el('h3', { textContent: '改自哪一版' }), el('div', { textContent: t.origin ? `登记为改自 ${SOURCE[KEY[t.origin.from]]}${t.origin.note ? '：' + t.origin.note : ''}` : same ? `${same.date} 提交时与 ${SOURCE[KEY[same.same]]} 的内容相同` : '没有登记，也没有哪次提交与其他来源相同' })); }
+  if (t.log) out.push(el('h3', { textContent: `我们的修改历史（${t.log.length} 次提交）` }), table(['日期', '提交', '说明'], t.log.map(c => [c.date, el('code', { textContent: c.commit }), el('span', { textContent: c.subject })])));
+  if (t.dates) out.push(el('h3', { textContent: '官方历次清单里的修改日期（标准版）' }), table(['从哪份清单起', '修改日期'], t.dates.map(([i, d]) => [info.shots[i], d || '清单里没有'])));
+  $('one').replaceChildren(...out); $('one').scrollTop = 0; if (matchMedia('(max-width:800px)').matches) $('one').scrollIntoView();
+}
+let wait; $('q').oninput = () => { clearTimeout(wait); wait = setTimeout(() => { if ($('q').value) filter = 0; draw(); }, 150); }; draw();
+document.querySelector('header').append(el('div', { className: 'dim', textContent: `共 ${info.total.toLocaleString()} 个路径，官方清单 ${info.shots.length} 份（${info.shots[0]} 到 ${info.shots.at(-1)}），生成于 ${info.made}` }));
+</script>
+</html>

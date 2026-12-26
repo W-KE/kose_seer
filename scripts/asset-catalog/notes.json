@@ -1,0 +1,8 @@
+{
+  "说明": "人工确认、脚本查不出来的事。entries：官方改过的入口，panel 是原来打开的面板；origins：overlay 里的文件改自哪一版，from 是 classic、reseer 或 standard。",
+  "entries": [
+    { "icon": "threePetUpgrade", "name": "三主宠进阶（精灵中心）", "panel": "app/ThreePetRedoPanel", "now": "请前往《赛尔号》（微端）获得三主宠的超进化形态吧！", "where": "dll/RobotApp_2DLL.swf" },
+    { "icon": "ThreePetRedoBtn", "name": "三主宠超进化", "panel": "app/ThreePetRedoPanel", "now": "请前往《赛尔号》（微端）获得三主宠的超进化形态吧！", "where": "dll/RobotApp_2DLL.swf" }
+  ],
+  "origins": {}
+}
