@@ -10,7 +10,7 @@
 const P = require('./pets.cjs'), L = require('./layouts.cjs'), Marks = require('./marks.cjs'), Daily = require('./daily.cjs'), Bosses = require('./bosses.cjs'), Shop = require('./shop.cjs'), Rule = require('../data/shengting.json');
 /** 客户端现成提示：“你的物品数量不够！”“已达到今天的最大次数！”“不符合条件！”“已经领取过奖励！”“你没有可出战的精灵” */
 const NO_ITEM = 14284, LIMIT = 14005, UNMET = 14502, TAKEN = 10061, NO_PET = 11001;
-const CMD = 42343, STEP = 8, ONE_STEP = 2, REFINE = 11, ALL = 2, EXCHANGE = 13, ONCE = 1, LEND = 587, PHYSICAL = 1, SPECIAL = 2, STATUS = 4;
+const CMD = 42343, STEP = 8, ONE_STEP = 2, REFINE = 11, ALL = 2, EXCHANGE = 13, ONCE = 1, LEND = 587, PHYSICAL = 1, SPECIAL = 2, STATUS = 4, PARALYSIS = 0;
 const GOT = 101244, DONE = 101245, SLOTS = [101246, 101247, 101248], USED = { 18282: 'training', 18283: 'refine', 18284: 'final', 18285: 'power' }, OK = Buffer.alloc(4);
 const clock = { now: () => Math.floor(Date.now() / 1000) }, days = () => Math.floor((clock.now() + 8 * 3600) / 86400);
 const own = p => p.shengting ??= { step: 0, damage: [0, 0, 0], force: 0, stones: [0, 0, 0], last: [0, 0, 0], weak: 0 };
@@ -21,11 +21,12 @@ function value(p, id) {
   if (USED[id]) return day(p)[USED[id]]; const w = own(p); if (id === GOT) return (w.got ? 1 : 0) | (w.power ? 2 : 0); if (id === DONE) return w.step;
   const slot = SLOTS.indexOf(id); if (slot < 0) return undefined; return [[], w.damage, [w.force, pack(w.stones), pack(w.last)], [w.weak]][w.step]?.[slot] || 0;
 }
-/** 圣霆雷伊的常驻特效：免疫异常和能力下降；技能必中且次数无限；按实力档位再加必定先手、伤害倍数、秒杀、封属、免物伤。 */
+/** 圣霆雷伊的常驻特效：免疫异常和能力下降；技能必中且次数无限；先制；按档位再加必定先手、伤害倍数、秒杀、封属、免物伤、受到攻击使对方麻痹、每回合固定伤害。 */
 function might(v) {
   const hooks = { sureAim: true, boost: v.hit };
   if (v.seal) hooks.seal = () => true; if (v.ward) hooks.filter = (b, s, n, { m }) => m.category === PHYSICAL ? 0 : n; if (v.kill) hooks.used = (b, s, o, c) => { if (c.m.category !== STATUS && c.hit && b.roll(v.kill)) b.lose(o, o.pet.hp); };
-  return { rules: { ...v.first && { priority: 99 }, immune: true, noDrop: true, freePp: true }, hooks };
+  if (v.sting) hooks.hurt = (b, s, o) => { if (!b.resists(o, PARALYSIS)) b.inflict(o, PARALYSIS); }; if (v.chip) hooks.round = (b, s, o) => { if (o.pet.hp > 0) b.direct(o, v.chip); };
+  return { rules: { priority: v.first ? 99 : v.priority, immune: true, noDrop: true, freePp: true }, hooks };
 }
 const movesOf = pet => [...P.pets[pet].moves.map(m => m[0]).slice(-4), ...(P.pets[pet].fifth || []).map(m => m[0])].filter(id => P.moves[id]).slice(-5);
 const foe = (pet, hp, more = {}) => ({ pet, level: 100, hp, moves: movesOf(pet), rules: {}, coins: 0, exp: Math.floor((P.pets[pet].exp || 50) * 100 / 7), ...more });
@@ -35,7 +36,7 @@ function fight(p, id) {
   const w = own(p), d = day(p), at = (step, count, make) => w.step !== step ? { code: UNMET } : count && d[count] >= Rule.limits[count] ? { code: LIMIT } : { count, boss: make() };
   const k = Rule.training.findIndex(v => v.id === id); if (k >= 0) { const v = Rule.training[k]; return w.damage[k] >= v.goal ? { code: TAKEN } : at(1, 'training', () => foe(v.pet, v.hp, { shengting: { training: k } })); }
   if (id === Rule.spirit.id) return at(2, null, () => foe(Rule.spirit.pet, Rule.spirit.hp, { shengting: { spirit: true } }));
-  const beast = Rule.beasts.find(v => v.id === id); if (beast) return at(3, 'final', () => foe(beast.pet, beast.hp, { shengting: { beast: beast.how }, hooks: { slain: (b, s, o, info) => { b.fatal = info; } } }));
+  const beast = Rule.beasts.find(v => v.id === id); if (beast) return at(3, 'final', () => foe(beast.pet, beast.hp, { shengting: { beast: beast.how }, rules: { immune: true, noDrop: true, freePp: true }, hooks: { sureAim: true, slain: (b, s, o, info) => { b.fatal = info; } } }));
   if (Rule.might.some(v => v.id === id)) return at(3, 'final', () => { const v = tier(p); return foe(Rule.power.pet, v.hp, { ...might(v), shengting: { final: true } }); });
   if (id === Rule.power.id) return !w.got || w.power ? { code: UNMET } : d.power >= Rule.limits.power ? { code: LIMIT } : { count: 'power', boss: foe(Rule.power.pet, Rule.power.hp, { ...might(Rule.power), shengting: { power: true } }) };
   return null;

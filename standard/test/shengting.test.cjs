@@ -38,8 +38,13 @@ test('终极试炼：打赢神兽削弱实力，按条件打赢削 2%，实力�
   const { s, p, read, fight, code, go, w } = setup(t); stage(p, 3); const weak = (id, set) => { const before = w().weak; assert.equal(fight(id, true, set), 0); return w().weak - before; }, slain = info => b => { b.fatal = info; };
   assert.equal(weak(10091, slain({ crit: true, m: { category: 1 } })), 2); assert.equal(weak(10091, slain({ crit: false, m: { category: 1 } })), 1); assert.equal(weak(10093, slain({ m: { category: 2 } })), 2); assert.equal(weak(10092, b => { b.me.pet.hp--; }), 1); assert.equal(weak(10092), 2); assert.equal(code(41129, 10094), S.LIMIT); assert.deepEqual(read(101246, 18284), [8, 5]);
   go(at(2)); const status = P.movesOf(p.bag[0]).find(m => P.moves[m.id].category === 4).id; assert.equal(weak(10094, b => { b.me.slot = { id: status }; }), 2);
-  for (const v of S.Rule.might) { w().weak = 100 - Math.max(v.above, 5); const f = S.fight(p, 10095); assert.equal(f.boss.hp, v.hp); assert.equal(!!f.boss.hooks.seal, v.seal); assert.equal(f.boss.rules.priority === 99, !!v.first); }
+  for (const v of S.Rule.might) { w().weak = 100 - Math.max(v.above, 5); const f = S.fight(p, 10095); assert.equal(f.boss.hp, v.hp); assert.equal(!!f.boss.hooks.seal, v.seal); assert.equal(f.boss.rules.priority, v.first ? 99 : 4); assert.ok(f.boss.hooks.hurt && f.boss.hooks.round); }
   w().weak = 100; assert.equal(fight(10098), 0); assert.deepEqual(read(101245), [4]); assert.equal(s.battle, null);
+});
+test('终极试炼的特性：打中它会麻痹，每回合受固定伤害；神兽免疫异常、技能必中', t => {
+  const { s, p, call, w } = setup(t); stage(p, 3, { weak: 100 }); call(41129, 10098); const b = s.battle; b.random = () => 0.5; assert.equal(b.foe.stats[0], 6000);
+  b.foe.eff.level.hurt(b, b.foe, b.me); assert.ok(b.me.status[0] > 0); const hp = b.me.pet.hp; b.foe.eff.level.round(b, b.foe, b.me); assert.equal(hp - b.me.pet.hp, 220);
+  s.endBattle(0, 0, false); p.bag.forEach(P.heal); w().weak = 0; call(41129, 10091); assert.equal(s.battle.foe.stats[0], 2500); assert.equal(s.battle.foe.rules.immune, true); assert.ok(s.battle.foe.eff.level.sureAim);
 });
 test('领圣霆雷伊：过完四关只能领一次，特性和第五技能锁着', t => {
   const { p, read, code, sent } = setup(t); stage(p, 3); assert.equal(code(42343, 8, 2), S.UNMET); stage(p, 4); assert.equal(code(42343, 8, 2), 0); assert.ok(sent.some(m => m.cmd === 8004));
