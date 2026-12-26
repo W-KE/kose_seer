@@ -6,7 +6,7 @@
  */
 const fs = require('node:fs'), path = require('node:path'), { generated, root } = require('../src/config.cjs');
 /** 已经核对过的、会造出或改变精灵的源文件。bosses 和 gm 不给玩家发，store 里那只建号时会清空，super-evolution 和 hatch 在下面按规则算。 */
-const CHECKED = ['bosses', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'main-pets', 'new-year', 'newcomer', 'shengting', 'spet', 'store', 'super-evolution', 'trial'];
+const CHECKED = ['bosses', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'main-pets', 'new-year', 'newcomer', 'shengting', 'spet', 'store', 'super-evolution', 'towers', 'trial', 'wish'];
 /** S 级精灵关卡有面板的最后一个编号；之后的只有因子表，进不去。 */
 const LAST_PANEL = 203;
 const json = n => JSON.parse(fs.readFileSync(path.join(generated, n), 'utf8'));
@@ -14,7 +14,7 @@ const json = n => JSON.parse(fs.readFileSync(path.join(generated, n), 'utf8'));
 function load() {
   const P = require('../src/pets.cjs'), Main = require('../data/main-pets.json'); require('../src/main-pets.cjs'); // 后者会补上元素神殿的野生精灵
   const year = fs.existsSync(path.join(root, 'src/new-year.cjs')) ? require('../data/new-year.json') : null;
-  return { P, Main, year, Super: require('../src/super-evolution.cjs'), Spet: json('spet.json'), Trial: json('trial.json'), Tasks: json('tasks.json'), extra: require('../data/tasks.json'), Story: json('story.json'), book: json('book.json'), essences: json('essences.json'), shop: json('shop.json'), care: json('care.json'), Achieve: json('achieve.json'), Daily: json('daily.json'), bosses: require('../data/bosses.json').bosses, Collect: require('../src/collect.cjs').GROUPS, Newcomer: require('../data/newcomer.json'), Materials: require('../src/materials.cjs'), dark: require('../src/dark.cjs').all };
+  return { P, Main, year, Super: require('../src/super-evolution.cjs'), Spet: json('spet.json'), Trial: json('trial.json'), Towers: json('towers.json'), Wish: json('wish.json'), Tasks: json('tasks.json'), extra: require('../data/tasks.json'), Story: json('story.json'), book: json('book.json'), essences: json('essences.json'), shop: json('shop.json'), care: json('care.json'), Achieve: json('achieve.json'), Daily: json('daily.json'), bosses: require('../data/bosses.json').bosses, Collect: require('../src/collect.cjs').GROUPS, Newcomer: require('../data/newcomer.json'), Materials: require('../src/materials.cjs'), dark: require('../src/dark.cjs').all };
 }
 /** 道具 → 最多能攒到几个；能反复得到的是 Infinity。只管精元、因子、进化材料这些会变成精灵的。 */
 function items(R) {
@@ -29,6 +29,8 @@ function items(R) {
   Object.values(R.Materials.mines).forEach(m => often(m.item)); Object.values(R.Materials.drops).forEach(d => often(d[0])); Object.keys(R.shop.coins).forEach(often); Object.values(R.shop.diamonds).forEach(g => often(g.item));
   for (const [id, d] of Object.entries(R.Spet.designs)) if (id <= LAST_PANEL) often(d.item);
   for (const k of Object.values(R.Trial.kings)) for (const l of k.levels) often(l.base[0]);
+  for (const t of Object.values(R.Towers)) for (const [i] of [...t.box, ...t.floors.flatMap(f => f.out)]) often(i);
+  for (const [i] of [...R.Wish.signs.flat(), ...R.Wish.wishes.flatMap(w => w.prizes)]) often(i); for (const g of Object.values(R.Wish.goods)) if (g.item) often(g.item);
   return n;
 }
 /** 直接发到手的：[精灵, 途径, 说明]。 */
@@ -40,6 +42,8 @@ function direct(R, have) {
   for (const g of Object.values(R.Newcomer.gifts)) for (const w of ['bag', 'reserve', 'storage']) for (const [id] of g[w] || []) add(id, '新手剧情', '');
   for (const s of Object.values(R.Trial.swaps)) if (s.pet && have.get(s.item) >= s.price) add(s.pet, '精灵王试炼', '王者晶石换');
   add(require('../data/shengting.json').power.pet, '活动', '圣霆·雷伊');
+  for (const t of Object.values(R.Towers)) t.floors.forEach((f, i) => f.pet && add(f.pet, '勇者之塔', `打败第 ${i + 1} 层首领 ${f.need} 次`));
+  for (const g of Object.values(R.Wish.goods)) if (g.pet) add(g.pet, '星愿漂流瓶', '星愿石换');
   for (const id of R.year?.pets.list || []) add(id, '活动', '欢喜元旦节');
   return out;
 }

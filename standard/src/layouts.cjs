@@ -23,7 +23,7 @@ const seen = p => { const b = Buffer.alloc(200); for (const i of p.seen || []) b
 function login(player, seed) {
   const w = new Writer(), t = now(), all = [...player.bag, ...player.reserve, ...player.storage];
   w.u32(player.id, player.regTime).text(player.nick, 16).zero(9 * 4).u32(player.coins, 0).u8(0, 0).u32(0, player.color, 0, 100000).u8(0);
-  w.zero(12 * 4).u32(player.map, player.x, player.y, 0, t, 360000, 0).u8(0, 0, 0, 0);
+  w.zero(12 * 4).u32(player.map, player.x, player.y, 0, t, 360000, player.lastLogin || t).u8(0, 0, 0, 0);
   w.u32(1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0).zero(80 + 300 + 7 + 23).raw(seen(player));
   w.u32(0, 0, 0, 0, 0, Math.max(0, ...all.map(p => p.level)), all.length, Achieve.points(player), player.title || 0, Achieve.rankMask(player)).zero(6 * 4).zero(14 * 4).u8(0).zero(12 * 4).u32(0);
   w.u32(2, 0, 0).zero(7 * 4).u32(0, 0, 0, 0).text('', 16).u32(0).zero(8 * 4).zero(3 * 4 + 20);
@@ -89,7 +89,7 @@ const placed = (player, p, position) => { const w = new Writer().u32(0, player.b
 const worn = id => id > 100000 && id < 200000 || id > 1300000 && id < 1400000;
 const items = list => new Writer().list(list, (w, [id, n]) => w.u32(id, n, worn(id) ? 365 * 86400 : 0, 0, 0)).done();
 /** BossMonsterInfo：获得物品或精灵的提示。带精灵时客户端会接着请求把它从仓库移进背包。 */
-const award = (list, pet) => new Writer().u32(0, pet?.id || 0, pet?.catchTime || 0).list(list, (w, [id, n]) => w.u32(id, n)).done();
+const award = (list, pet, id = 0) => new Writer().u32(id, pet?.id || 0, pet?.catchTime || 0).list(list, (w, [id, n]) => w.u32(id, n)).done();
 /** 孵化仓：哪些位置有东西（按位），0，再逐个写 EggVo */
 const hatchery = eggs => { const w = new Writer().u32(eggs.reduce((m, e) => m | 1 << e.pos - 1, 0), 0); for (const e of eggs) w.u32(e.item, 1, e.left, 0, 0); return w.done(); };
 /** PetUpdatePropInfo */

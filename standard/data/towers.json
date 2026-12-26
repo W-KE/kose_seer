@@ -1,0 +1,7 @@
+{
+  "source": "层数、对手是哪几只、产出、扫荡要求的回合数都取自客户端（Exp_towerXmlInfo、Learningpower_towerXmlInfo、BraveTowerXmlInfo）。对手的等级只在官方服务端，没有找到实录，是自定的：第 1 层 from 级，每高一层加 step 级，最高 100 级；体力等能力按等级和 dv 天赋算，没有额外强化。",
+  "dv": 15,
+  "115": { "from": 40, "step": 12 },
+  "116": { "from": 40, "step": 12 },
+  "117": { "from": 13, "step": 3 }
+}

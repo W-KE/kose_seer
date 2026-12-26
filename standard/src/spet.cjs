@@ -4,7 +4,7 @@
  * 面板（SpetBase*）按编号读四个计数器，编号每只不同，都在 generated/spet.json：progress 第 8～15 位是正在打哪一档、第 16～23 位是打赢了几场；times 今天用掉的次数；fails 这一轮输了几场；gain 第 1、2、3 位是刻印、特性、第五技能领过没有，第 5、6、7 位是三档的扫荡解锁没有。
  * 规则种类：1 不可重复上阵；2 限几回合；3 禁用精灵；4 必须几级；5 一轮里输超过几场就作废；6 一天连胜几次解锁扫荡；7、8 官方没有写内容，不起作用。
  */
-const path = require('node:path'), P = require('./pets.cjs'), L = require('./layouts.cjs'), { Writer } = require('./bytes.cjs'), { generated } = require('./config.cjs'), Marks = require('./marks.cjs'), Super = require('./super-evolution.cjs'), { today } = require('./materials.cjs'), { effects } = require('./spet-foes.cjs'), Rule = require('../data/spet.json');
+const path = require('node:path'), P = require('./pets.cjs'), L = require('./layouts.cjs'), { Writer } = require('./bytes.cjs'), { generated } = require('./config.cjs'), Marks = require('./marks.cjs'), Super = require('./super-evolution.cjs'), { today } = require('./materials.cjs'), Daily = require('./daily.cjs'), { effects } = require('./spet-foes.cjs'), Rule = require('../data/spet.json');
 const { designs, factors } = require(path.join(generated, 'spet.json'));
 /** 客户端现成提示：“你的物品数量不够！”“已达到今天的最大次数！”“不符合条件！”“已经领取过奖励！”“你没有可出战的精灵”“你的赛尔豆不足” */
 const NO_ITEM = 14284, LIMIT = 14005, UNMET = 14502, TAKEN = 10061, NO_PET = 11001, NO_COINS = 10016, COIN_RATE = 100;
@@ -46,7 +46,8 @@ function ended(p, { spet: { id, lv } }, won, battle) {
   s.fighting = false; s.done++; if (find(d, lv, NO_REPEAT)) s.used.push(...[...battle.me.used].map(x => x.id)); const level = d.levels[lv - 1]; if (s.done < level.foes.length) return [];
   const need = Object.values(d.rules).find(r => r[0] === STREAK)?.[1] || Infinity; if (++s.wins[lv - 1] >= need) gain(p, id, 4 + lv); end(s); return pack(p, d, level.out);
 }
-const pack = (p, d, n) => { p.items[d.item] = (p.items[d.item] || 0) + n; return [[d.item, n]]; }, pay = (p, id, n) => { if ((p.items[id] || 0) < n) return NO_ITEM; p.items[id] -= n; return 0; };
+/** 通关或扫荡一档的产出。扫荡道具的官方说明是“直接完成当前关卡”，所以也算通关一次。 */
+const pack = (p, d, n) => { Daily.record(p, Daily.KIND.FACTOR); p.items[d.item] = (p.items[d.item] || 0) + n; return [[d.item, n]]; }, pay = (p, id, n) => { if ((p.items[id] || 0) < n) return NO_ITEM; p.items[id] -= n; return 0; };
 /** 激活首发的特性或第五技能，或领专属刻印。返回结果码。 */
 function unlock(p, pet, item, what, price) {
   if (!pet.locked?.[what]) return TAKEN; const code = pay(p, item, price); if (code) return code; delete pet.locked[what]; if (!Object.keys(pet.locked).length) delete pet.locked; P.learnFifth(pet); return 0;

@@ -83,7 +83,7 @@ function connect(ws, uid) {
   /** 真正进了游戏才算在线（登录程序会先开几条短连接）；同一个账号再进，先前的那个就断开。 */
   const me = { session, close: () => ws.close() }; function entered() { const old = online.get(uid); online.set(uid, me); if (old && old !== me) old.close(); accounts.entered(uid); }
   log('连接', '建立', uid); ws.on('message', d => { try { splitter.push(Buffer.from(d), p => session.handle(p)); } catch (e) { console.error(e); ws.close(); } });
-  ws.on('close', () => { if (online.get(uid) === me) online.delete(uid); log('连接', '断开', session.counts.size ? `未实现命令 ${[...session.counts].map(([k, n]) => `${k}×${n}`).join(' ')}` : ''); });
+  ws.on('close', () => { session.leave(); if (online.get(uid) === me) online.delete(uid); log('连接', '断开', session.counts.size ? `未实现命令 ${[...session.counts].map(([k, n]) => `${k}×${n}`).join(' ')}` : ''); });
 }
 fs.readFile(config.font, (e, d) => { try { const lost = e ? '' : Font.lacks(Font.prepare(d)); if (lost) log('字体不全', config.font, `缺“${lost}”，界面上这些字会空着，请用 SEER_STANDARD_FONT 换一个`); } catch (x) { log('字体没法检查', config.font, x.message); } });
 server.listen(config.port, config.host, () => {

@@ -308,11 +308,29 @@ function exportTrial(pets) {
   }
   return { kings, swaps };
 }
+/** 官方道具说明里“开启后可获得甲*2、乙*3”的那种礼包，按名字对回编号。 */
+function boxes(all) {
+  const ids = new Map([['赛尔豆', 1], ['经验值', 3]]); for (const { id, itemObj: o } of all.find(v => v[0]?.itemObj)) if (o.Name && !ids.has(o.Name.trim())) ids.set(o.Name.trim(), id);
+  const text = Object.fromEntries([...xml('RobotCoreDLL/ItemTipXMLInfo.xml').matchAll(/<item\s([^>]*)>/g)].map(m => attributes(m[1])).map(a => [a.id, a.des]));
+  return id => text[id].split('开启后可获得')[1].split('、').map(v => { const [name, n] = v.split('*'), item = ids.get(name); if (!item) throw new Error(`礼包 ${id} 里的“${name}”对不上道具`); return [+item, +n]; });
+}
+/** 经验训练场、学习力战场、勇者之塔，按客户端命令里的编号。每层：对手，产出 [道具, 数量]，几回合内通关开放扫荡，首领累计打败 need 次送的精灵。box 是每天的礼包。 */
+function exportTowers(box) {
+  const split = s => s.split('_').map(Number), of = (file, gift) => ({ box: box(gift), floors: [...xml(`RobotCoreDLL/${file}.xml`).matchAll(/<item\s([^>]*)>/g)].map(m => attributes(m[1])).map(a => {
+    const n = split(a.rewardnum), pet = parseInt(a.bigbossid); return { foes: split(a.bosslist), out: split(a.rewardid).map((id, i) => [id, n[i]]), rounds: +a.raidunlockarg, ...(pet && { pet, need: +a.bossgetarg }) }; }) });
+  return { 115: of('Learningpower_towerXmlInfo', 2300006), 116: of('Exp_towerXmlInfo', 2300005), 117: of('BraveTowerXmlInfo', 2300078) };
+}
+/** 星愿漂流瓶。signs：每周第几次签到得什么；wishes：连着失败几次时的成功率（千分之几）、奖品 [道具, 数量, 权重]；goods：星愿石兑换，count 是面板读的计数编号，reset 为 2 的每周重置，其余一直有效。 */
+function exportWish(box) {
+  const rows = [...xml('RobotCoreDLL/WishFloatingBottleXMLInfo.xml').matchAll(/<item\s([^>]*)>/g)].map(m => attributes(m[1])), split = s => s.split('_').map(Number), goods = {};
+  for (const a of [...xml('RobotCoreDLL/ExchangeCitXMLInfo.xml').replace(/<!--[\s\S]*?-->/g, '').matchAll(/<item\s([^>]*)>/g)].map(m => attributes(m[1]))) if (a.shopid === '4') goods[a.id] = { ...(a.type === '4' ? { pet: +a.realid } : { item: +a.realid, n: +a.count || 1 }), price: +a.price, count: +a.UserInfoId, limit: +a.LimitCnt, reset: +a.Limittype };
+  return { signs: rows.filter(a => a.type === '1').map(a => box(a.signrealid)), wishes: rows.filter(a => a.type === '2').map(a => { const n = split(a.wishoutput), rate = split(a.rate); return { odds: split(a.prob), prizes: split(a.wishrealid).map((id, i) => [id, n[i], rate[i]]) }; }), goods };
+}
 function run() {
   fs.mkdirSync(generated, { recursive: true }); const all = [...tables()], moves = exportMoves(all), pets = exportPets(), maps = exportMaps();
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
   const stones = exportStones(moves, stoneLevels());
-  for (const [n, v] of Object.entries({ gear: exportGear(), moves, pets, types: exportTypes(), effects: exportEffects(), kinds: exportKinds(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), souls: exportSouls(), marks: exportMarks(), stones, spet: exportSpet(pets), trial: exportTrial(pets) })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
+  for (const [n, v] of Object.entries({ gear: exportGear(), moves, pets, types: exportTypes(), effects: exportEffects(), kinds: exportKinds(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), souls: exportSouls(), marks: exportMarks(), stones, spet: exportSpet(pets), trial: exportTrial(pets), towers: exportTowers(boxes(all)), wish: exportWish(boxes(all)) })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
   require('./super-evolution.cjs').run(); require('../src/archive-check.cjs').stamp(generated);
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }
