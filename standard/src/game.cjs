@@ -424,11 +424,11 @@ class Session {
     else if (reward) { const item = MainPets.stone(p, b.foe.pet.id) || Materials.drop(p, b.foe.pet.id); if (item) loot.push([item, 1]); Shop.reward(p, b.foe.pet.level); }
     if (b.boss?.dark) loot.push(...Dark.ended(p, b.boss, reward));
     if (b.boss?.shengting) loot.push(...Shengting.ended(p, b.boss, reward, b)); if (b.boss?.akexiya) loot.push(...Akexiya.ended(p, b.boss, reward)); if (b.boss?.gate) loot.push(...MainPets.ended(p, b.boss, reward)); if (b.boss?.spet) loot.push(...Spet.ended(p, b.boss, reward, b)); if (b.boss?.sact) loot.push(...SActivity.ended(p, b.boss, reward, b)); if (reward && b.boss?.trial) Daily.record(p, KIND.TRIAL); if (b.boss?.trial) loot.push(...Trial.ended(p, b.boss, reward, this.allPets().some(x => x.id === b.boss.pet))); if (b.boss?.newYear) loot.push(...NewYear.ended(p, b.boss, reward)); if (b.boss?.career) loot.push(...Career.ended(p, b.boss, reward));
-    const holy = b.boss?.holy && HolyPuni.ended(p, b.boss, reward, b, () => this.store.nextCatchTime(p)); if (holy) loot.push(...holy.items);
+    const holy = b.boss?.holy && HolyPuni.ended(p, b.boss, reward, b); if (holy) loot.push(...holy.items);
     const tower = b.boss?.tower && Towers.ended(p, b.boss, reward, b.round, () => this.store.nextCatchTime(p)); if (tower) loot.push(...tower.list.filter(([id]) => id !== 1)); /* 赛尔豆由下面的余额通知来弹 */
     if (reward && !b.boss) loot.push(...Career.spoils(p, b.foe.pet.id));
     if (reward && (!b.boss || b.boss.map)) loot.push(...Super.spoils(p, !!b.boss));
-    this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); if (reward || b.prize.coins) this.reply(CHANGE_COINS, u32(p.coins)); if (loot.length) this.reply(8004, L.award(loot)); if (tower?.pet) this.reply(8004, L.award([], tower.pet)); if (holy?.pet) this.reply(8004, L.award([], holy.pet));
+    this.changed(); this.reply(2506, L.fightOver(b, winner, reason)); if (reward || b.prize.coins) this.reply(CHANGE_COINS, u32(p.coins)); if (loot.length) this.reply(8004, L.award(loot)); if (tower?.pet) this.reply(8004, L.award([], tower.pet));
   }
 }
 module.exports = { Session, handlers: H };

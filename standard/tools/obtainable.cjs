@@ -46,7 +46,6 @@ function direct(R, have) {
   for (const t of Object.values(R.Towers)) t.floors.forEach((f, i) => f.pet && add(f.pet, '勇者之塔', `打败第 ${i + 1} 层首领 ${f.need} 次`));
   for (const g of Object.values(R.Wish.goods)) if (g.pet) add(g.pet, '星愿漂流瓶', '星愿石换');
   for (const id of R.year?.pets.list || []) add(id, '活动', '欢喜元旦节');
-  add(300, '活动', '圣灵谱尼第六关通关');
   for (const id of R.open) { const d = R.SActivity.designs[id]; if (!d.origin) add(d.power.pet, '活动', d.name); }
   for (const j of R.career?.jobs || []) add(j.pet, '活动', `重建太空站（${j.name}兑换）`);
   add(require('../data/akexiya.json').pet, '活动', '冰之契约·阿克希亚');

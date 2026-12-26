@@ -49,12 +49,12 @@ test('第五关：打出两样东西启动，十次后可以锁一个，六个�
   H.activate(p, () => .999); assert.deepEqual(read(4951), [7], '挑到的两个本来就没亮'); H.activate(p, () => .71); assert.equal(read(4951)[0] & 4, 4, '锁住的不会灭');
   for (let i = 0; i < 100 && read(4946)[0] === 4; i++) code(46342, 9, 0); assert.deepEqual(read(4946, 4951), [5, 63]);
 });
-test('第六关：每天首胜进一格，输了当天结束，24 个神圣之灵换一格；满了送谱尼', t => {
-  const { p, fight, code, read, go, sent } = setup(t); level(p, 5);
+test('第六关：每天首胜进一格，输了当天结束，24 个神圣之灵换一格；满了过关，不送谱尼', t => {
+  const { p, fight, code, read, go } = setup(t); level(p, 5);
   fight(10566); fight(10566); assert.deepEqual(read(4960), [1], '周一是第四个环'); assert.equal(p.items[1714140], 2);
   fight(10566, false); assert.equal(fight(10566), H.LIMIT); go(at(2)); assert.equal(fight(10566), 0); assert.deepEqual(read(4961), [1]);
   assert.equal(code(46342, 12, 0), H.NO_ITEM); p.items[1714140] = 24; assert.equal(code(46342, 12, 0), 0); assert.deepEqual(read(4961), [2]); assert.equal(p.items[1714140], 0);
-  p.holy.rings = [7, 7, 7, 7, 6, 7, 7]; p.items[1714140] = 24; code(46342, 12, 0); assert.deepEqual(read(4946), [6]); assert.equal(p.storage.filter(x => x.id === 300).length, 1); assert.ok(sent.length); assert.equal(fight(10566), H.UNMET);
+  p.holy.rings = [7, 7, 7, 7, 6, 7, 7]; p.items[1714140] = 24; code(46342, 12, 0); assert.deepEqual(read(4946), [6]); assert.ok(![...p.bag, ...p.reserve, ...p.storage].some(x => x.id === 300), '谱尼要玩家自己先有'); assert.equal(fight(10566), H.UNMET);
 });
 test('超进化：解绑后免费变成圣灵谱尼；过关前、没解绑都不行', t => {
   const { p, code, read, call } = setup(t); const puni = P.create(300, 100, 88); p.bag.unshift(puni); Marks.add(p, 40001); const mark = p.marks.at(-1); mark.mon = 300;

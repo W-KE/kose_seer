@@ -53,22 +53,19 @@ function lent() {
 const give = (p, id, n) => { p.items[id] = (p.items[id] || 0) + n; return [id, n]; };
 /** 第四关各对手的胜利条件。 */
 const ARMY_WIN = [(b, f) => f.best > Rule.damage, b => b.me.pet.hp >= b.me.stats[0], b => b.round <= Rule.rounds, (b, f) => f.crit];
-/** 打完一场，返回 { items, pet }。battle 是打完的对战；nextCatchTime 发谱尼时用。 */
-function ended(p, { holy: f }, won, battle, nextCatchTime, random = Math.random) {
+/** 打完一场，返回 { items }。battle 是打完的对战。 */
+function ended(p, { holy: f }, won, battle, random = Math.random) {
   const h = own(p), id = f.id, out = { items: [] };
   if (!won) { if (id === FINAL) day(p).lost = 1; return out; }
   if (MEMORY.includes(id)) { h.memory |= 1 << id - FIRST; if (h.memory === 7) pass(p, 2); }
   else if (id === SUMMER) { h.points = Math.min(Rule.target, h.points + Rule.points); if (h.points >= Rule.target) pass(p, 3); }
   else if (ARMY.includes(id)) { const i = ARMY.indexOf(id); if (ARMY_WIN[i](battle, f)) h.army |= 1 << i; if (h.army === 15) pass(p, 4); }
   else if (LIGHT.includes(id)) { const [lo, hi] = Rule.drop; out.items.push(give(p, id === LIGHT[0] ? WHITE : BLESS, lo + Math.floor(random() * (hi - lo + 1)))); }
-  else { out.items.push(give(p, SPIRIT, 1)); const i = today(); if (!day(p).won) { day(p).won = 1; h.rings[i] = Math.min(Rule.rings, h.rings[i] + 1); } finish(p, out, nextCatchTime); }
+  else { out.items.push(give(p, SPIRIT, 1)); const i = today(); if (!day(p).won) { day(p).won = 1; h.rings[i] = Math.min(Rule.rings, h.rings[i] + 1); } finish(p); }
   return out;
 }
-/** 七个环都满了就通关；没有谱尼可进化的送一只。 */
-function finish(p, out, nextCatchTime) {
-  const h = own(p); if (h.level !== 5 || !h.rings.every(n => n >= Rule.rings)) return; h.level = ALL;
-  if (!has(p, LITTER) && !has(p, HOLY)) { const pet = P.create(LITTER, 1, nextCatchTime()); P.learnFifth(pet); p.storage.push(pet); Daily.record(p, Daily.KIND.PET); out.pet = pet; }
-}
+/** 七个环都满了就通关。超进化要用的谱尼得玩家自己先有。 */
+function finish(p) { const h = own(p); if (h.level === 5 && h.rings.every(n => n >= Rule.rings)) h.level = ALL; }
 
 /* —— 超进化与解绑 —— */
 /** 获得页的超进化（编号 690）：六关都过、免费解绑过，把谱尼变成圣灵谱尼，不要材料。别的编号返回 null。 */
@@ -101,9 +98,9 @@ function lock(p, arg) {
   h.record = 0; h.locks |= bit; return 0;
 }
 /** 第六关合成：24 个神圣之灵换今天那个环的 1 点进度。 */
-function merge(p, out, nextCatchTime) {
+function merge(p) {
   const h = own(p), i = today(); if (h.level !== 5 || h.rings[i] >= Rule.rings) return UNMET; if ((p.items[SPIRIT] || 0) < Rule.spirits) return NO_ITEM;
-  p.items[SPIRIT] -= Rule.spirits; h.rings[i]++; finish(p, out, nextCatchTime); return 0;
+  p.items[SPIRIT] -= Rule.spirits; h.rings[i]++; finish(p); return 0;
 }
 /** 借精灵开战（第二关）：对手 607～609。别的编号是新手剧情的试用，返回 false。 */
 function lend(s, id) {
@@ -113,9 +110,9 @@ function lend(s, id) {
 const commands = {
   /** 面板操作：种类，参数。4 第一关奉上，8 锁光环，9 启动，12 合成；其余是花钻石的。 */
   46342(s, r) {
-    const kind = r.u32(), arg = r.u32(), p = s.player, out = { items: [] }; if (![4, 8, 9, 12].includes(kind)) return s.unknown(46342, kind); if (s.battle) return s.error(46342, UNMET);
-    const code = kind === 4 ? offer(p, arg) : kind === 8 ? lock(p, arg) : kind === 9 ? activate(p) : merge(p, out, () => s.store.nextCatchTime(p)); if (code) return s.error(46342, code);
-    s.changed(); s.reply(46342, OK); if (kind === 4) s.coins(); if (out.pet) s.reply(8004, L.award([], out.pet));
+    const kind = r.u32(), arg = r.u32(), p = s.player; if (![4, 8, 9, 12].includes(kind)) return s.unknown(46342, kind); if (s.battle) return s.error(46342, UNMET);
+    const code = kind === 4 ? offer(p, arg) : kind === 8 ? lock(p, arg) : kind === 9 ? activate(p) : merge(p); if (code) return s.error(46342, code);
+    s.changed(); s.reply(46342, OK); if (kind === 4) s.coins();
   },
   /** 获得页的免费解绑：谱尼的捕获时间，再是三个刻印的获得时间。 */
   46343(s, r) { if (s.battle) return s.error(46343, UNMET); r.u32(); unbind(s.player, [r.u32(), r.u32(), r.u32()].filter(Boolean)); s.changed(); s.reply(46343, OK); },
