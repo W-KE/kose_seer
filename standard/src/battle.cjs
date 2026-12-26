@@ -3,7 +3,7 @@
  * 单打对战。伤害公式沿用经典赛尔号；附加效果在 effects.cjs，还没做的效果会记入 missing，不会假装生效。
  * 双方各为 { userId, pets, pet, stats, stages, status 各异常剩余回合, eff 回合类效果 }；电脑一方 userId 为 0。
  */
-const P = require('./pets.cjs'), Tonics = require('./tonics.cjs'), Traits = require('./traits.cjs'), Resist = require('./resist.cjs'), Marks = require('./marks.cjs'), Souls = require('./souls.cjs'), { EFFECTS, effectOf, S, CONTROL, WEAKEN, LESSER, TURN_INTO, CURSE, HEX, BOUND, TINDER, CONFUSED, FAINT, BLEEDING, BLIND, DAZED, SILENT, STATUS_COUNT, FIRE } = require('./effects.cjs');
+const P = require('./pets.cjs'), Tonics = require('./tonics.cjs'), Traits = require('./traits.cjs'), Resist = require('./resist.cjs'), Marks = require('./marks.cjs'), Souls = require('./souls.cjs'), Gear = require('./gear.cjs'), { EFFECTS, effectOf, S, CONTROL, WEAKEN, LESSER, TURN_INTO, CURSE, HEX, BOUND, TINDER, CONFUSED, FAINT, BLEEDING, BLIND, DAZED, SILENT, STATUS_COUNT, FIRE } = require('./effects.cjs');
 const stageRate = n => n >= 0 ? (2 + n) / 2 : 2 / (2 - n);
 const FAINT_RATE = [1, 1.25, 1.5, 2, 3.5, 6];
 const pickOne = (b, list) => list[Math.floor(b.random() * list.length)];
@@ -11,15 +11,16 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const { plague, TRIO } = require('./effects-more.cjs')({ P, S, CONTROL, WEAKEN, LESSER });
 class Battle {
   /** boss 是 bosses.json 里的一项：体力按表里的定，规则含义见 bosses.cjs。 */
-  constructor({ userId, bag, enemy, boss = null, random = Math.random }) {
+  constructor({ userId, bag, enemy, boss = null, gear = null, random = Math.random }) {
     this.random = random; this.boss = boss; this.missing = new Set(); this.round = 0; this.over = null;
     this.me = this.side(userId, bag, Math.max(0, bag.findIndex(p => p.hp > 0))); this.foe = this.side(0, [enemy], 0);
+    if (gear) { this.me.gear = gear; Gear.run('lead', this, this.me); }
     if (boss) { Object.assign(this.foe, { rules: boss.rules || {}, lives: boss.rules?.lives || 0, step: 0 }); this.foe.stats[0] = enemy.hp = boss.hp; if (boss.rules?.stages) this.foe.stages = [...boss.rules.stages]; }
   }
   side(userId, pets, index) { const s = { userId, pets, rules: {}, used: new Set(), later: [], taken: 0, loss: 0, gain: 0 }; this.send(s, pets[index]); return s; }
   /** 换上场：能力变化、异常和回合类效果都清空，再结算上一只留下的效果（59、67）。 */
   send(side, pet) {
-    Object.assign(side, { pet, stats: P.statsOf(pet), stages: [0, 0, 0, 0, 0, 0], status: Array(STATUS_COUNT).fill(0), eff: {}, streak: null, bead: Tonics.bonus(pet), trait: Traits.traits[pet.trait] || null, book: Marks.book(pet), resist: Resist.rates(pet) }); const first = !side.used.has(pet); side.used.add(pet);
+    Object.assign(side, { pet, stats: P.statsOf(pet), stages: [0, 0, 0, 0, 0, 0], status: Array(STATUS_COUNT).fill(0), eff: {}, memo: {}, streak: null, bead: Tonics.bonus(pet), trait: Traits.traits[pet.trait] || null, book: Marks.book(pet), resist: Resist.rates(pet) }); const first = !side.used.has(pet); side.used.add(pet);
     side.bead.stats.forEach((n, i) => { side.stats[i] += n; });
     if (side.gift) { for (const i of side.gift) this.shift(side, i, 1); side.gift = null; }
     if (side.maxCut) { side.stats[0] = Math.max(1, side.stats[0] - Math.floor(side.stats[0] / side.maxCut)); pet.hp = Math.min(pet.hp, side.stats[0]); side.maxCut = 0; }
@@ -59,7 +60,7 @@ class Battle {
     side.stages[stat] = clamp(side.stages[stat] + n, -6, 6); const o = this.other(side); if (!mirrored && o?.eff?.e91) this.shift(o, stat, n, true);
   }
   heal(side, amount) {
-    const ban = side.eff.noHeal; if (ban) { if (ban.punish && amount > 0) this.direct(side, Math.min(amount, side.stats[0]) * ban.punish, true); return; } const cut = side.eff.healCut; if (cut && amount > 0) { amount *= 1 - cut.part / 100; this.spend(side, cut); }
+    const ban = side.eff.noHeal; if (ban) { if (ban.punish && amount > 0) this.direct(side, Math.min(amount, side.stats[0]) * ban.punish, true); return; } const cut = side.eff.healCut; if (cut && amount > 0) { amount *= 1 - cut.part / 100; this.spend(side, cut); } if (side.gear && amount > 0) amount *= Gear.healing(this, side);
     const v = Math.min(Math.floor(amount), side.stats[0] - side.pet.hp); if (v > 0 && side.pet.hp > 0) { side.pet.hp += v; side.gain += v; this.fire('foeHealed', this.other(side)); }
   }
   /** 不经过防御的体力损失（反伤、中毒等），显示在这只精灵自己的结算里。 */
@@ -91,7 +92,7 @@ class Battle {
   turn(moveId) {
     if (this.over || this.me.pet.hp <= 0) return null; let mine = null;
     if (moveId) { mine = P.movesOf(this.me.pet).find(m => m.id === moveId && m.pp > 0); if (!mine) return null; }
-    this.fire('begin', this.me); const { rules } = this.foe, rush = rules.rush && this.below(this.foe, rules.rush); if (rules.freePp) for (const m of P.movesOf(this.foe.pet)) m.pp = P.moves[m.id].pp;
+    this.fire('begin', this.me); Gear.run('begin', this, this.me); const { rules } = this.foe, rush = rules.rush && this.below(this.foe, rules.rush); if (rules.freePp) for (const m of P.movesOf(this.foe.pet)) m.pp = P.moves[m.id].pp;
     const usable = P.movesOf(this.foe.pet).filter(m => m.pp > 0 && !(rush && P.moves[m.id].category === 4)), theirs = usable[Math.floor(this.random() * usable.length)] || null;
     this.me.wants = mine?.id; this.foe.wants = theirs?.id; const speed = s => s.stats[5] * stageRate(s.stages[4]), order = [[this.me, this.foe, mine], [this.foe, this.me, theirs]], ahead = (s, m) => this.moveOf(s, m.id).priority + this.priority(s, this.moveOf(s, m.id)) + (s.eff.haste ? 100 : 0) + (s.rules.priority || 0) + (rush && s === this.foe ? 100 : 0), slowed = s => s.status[BOUND] > 0 || Object.values(s.eff).some(e => e.noPrio), pr = (s, m) => !m ? -99 : slowed(s) ? Math.min(0, ahead(s, m)) : ahead(s, m);
     const d = pr(this.me, mine) - pr(this.foe, theirs) || speed(this.me) - speed(this.foe); if (d < 0 || d === 0 && this.random() < .5) order.reverse();
@@ -117,7 +118,7 @@ class Battle {
       for (const i of WEAKEN) if (s.status[i]) this.lose(s, part);
       if (s.status[S.LEECHED]) { const before = s.pet.hp; this.lose(s, part); this.heal(other, before - s.pet.hp); }
       if (s.status[BLEEDING]) this.lose(s, 80); if (s.status[SILENT] || s.status[HEX.FLAME]) this.lose(s, part); if (s.status[CONFUSED] && this.roll(5)) this.lose(s, 50);
-      if (s.eff.bleed) this.lose(s, s.eff.bleed.amount); this.fire('round', s); if (s.rules.regen) this.heal(s, s.rules.regen);
+      if (s.eff.bleed) this.lose(s, s.eff.bleed.amount); this.fire('round', s); if (s.pet.hp > 0) Gear.run('round', this, s); if (s.rules.regen) this.heal(s, s.rules.regen);
     }
     for (const s of sides) {
       const ended = Object.keys(TURN_INTO).filter(i => s.status[i] === 1); s.status = s.status.map(n => Math.max(0, n - 1));
@@ -137,7 +138,7 @@ class Battle {
     this.actor = self; const m = this.moveOf(self, slot.id), attack = m.category !== 4; slot.pp = Math.max(0, slot.pp - (m.cost || 1)); for (const e of Object.values(foe.eff)) if (e.ppCost) slot.pp = Math.max(0, slot.pp - e.ppCost + 1); out.move = slot.id;
     const c = { b: this, self, foe, id: slot.id, m, first, power: m.power, mult: 1, flat: 0, plus: 0, crit: 0, times: 1, damage: 0, streak: self.streak?.id === slot.id ? self.streak.count : 0 };
     // 命中率 100 的属性技能不受命中等级影响
-    const sure = attack ? self.eff.sureHit || m.category === 2 && self.eff.soul?.sureSpecial : m.accuracy >= 100; out.hit = m.mustHit || !(foe.eff.firstStrike && !first) && (!!sure || this.roll(m.accuracy * stageRate(self.stages[5]) * (attack && self.status[TINDER] ? .7 : 1) + Traits.accuracy(self, foe)) && !(foe.eff.soul?.haze && this.roll(50)));
+    const sure = attack ? self.eff.sureHit || m.category === 2 && self.eff.soul?.sureSpecial : m.accuracy >= 100; out.hit = m.mustHit || !(foe.eff.firstStrike && !first) && (!!sure || this.roll(m.accuracy * stageRate(self.stages[5]) * (attack && self.status[TINDER] ? .7 : 1) + Traits.accuracy(self, foe) + Gear.accuracy(self, foe)) && !(foe.eff.soul?.haze && this.roll(50)));
     if (out.hit && attack && !m.mustHit && foe.rules.dodge && this.roll(foe.rules.dodge)) out.hit = false;
     if (out.hit) out.hit = !this.foiled(self, foe, m, attack); const list = this.effectsOf(m);
     if (out.hit) this.fire('before', self); if (out.hit) for (const [e, args] of list) e.power?.(c, args);
@@ -177,11 +178,11 @@ class Battle {
     if (c.power > 0) {
       const a = special ? 3 : 1, d = special ? 4 : 2, rise = self.stages[special ? 2 : 0], up = c.steady ? Math.max(0, rise) : rise, raw = foe.stages[special ? 3 : 1], wall = c.invert ? -Math.abs(raw) : raw, soft = 1 - Math.max(0, c.soft || 0, ...Object.values(self.eff).map(e => e.pierce || 0)) / 100, atk = (c.borrow ? Math.max(foe.stats[1], foe.stats[3]) : (self.eff.copyAttack ? foe : self).stats[a]) * stageRate(E.e156 ? Math.min(0, up) : up), def = (E.copyDefence ? self : foe).stats[d] * stageRate(c.pierce || self.eff.e156 || self.eff.breach ? Math.min(0, wall) : wall) * soft;
       const plus = Object.values(self.eff).reduce((n, e) => n + (e.critPlus || 0), 0);
-      out.crit = !!self.eff.sureCrit || Object.values(self.eff).some(e => e.sure && e.not !== c.id) || !!c.sureCrit || self.rules.critBelow && this.below(self, self.rules.critBelow) || this.random() < (m.crit + c.crit + plus + (self.eff.crit ? 1 : 0) + self.bead.crit + Traits.crit(self, foe)) / 16;
+      out.crit = !!self.eff.sureCrit || Object.values(self.eff).some(e => e.sure && e.not !== c.id) || !!c.sureCrit || Gear.sure(this, self, foe) || self.rules.critBelow && this.below(self, self.rules.critBelow) || this.random() < (m.crit + c.crit + plus + (self.eff.crit ? 1 : 0) + self.bead.crit + Traits.crit(self, foe) + Gear.critical(this, self, foe)) / 16;
       let power = c.power; for (const e of Object.values(self.eff)) if (e.rate && e.type === m.type) power *= e.rate;
       if (self.status[S.BURN] && !c.ignoreBurn) power /= 2; power += c.plus;
       const same = m.type === this.typeOf(self) ? 1.5 : 1; let v = ((self.pet.level * .4 + 2) * power * atk / def / 50 + 2) * same * out.rate * (out.crit ? 2 * (c.critMult || 1) * (1 - foe.resist.crit / 100) : 1) * c.mult * (self.eff.attackRate?.rate ?? 1);
-      v *= (E.foeRate?.rate ?? 1) * (1 - Math.max(self.bead.calm, foe.bead.calm) / 100) * (1 - foe.bead.guard / 100) * Traits.rate(self, foe, m); if (E[special ? 'specialGuard' : 'physicalGuard']) v /= 2; if (E.fireGuard && m.type === FIRE) v /= 2;
+      v *= (E.foeRate?.rate ?? 1) * (1 - Math.max(self.bead.calm, foe.bead.calm) / 100) * (1 - foe.bead.guard / 100) * Traits.rate(self, foe, m) * Gear.rate(this, self, foe, { crit: out.crit, first: c.first }); if (E[special ? 'specialGuard' : 'physicalGuard']) v /= 2; if (E.fireGuard && m.type === FIRE) v /= 2;
       for (const e of Object.values(self.eff)) v *= e.boost ?? 1; for (const e of Object.values(E)) v *= e.take?.(m, c.id, e) ?? 1; if (foe.status[HEX.DOOM]) v *= 1.5; if (self.status[HEX.FRAIL]) v /= 2; v *= FAINT_RATE[Math.min(5, foe.status[FAINT])];
       for (let i = 0; i < c.times; i++) value += out.rate === 0 ? 0 : Math.max(1, Math.floor(v * (217 + Math.floor(this.random() * 39)) / 255));
     }
@@ -192,7 +193,7 @@ class Battle {
     if (foe.rules.order) { if (m.type === this.nextType(foe)) foe.step++; else value = 0; }
     if (value > 0 && E.block) { value = 0; if (--E.block.count <= 0) delete E.block; }
     if (value > 0 && E.shield && !c.noShield) { const n = Math.min(value, E.shield.hp); value -= n; if ((E.shield.hp -= n) <= 0) { const { gone } = E.shield; delete E.shield; gone?.(this, foe); } }
-    if (value >= foe.pet.hp && (E.endure || c.spare)) { value = Math.max(0, foe.pet.hp - (E.endure?.left || 1)); E.endure?.saved?.(this, foe, self); } value = Traits.endure(this, foe, value);
+    if (value >= foe.pet.hp && (E.endure || c.spare)) { value = Math.max(0, foe.pet.hp - (E.endure?.left || 1)); E.endure?.saved?.(this, foe, self); } value = Gear.endure(this, foe, Traits.endure(this, foe, value));
     value = Math.min(value, foe.pet.hp); foe.pet.hp -= value; foe.taken += value; out.damage = c.damage = value;
     if (value <= 0) return; if (foe.pet.hp <= 0 && E.reborn) { delete E.reborn; foe.pet.hp = foe.stats[0]; foe.gain += foe.stats[0]; foe.status.fill(0); foe.stages = foe.stages.map(n => Math.max(0, n)); }
     foe.status[S.SLEEP] = 0; if (m.type === FIRE && foe.status[TINDER]) { foe.status[TINDER] = 0; this.inflict(foe, S.BURN); }
@@ -200,7 +201,7 @@ class Battle {
     if (E.reflect) this.lose(self, value / E.reflect.part);
     const touch = foe.rules.thorns; if (!special && touch && this.roll(touch.chance) && !this.resists(self, touch.status)) this.inflict(self, touch.status, touch.turns);
     if (!special) for (const e of Object.values(E)) if (e.chance !== undefined && this.roll(e.chance) && !this.resists(self, e.status)) this.inflict(self, e.status);
-    Traits.after(this, self, foe, m, value); const info = { m, value, crit: out.crit };
+    Traits.after(this, self, foe, m, value); if (foe.pet.hp > 0) Gear.run('hit', this, self); const info = { m, value, crit: out.crit };
     this.fire('struck', self, info); if (foe.pet.hp > 0) this.fire('hurt', foe, info); else this.fire('slain', foe, info);
   }
 

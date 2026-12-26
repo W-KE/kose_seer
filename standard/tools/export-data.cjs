@@ -255,11 +255,24 @@ function exportMarks() {
   for (const m of xml('RobotCoreDLL/GemsXMLInfo.xml').matchAll(/<Gem\s([^>]*)>([\s\S]*?)<\/Gem>/g)) { const a = attributes(m[1]); gems[a.ID] = { name: a.Name, kind: +a.Category, lv: +a.Lv, worth: +a.EquitLv1Cnt1 || 0, next: +a.UpgradeGemId || 0, chance: +a.InlayProb / 100, lose: [+a.FailCompensateStart, +a.FailCompensateEnd], effects: [...m[2].matchAll(/<Effect\s([^>]*)>/g)].map(e => attributes(e[1])).map(e => [+e.EffectId, numbers(e.Param)]) }; }
   return { marks, gems };
 }
+/** 服装的加成。套装：整套穿上才有；单件：自己就有。stats 顺序体、攻、防、特攻、特防、速。只限玩家对战（Occasion 1）的不要。 */
+function exportGear() {
+  const suits = {}, parts = {}, PERCENT = '630', FIXED = '631', hpFirst = v => [v[5], ...v.slice(0, 5)], NONE = [0, 0, 0, 0, 0, 0];
+  for (const m of xml('RobotCoreDLL/ItemSeXMLInfo.xml').replace(/<!--[\s\S]*?-->/g, '').matchAll(/<Equip\s([^>]*)>([\s\S]*?)<\/Equip>/g)) {
+    const a = attributes(m[1]); if (a.Occasion === '1') continue; const r = attributes([...m[2].matchAll(/<Rank\s([^>]*)>/g)].at(-1)[1]), stats = numbers(r.Attribute), [acc, dodge] = numbers(r.OtherAttribute);
+    if (stats.some(Boolean) || acc || dodge || r.EquipNewseId) parts[a.ItemID] = { name: a.Name, stats, ...(r.AddWay === '1' && { percent: true }), ...(acc && { acc }), ...(dodge && { dodge }) };
+    if (!+a.SuitID) continue; if (suits[a.SuitID]) { suits[a.SuitID].cloths.push(+a.ItemID); continue; }
+    // 新套装把数值写在 AddArgs（开头 0 固定值、1 百分比），老套装写在 630、631 号效果的参数里
+    const add = numbers(a.AddArgs || ''), old = a.SuitEffectID === PERCENT || a.SuitEffectID === FIXED ? numbers(a.SuitEffectArgs) : null, pets = numbers(a.MonID || '').filter(Boolean);
+    suits[a.SuitID] = { id: +a.SuitID, cloths: [+a.ItemID], stats: add.length === 7 ? hpFirst(add.slice(1)) : old?.length === 6 ? hpFirst(old) : NONE, ...((add.length === 7 ? add[0] === 1 : a.SuitEffectID === PERCENT) && { percent: true }), ...(pets.length && { pets }) };
+  }
+  return { suits: Object.values(suits), parts };
+}
 function run() {
   fs.mkdirSync(generated, { recursive: true }); const all = [...tables()], moves = exportMoves(all), pets = exportPets(), maps = exportMaps();
   let missing = 0; for (const p of Object.values(pets)) for (const [id] of p.moves) if (!moves[id]) missing++;
   const stones = exportStones(moves, stoneLevels());
-  for (const [n, v] of Object.entries({ moves, pets, types: exportTypes(), effects: exportEffects(), kinds: exportKinds(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), marks: exportMarks(), stones })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
+  for (const [n, v] of Object.entries({ gear: exportGear(), moves, pets, types: exportTypes(), effects: exportEffects(), kinds: exportKinds(), items: exportItems(), shop: exportShop(all), evolutions: exportEvolutions(), tonics: exportTonics(all), mines: exportMines(all), traits: exportTraits(), essences: exportEssences(all), care: exportCare(all), natures: exportNatures(), maps, wild: exportWild(maps, pets), book: exportBook(all), achieve: exportAchieve(), tasks: exportTasks(all), story: exportStory(), daily: exportDaily(), resist: exportResist(), marks: exportMarks(), stones })) fs.writeFileSync(path.join(generated, n + '.json'), JSON.stringify(v));
   require('./super-evolution.cjs').run();
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }

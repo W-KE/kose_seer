@@ -8,14 +8,15 @@ const MAX_LEVEL = 100, STATS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
 /** 官方各成长类型的经验曲线只在服务端，这里统一用等级³。 */
 const expAt = level => level ** 3;
 const levelAt = exp => { let l = 1; while (l < MAX_LEVEL && expAt(l + 1) <= exp) l++; return l; };
-const NONE = [0, 0, 0, 0, 0, 0];
+const NONE = [0, 0, 0, 0, 0, 0], BARE = [NONE, NONE];
 /** 魂印里直接加能力的，算进能力值；其余的在 souls.cjs。 */
 const GIFT = [15, 10, 10, 10, 10, 10], GIFTS = { 2488: GIFT, 2489: GIFT, 2510: GIFT, 2525: GIFT, 2754: [250, 0, 0, 0, 0, 0], 2417: [40, 25, 0, 0, 0, 11], 2384: [15, 12, 5, 0, 5, 5] };
 /** 技能次数上限；三种技能刻印会增加（效果 111）。 */
 const maxPp = (pet, id) => moves[id].pp + (pet.mk?.pp?.[id] || 0);
+/** 性格只在最后取整一次：实况里 65 级萌伊优特攻 105，先取整会少 1。 */
 function statsOf(pet) {
-  const base = pets[pet.id].base, nature = natures[pet.nature] || natures[0], plus = pet.mk?.stats || NONE, gift = GIFTS[pet.id] || NONE; // 刻印
-  return base.map((b, i) => { const v = Math.floor((b * 2 + pet.dv + pet.ev[i] / 4) * pet.level / 100); return (i === 0 ? v + pet.level + 10 + (pet.hpUp || 0) : Math.max(1, Math.floor((v + 5) * nature[i]))) + plus[i] + gift[i]; });
+  const base = pets[pet.id].base, nature = natures[pet.nature] || natures[0], plus = pet.mk?.stats || NONE, gift = GIFTS[pet.id] || NONE, [flat, percent] = pet.gear || BARE; // 刻印；服装的百分比加成按精灵自己的能力算，不含刻印
+  return base.map((b, i) => { const v = (b * 2 + pet.dv + pet.ev[i] / 4) * pet.level / 100, own = i === 0 ? Math.floor(v) + pet.level + 10 + (pet.hpUp || 0) : Math.max(1, Math.floor((v + 5) * nature[i])); return own + plus[i] + gift[i] + flat[i] + Math.floor(own * percent[i] / 100); });
 }
 /** 当前等级能学的技能里取最近学会的 4 个；一个都还学不会时给最早的那个，免得没有技能可用。 */
 function defaultMoves(id, level) { const all = [...pets[id].moves].sort((a, b) => a[1] - b[1]), known = [...new Set(all.filter(([, l]) => l <= level).map(([m]) => m))].slice(-4); return known.length ? known : all.slice(0, 1).map(([m]) => m); }

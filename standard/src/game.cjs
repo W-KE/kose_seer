@@ -1,6 +1,6 @@
 'use strict';
 const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Care = require('./care.cjs'), Bosses = require('./bosses.cjs'), Hatch = require('./hatch.cjs'), Clothes = require('./clothes.cjs'), Rewards = require('./rewards.cjs'), Tasks = require('./tasks.cjs'), Story = require('./story.cjs'), Daily = require('./daily.cjs'), Home = require('./home.cjs'), Materials = require('./materials.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
-const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs');
+const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs'), Gear = require('./gear.cjs');
 /** 告知最新赛尔豆数，客户端自己弹“获得多少” */
 const CHANGE_COINS = 11187;
 /** 部分主线看完后的抽奖面板：奖品只在官方服务端，这里报 4 次机会都用完，免得点了没反应。 */
@@ -318,7 +318,7 @@ const H = {
   ...MainPets.commands, ...Fusion.commands,
 };
 class Session {
-  constructor({ store, uid, entered, send, log }) { Object.assign(this, { store, entered, sendRaw: send, log, key: null, player: store.get(uid), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [], recruit: Newcomer.active(store.get(uid)) }); Achieve.migrate(this.player); Marks.settle(this.player); Super.catchUp(this.player); this.record(); this.news = []; }
+  constructor({ store, uid, entered, send, log }) { Object.assign(this, { store, entered, sendRaw: send, log, key: null, player: store.get(uid), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [], recruit: Newcomer.active(store.get(uid)) }); Achieve.migrate(this.player); Marks.settle(this.player); Super.catchUp(this.player); Gear.refresh(this.player); this.record(); this.news = []; }
   handle({ cmd, body }) {
     const fn = H[cmd], known = !!fn; this.log(known ? '收' : '未实现', cmd, body.length <= 40 ? new Reader(body).rest().join(',') : `${body.length} 字节`);
     if (!fn) { this.counts.set(cmd, (this.counts.get(cmd) || 0) + 1); return this.reply(cmd, EMPTY); }
@@ -335,7 +335,7 @@ class Session {
   }
   /** 改动一枚刻印或一只精灵的命令：结果码不为 0 就报错，否则存档。 */
   done(cmd, code, body = zero(4)) { if (this.battle) code ||= Marks.CANNOT; if (code) return this.error(cmd, code); this.changed(); return body; }
-  changed() { for (const pet of [...this.player.bag, ...this.player.reserve, ...this.player.storage]) P.learnFifth(pet); Marks.settle(this.player); Newcomer.check(this.player); this.record(); this.store.save(this.player); }
+  changed() { for (const pet of [...this.player.bag, ...this.player.reserve, ...this.player.storage]) P.learnFifth(pet); Marks.settle(this.player); if (!this.battle) Gear.refresh(this.player); Newcomer.check(this.player); this.record(); this.store.save(this.player); }
   allPets() { return [...this.player.bag, ...this.player.reserve, ...this.player.storage]; }
   ownPet(t) { return this.allPets().find(p => p.catchTime === t); }
   /** 命令实现了，但这个编号没有：记日志，回空包。 */
@@ -392,7 +392,7 @@ class Session {
   }
   /** 新手剧情的教学战：能打就开打并返回 true。 */
   lesson(id) { const t = !this.battle && this.player.bag.some(p => p.hp > 0) && Newcomer.lesson(this.player, id); if (!t) return false; this.beginBattle(t.pet, 3, t.boss); return true; }
-  beginBattle(enemy, mode, boss, bag = this.player.bag) { this.battle = new Battle({ userId: this.player.id, bag, enemy, boss }); this.reply(2503, L.ready(this.battle, this.player, mode)); }
+  beginBattle(enemy, mode, boss, bag = this.player.bag) { this.battle = new Battle({ userId: this.player.id, bag, enemy, boss, gear: bag === this.player.bag ? Gear.effects(this.player) : null }); this.reply(2503, L.ready(this.battle, this.player, mode)); }
   settle(acts) {
     const b = this.battle; if (!acts) return; this.reply(2505, L.useSkill(acts));
     if (b.over) this.endBattle(b.over === 'win' ? this.player.id : 0, 0, b.over === 'win'); else this.changed();
