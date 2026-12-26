@@ -7,3 +7,14 @@ services:
       - 18780:18780 # 没有登录，谁连得上谁就能下载；只在局域网或 Tailscale 里用，不要映射到公网
     volumes:
       - ./pool:/pool:ro # 素材池，里面是 objects 和 lists；只读
+  # 每 6 小时看一次官方标准版有没有更新，有就把变化的文件存进池子，并写一份对比报告
+  seer-pool-watch:
+    image: ghcr.io/w-ke/kose_seer:pool
+    container_name: seer-pool-watch
+    restart: unless-stopped
+    user: "0"
+    command: ["node", "watch.cjs", "--every", "6"]
+    healthcheck:
+      disable: true
+    volumes:
+      - ./pool:/pool

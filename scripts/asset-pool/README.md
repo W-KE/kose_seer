@@ -20,4 +20,16 @@
 3. 还缺的从电脑复制 `objects`，已经有的会跳过。Windows 上可以用 `robocopy 本机池子 服务器上的池子 /E /MT:8 /R:2 /W:5`。
 4. `docker exec seer-pool pool verify --full` 核对全部内容。
 
+## 官方更新
+
+`compose.yaml` 里的 `seer-pool-watch` 每 6 小时看一次官方标准版的版本号。有更新就只下载变化的文件，存成一个新版本，旧版本不动；同时写一份对比报告：新增、修改、删除的文件，新下架的面板，被换掉的场景图标，新出现的“请前往微端”之类的提示。
+
+报告在 `http://服务器地址:18780/reports/`。手动查一次：`docker exec seer-pool-watch node watch.cjs`。
+
+- 没下载全就不会写新版本，下次自动重来。
+- 官方清单没有文件名，新增的文件靠猜；猜不到的会在报告里写明数量，位置记在新版本的 `_archive/unnamed.json`。
+- 要运行中的标准版换到新版本，是另一回事：先重建出目录，确认补丁和测试都没问题，再更新 `data/archive.json`。
+
+## 接上怀旧版
+
 怀旧版填上 `ASSET_POOL=http://服务器地址:18780/reseer/2026-01-20_1207` 就从这里取素材。

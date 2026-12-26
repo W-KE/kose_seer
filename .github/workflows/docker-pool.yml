@@ -31,7 +31,9 @@ jobs:
           test "$(curl -fsS http://127.0.0.1:18780/demo/2026-01-01_0000/resource/A.SWF)" = hello
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18780/demo/2026-01-01_0000/none)" = 404
           docker exec pool pool verify --full
-          test "$(docker run --rm seer-pool:test ls /app | tr '\n' ' ')" = 'pool.cjs serve.cjs '
+          docker exec pool node -e "require('/app/watch.cjs')"
+          curl -fsS http://127.0.0.1:18780/reports/ | grep -q 还没有记录
+          test "$(docker run --rm seer-pool:test ls /app | tr '\n' ' ')" = 'official.cjs pool.cjs serve.cjs watch.cjs '
           docker stop -t 10 pool && test "$(docker inspect -f '{{.State.ExitCode}}' pool)" = 0
       - name: 日志
         if: always()

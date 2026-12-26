@@ -2,7 +2,7 @@
 FROM node:22-alpine
 ENV NODE_ENV=production TZ=Asia/Shanghai HOST=0.0.0.0 PORT=18780 SEER_POOL=/pool
 WORKDIR /app
-COPY pool.cjs serve.cjs ./
+COPY pool.cjs serve.cjs official.cjs watch.cjs ./
 # docker exec 容器名 pool verify
 RUN printf '#!/bin/sh\nexec node /app/pool.cjs "$@"\n' > /usr/local/bin/pool && chmod +x /usr/local/bin/pool
 USER node

@@ -4,31 +4,9 @@
  * 用法：node scripts/asset-catalog/build.cjs [--home 上级目录] [--standard 标准版代码目录] [--out 输出目录]
  * 归档只读；网页含官方文件名单，只在本机看，默认写到仓库外的 seer-versions/catalog/。
  */
-const { Worker, isMainThread, workerData, parentPort } = require('node:worker_threads'), { execFileSync } = require('node:child_process'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), crypto = require('node:crypto');
+const { Worker, isMainThread, workerData, parentPort } = require('node:worker_threads'), { execFileSync } = require('node:child_process'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const blobOf = b => crypto.createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex'), sha = b => crypto.createHash('sha256').update(b).digest('hex');
-const WORDS = ['微端', 'H5端', '互通助手', '已下架'].map(w => Buffer.from(w)), CHINESE = /(?:[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]|H5)+/g;
-/** 内容里提到去微端或已下架的那句话；没有就是空字符串。先按字节找关键字，再取前后的中文，不对整个文件跑正则。 */
-function hint(b) { for (const w of WORDS) { const i = b.indexOf(w); const s = i < 0 ? '' : b.toString('utf8', Math.max(0, i - 90), i + 90).match(CHINESE)?.find(s => s.includes(String(w))); if (s) return s; } return ''; }
-/** 解出 SWF 主体；官方主程序开头另有 7 个字节。不是 SWF 的原样返回。 */
-function body(b) { for (let i = 0; i < 3; i++) { const sig = b.toString('latin1', 0, 3); if (sig === 'CWS') return zlib.inflateSync(b.subarray(8)); if (sig === 'FWS' || b[7] !== 0x78) return b; b = zlib.inflateSync(b.subarray(7)); } return b; }
-/** 官方的路径哈希，与客户端 TaomeeVersionManager.hashFileName 相同。 */
-const roll = s => { let v = 0; for (let i = 0; i < s.length; i++) v = Math.imul(v, 65599) + s.charCodeAt(i) | 0; return v & 0x7fffffff; };
-/** 官方清单：路径哈希 → 修改时间。 */
-function manifest(file) { const b = zlib.inflateSync(fs.readFileSync(file).subarray(8)), m = new Map(); for (let i = 4; i + 8 <= b.length; i += 8) m.set(b.readUInt32BE(i), b.readUInt32BE(i + 4)); return m; }
-function unzip(zip, name) {
-  const end = zip.lastIndexOf(Buffer.from('PK\x05\x06')); let p = zip.readUInt32LE(end + 16);
-  for (let i = zip.readUInt16LE(end + 10); i--;) {
-    const n = zip.readUInt16LE(p + 28), at = zip.readUInt32LE(p + 42);
-    if (zip.toString('utf8', p + 46, p + 46 + n) === name) { const from = at + 30 + zip.readUInt16LE(at + 26) + zip.readUInt16LE(at + 28), d = zip.subarray(from, from + zip.readUInt32LE(p + 20)); return (zip.readUInt16LE(p + 10) ? zlib.inflateRawSync(d) : d).toString('utf8'); }
-    p += 46 + n + zip.readUInt16LE(p + 30) + zip.readUInt16LE(p + 32);
-  }
-  throw new Error(`压缩包里没有 ${name}`);
-}
-const bare = s => s.replace(/<!--[\s\S]*?-->/g, ''), attrs = s => Object.fromEntries([...s.matchAll(/(\w+)\s*=\s*"([^"]*)"/g)].map(m => [m[1], m[2]]));
-/** 场景图标：[{ icon, tip, panels }]，只算点了会打开面板的。 */
-const icons = xml => [...bare(xml).matchAll(/<object\s([^>]*)>([^<]+)<\/object>/g)].map(m => { const a = attrs(m[1]); return { icon: a.name, tip: a.tip || '', panels: /module/.test(a.type || '') ? m[2].split(/[;|]/).map(s => s.trim()).filter(s => /^app\//.test(s)) : [] }; }).filter(o => o.panels.length);
-/** 官方下架名单：[{ name, panel, tip }]。注释掉的不算。 */
-const removed = xml => [...bare(xml).matchAll(/<item\s([^>]*)>/g)].map(m => attrs(m[1])).filter(a => a.moduleName).map(a => ({ name: a.name || '', panel: a.moduleName.split(';').pop(), tip: a.tip || '' }));
+const { time, release, roll, manifest: parse, body, unzip, icons, removed, bare, attrs, hint } = require('../asset-pool/official.cjs'), manifest = file => parse(fs.readFileSync(file));
 /** git log --raw 的输出 → 路径 → [{ blob, commit, date, subject }]，新的在前。 */
 function parseLog(text, prefix) {
   const out = new Map(); let c = null;
@@ -37,11 +15,7 @@ function parseLog(text, prefix) {
 }
 /** 同一个素材的各来源归并成版本：内容相同算一版，按来源顺序编号。 */
 function versions(list) { const seen = []; return list.map(x => { const id = x.blob || x.sha; let i = seen.indexOf(id); if (i < 0) i = seen.push(id) - 1; return { ...x, version: i }; }); }
-/** 北京时间，“2026-12-17 21:59”；认不出来的返回空字符串。 */
-const time = s => { const d = new Date(new Date(s).getTime() + 288e5); return isNaN(d) ? '' : d.toISOString().slice(0, 16).replace('T', ' '); };
-/** 官方版本名：发布的“日期_时间”，一天发布几次也不重名。 */
-const release = s => time(s).replace(' ', '_').replace(':', '');
-module.exports = { time, release, roll, body, unzip, icons, removed, parseLog, versions, hint };
+module.exports = { parseLog, versions };
 if (!isMainThread) {
   parentPort.postMessage(workerData.map(([k, s, file, hash, scan]) => { const b = fs.readFileSync(file), r = [k, s, hash ? blobOf(b) : '', b.length, hash === 2 ? sha(b) : '']; let said = ''; if (scan) try { said = hint(body(b)); } catch { /* 个别文件本来就不完整 */ } return [...r, said]; }));
 } else if (require.main === module) main().catch(e => { console.error(e.message); process.exitCode = 1; });

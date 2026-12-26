@@ -4,6 +4,7 @@
  *   /来源/版本/路径        例如 /standard/2026-12-17_2159/resource/map/32.swf，大小写不限；官方文件不用写 client/，导出的数据写 data/…
  *   /objects/前两位/哈希   按内容取
  *   /lists/                所有版本；/lists/来源/版本.tsv 是一份列表
+ *   /reports/              官方每次更新改了什么，由 watch.cjs 写
  * 用法：node scripts/asset-pool/serve.cjs [--pool 目录]，HOST、PORT 换监听地址，默认 127.0.0.1:18780。
  * 素材版权归淘米，不要放到公网；给别人用就走 Tailscale 之类的私有网络。
  */
@@ -26,6 +27,8 @@ function create(pool) {
       const p = decodeURIComponent(new URL(q.url, 'http://x').pathname).slice(1), object = /^objects\/([0-9a-f]{2})\/(\1[0-9a-f]{62})$/.exec(p); if (object) return file(object[2], 'application/octet-stream');
       if (p === 'lists/' || p === 'lists') return send(200, JSON.stringify(Pool.lists(pool)), { 'Content-Type': MIME.json, 'Cache-Control': 'no-cache' });
       const list = /^lists\/(.+)\.tsv$/.exec(p); if (list) return Pool.lists(pool).includes(list[1]) ? send(200, fs.readFileSync(path.join(pool, 'lists', list[1] + '.tsv')), { 'Content-Type': MIME.tsv, 'Cache-Control': FOREVER }) : send(404, '没有这个版本');
+      const report = /^reports\/([a-z][a-z0-9-]*)\/([\w-]+)\.(md|json)$/.exec(p); if (report) { const f = path.join(pool, p); return fs.existsSync(f) ? send(200, fs.readFileSync(f), { 'Content-Type': report[3] === 'md' ? MIME.txt : MIME.json, 'Cache-Control': 'no-cache' }) : send(404, '没有这份报告'); }
+      if (p === 'reports/' || p === 'reports') { const root = path.join(pool, 'reports'), all = (fs.existsSync(root) ? fs.readdirSync(root) : []).flatMap(k => fs.readdirSync(path.join(root, k)).filter(f => f.endsWith('.md')).map(f => `${k}/${f}`)).sort().reverse(); return send(200, `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>官方更新记录</title><h1>官方更新记录</h1>${all.length ? `<ul>${all.map(f => `<li><a href="/reports/${f}">${f.slice(0, -3)}</a></li>`).join('')}</ul>` : '<p>还没有记录。官方下次更新后会出现在这里。</p>'}</html>`, { 'Content-Type': MIME.html, 'Cache-Control': 'no-cache' }); }
       const [kind, version, ...rest] = p.split('/'), name = `${kind}/${version}`; if (!loaded.has(name) && !Pool.lists(pool).includes(name)) return send(404, '没有这个版本');
       const at = rest.join('/').toLowerCase(), row = index(name).get('client/' + at) || index(name).get(at); if (!row) return send(404, '这个版本里没有这个文件'); file(row.hash, MIME[path.extname(row.file).slice(1).toLowerCase()] || 'application/octet-stream');
     } catch (e) { if (e instanceof URIError || e instanceof TypeError) return send(400); console.error(e); send(500); }

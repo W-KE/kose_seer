@@ -1,6 +1,6 @@
 'use strict';
 // 素材版本目录的解析函数，不需要归档。用法: node --test scripts/test-asset-catalog.cjs
-const test = require('node:test'), assert = require('node:assert'), zlib = require('node:zlib'), C = require('./asset-catalog/build.cjs');
+const test = require('node:test'), assert = require('node:assert'), zlib = require('node:zlib'), C = { ...require('./asset-pool/official.cjs'), ...require('./asset-catalog/build.cjs') };
 test('内容相同算同一个版本，按来源顺序编号', () => {
   assert.deepEqual(C.versions([{ s: 'classic', blob: 'a' }, { s: 'reseer', blob: 'a' }, { s: 'standard', blob: 'b' }]).map(v => v.version), [0, 0, 1]);
   assert.deepEqual(C.versions([{ s: 'standard', sha: 'x' }]).map(v => v.version), [0]);
