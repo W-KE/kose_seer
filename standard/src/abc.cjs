@@ -17,7 +17,7 @@ const u30 = n => { const out = []; do { out.push(n & 127 | (n > 127 ? 128 : 0));
 function parse(b) {
   let p = 4; const u = () => { let r = 0, s = 0, x; do { x = b[p++]; r |= (x & 127) << s; s += 7; } while (x & 128 && s < 35); return r >>> 0; };
   const pool = f => { const a = [null]; for (let i = 1, n = u(); i < n; i++) a.push(f()); return a; };
-  pool(u); pool(u); pool(() => { p += 8; }); const stringsAt = p, strings = pool(() => { const n = u(); p += n; return b.toString('utf8', p - n, p); }), stringsEnd = p;
+  const ints = pool(() => u() | 0); pool(u); pool(() => { p += 8; }); const stringsAt = p, strings = pool(() => { const n = u(); p += n; return b.toString('utf8', p - n, p); }), stringsEnd = p;
   const spaces = pool(() => ({ kind: b[p++], name: strings[u()] })); pool(() => { for (let n = u(); n--;) u(); });
   const namesAt = p, names = pool(() => {
     const kind = b[p++]; if (kind === 7 || kind === 13) { const space = u(); return { kind, space, ns: spaces[space], name: strings[u()] }; } if (kind === 15 || kind === 16) return { kind, name: strings[u()] }; if (kind === 17 || kind === 18) return { kind };
@@ -25,11 +25,11 @@ function parse(b) {
   }), namesEnd = p;
   const methods = u(); for (let i = 0; i < methods; i++) { const n = u(); u(); for (let k = n; k--;) u(); u(); const f = b[p++]; if (f & 8) for (let k = u(); k--;) { u(); p++; } if (f & 128) for (let k = n; k--;) u(); }
   for (let n = u(); n--;) { u(); for (let k = u(); k--;) { u(); u(); } }
-  const traits = () => { const out = {}; for (let n = u(); n--;) { const name = names[u()]?.name, k = b[p++], t = k & 15; u(); const v = u(); if (t === 0 || t === 6) { if (u()) p++; } else out[name] = v; if (k & 64) for (let m = u(); m--;) u(); } return out; };
-  const classes = [], nc = u(); for (let i = 0; i < nc; i++) { const name = names[u()]?.name; u(); if (b[p++] & 8) u(); for (let k = u(); k--;) u(); u(); classes.push({ name, methods: traits() }); }
-  for (let i = 0; i < nc; i++) { u(); classes[i].statics = traits(); } for (let n = u(); n--;) { u(); traits(); }
+  const traits = (consts = {}) => { const out = {}; for (let n = u(); n--;) { const name = names[u()]?.name, k = b[p++], t = k & 15; u(); const v = u(); if (t === 0 || t === 6) { const at = u(); if (at && b[p++] === 3) consts[name] = ints[at]; } else out[name] = v; if (k & 64) for (let m = u(); m--;) u(); } return out; };
+  const classes = [], nc = u(); for (let i = 0; i < nc; i++) { const { name, ns } = names[u()] || {}; u(); if (b[p++] & 8) u(); for (let k = u(); k--;) u(); const init = u(); classes.push({ name, space: ns?.name, init, methods: traits() }); }
+  for (let i = 0; i < nc; i++) { const c = classes[i]; c.staticInit = u(); c.consts = {}; c.statics = traits(c.consts); } for (let n = u(); n--;) { u(); traits(); }
   const bodies = new Map(); for (let n = u(); n--;) { const m = u(); u(); u(); u(); u(); const at = p, len = u(), start = p; p += len; bodies.set(m, { at, start, end: p }); for (let k = u(); k--;) for (let i = 5; i--;) u(); traits(); }
-  if (p !== b.length) throw new Error('字节码没有读到末尾'); return { names, classes, bodies, pools: { strings: [stringsAt, stringsEnd, strings.length], names: [namesAt, namesEnd, names.length] } };
+  if (p !== b.length) throw new Error('字节码没有读到末尾'); return { names, strings, ints, classes, bodies, pools: { strings: [stringsAt, stringsEnd, strings.length], names: [namesAt, namesEnd, names.length] } };
 }
 /** 在 b 里做一组互不重叠的替换：[起, 止, 新内容]。 */
 function splice(b, edits) { const out = []; let p = 0; for (const [from, to, bytes] of [...edits].sort((x, y) => x[0] - y[0])) { out.push(b.subarray(p, from), Buffer.from(bytes)); p = to; } return Buffer.concat([...out, b.subarray(p)]); }

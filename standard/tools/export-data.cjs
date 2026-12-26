@@ -276,4 +276,4 @@ function run() {
   require('./super-evolution.cjs').run();
   console.log(`精灵 ${Object.keys(pets).length}，技能 ${Object.keys(moves).length}，可学技能里缺定义的 ${missing}`);
 }
-module.exports = { run }; if (require.main === module) run();
+module.exports = { run, tables }; if (require.main === module) run();
