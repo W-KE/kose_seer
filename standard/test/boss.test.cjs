@@ -18,6 +18,9 @@ test('BOSS 表：编号不重复，技能都已实现，精元能孵出同族精
     for (const m of b.moves) { const lack = { missing: new Set() }; Battle.prototype.effectsOf.call(lack, P.moves[m]); assert.deepEqual([...lack.missing], [], `${b.name} ${P.moves[m].name}`); } if (b.essence) assert.equal(base(Hatch.essences[b.essence].pet), base(b.pet), b.name);
   }
 });
+test('BOSS 表：每行都写明出处，自定的字段只能是这一行有的数值或规则', () => {
+  for (const b of Bosses.bosses) { assert.ok(b.source || b.own, b.name); for (const k of b.own || []) assert.ok(k.startsWith('rules.') ? b.rules?.[k.slice(6)] !== undefined : ['level', 'hp', 'exp', 'coins'].includes(k), `${b.name} ${k}`); }
+});
 test('每只 BOSS 都能打完一整场而不出错', () => { for (const boss of Bosses.bosses) { const b = new Battle({ userId: 1, bag: Array.from({ length: 6 }, (_, i) => P.create(300, 100, i + 1)), enemy: Bosses.create(boss), boss }); assert.equal(b.foe.pet.hp, boss.hp); for (let i = 0; i < 400 && !b.over; i++) { if (b.me.pet.hp <= 0) b.switchTo(b.me.pets.find(p => p.hp > 0).catchTime); for (const m of b.me.pet.moves) m.pp = 9; b.turn(b.me.pet.moves[0].id); } assert.equal(b.missing.size, 0, boss.name); } });
 test('多条命：倒下后满体力复活，最后一次才算赢', () => { const hit = move({ power: 200 }), b = fight({ lives: 1 }, [hit], { hp: 20 }), acts = b.turn(hit); assert.equal(b.over, null); assert.deepEqual([b.foe.pet.hp, acts[1].remain, acts[1].gain], [20, 20, 20]); b.turn(hit); assert.equal(b.over, 'win'); });
 test('顺序破防：只有轮到的属性有伤害，打空也算一次', () => {
