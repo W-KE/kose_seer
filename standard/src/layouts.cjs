@@ -1,7 +1,7 @@
 'use strict';
 /** 各数据包的字段顺序，按官方 RobotCoreDLL 的读取代码逐项对应；注释写的是客户端类名。 */
 const { Writer } = require('./bytes.cjs'), P = require('./pets.cjs'), Tonics = require('./tonics.cjs'), { traits } = require('./traits.cjs'), Resist = require('./resist.cjs');
-const { states } = require('./tasks.cjs'), Achieve = require('./achieve.cjs');
+const { states } = require('./tasks.cjs'), Achieve = require('./achieve.cjs'), Puni = require('./puni.cjs');
 const now = () => Math.floor(Date.now() / 1000);
 /** 对战类型：用借来的精灵打，客户端按这个号从准备包里取精灵资料，而不是从背包里找。 */
 const LENT = 14;
@@ -25,7 +25,7 @@ function login(player, seed) {
   w.u32(player.id, player.regTime).text(player.nick, 16).zero(9 * 4).u32(player.coins, 0).u8(0, 0).u32(0, player.color, 0, 100000).u8(0);
   w.zero(12 * 4).u32(player.map, player.x, player.y, 0, t, 360000, player.lastLogin || t).u8(0, 0, 0, 0);
   w.u32(1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0).zero(80 + 300 + 7 + 23).raw(seen(player));
-  w.u32(0, 0, 0, 0, 0, Math.max(0, ...all.map(p => p.level)), all.length, Achieve.points(player), player.title || 0, Achieve.rankMask(player)).zero(6 * 4).zero(14 * 4).u8(0).zero(12 * 4).u32(0);
+  w.u32(0, 0, 0, 0, Puni.level(player), Math.max(0, ...all.map(p => p.level)), all.length, Achieve.points(player), player.title || 0, Achieve.rankMask(player)).zero(6 * 4).zero(14 * 4).u8(0).zero(12 * 4).u32(0);
   w.u32(2, 0, 0).zero(7 * 4).u32(0, 0, 0, 0).text('', 16).u32(0).zero(8 * 4).zero(3 * 4 + 20);
   const tasks = Buffer.alloc(1000); for (const [id, state] of Object.entries(states(player))) { const i = id - 1; tasks[i >> 2] |= state << (i & 3) * 2; } w.raw(tasks);
   w.list(player.bag, pet).list(player.reserve, pet).list(player.clothes, (o, c) => o.u32(c, 1)).zero(11 * 4).zero(9 * 4);

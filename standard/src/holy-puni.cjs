@@ -7,7 +7,7 @@
  *   4951、4952 第五关点亮和锁定的光环；121830 启动次数；4957～4963 周五到周四的神圣之环；16649～16652 第二到第五关今天打了几场。
  * 位标记 1000344：今天的第六关已经打输了。日期按北京时间。
  */
-const P = require('./pets.cjs'), L = require('./layouts.cjs'), Super = require('./super-evolution.cjs'), Daily = require('./daily.cjs'), Marks = require('./marks.cjs'), Rule = require('../data/holy-puni.json');
+const P = require('./pets.cjs'), L = require('./layouts.cjs'), Super = require('./super-evolution.cjs'), Marks = require('./marks.cjs'), Rule = require('../data/holy-puni.json');
 /** 客户端现成提示：“你的物品数量不够！”“已达到今天的最大次数！”“不符合条件！”“你没有可出战的精灵” */
 const NO_ITEM = 14284, LIMIT = 14005, UNMET = 14502, NO_PET = 11001;
 const LITTER = 300, HOLY = 5000, EVOLVE = 690, WHITE = 1714108, BLESS = 1714109, SPIRIT = 1714140, COINS = 1, EXP = 3, LOST = 1000344, OK = Buffer.alloc(4), DAY = 86400, ALL = 6;

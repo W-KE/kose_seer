@@ -18,7 +18,7 @@ class Battle {
     if (boss) { Object.assign(this.foe, { rules: boss.rules || {}, lives: boss.rules?.lives || 0, step: 0 }); this.foe.stats[0] = enemy.hp = boss.hp; if (boss.rules?.stages) this.foe.stages = [...boss.rules.stages]; if (boss.hooks) this.foe.eff.level = boss.hooks; if (boss.flatProof) this.foe.resist = { ...this.foe.resist, flat: 100 }; }
     if (boss?.lendHp) this.me.stats[0] = this.me.pet.hp = boss.lendHp;
     /** 对手接连上场的几只（boss.team），前一只倒下换下一只。 */
-    this.team = [...boss?.team || []]; this.foe.pets.push(...this.team.map(v => v.enemy)); this.changedFoe = false;
+    this.forms = [...boss?.forms || []]; this.team = [...boss?.team || []]; this.foe.pets.push(...this.team.map(v => v.enemy)); this.changedFoe = false;
     Souls.arrive(this);
   }
   /** 换上对手的下一只。 */
@@ -79,7 +79,7 @@ class Battle {
   lose(side, amount) { const v = Math.min(Math.floor(amount), side.pet.hp); if (v > 0) { side.pet.hp -= v; side.loss += v; } }
   /** 技能造成的固定伤害、百分比伤害，护罩和减伤对它有效；返回实际扣掉的体力。 */
   direct(side, amount, percent = false) {
-    if (percent && side.rules.noPercent) return 0; const from = this.other(side); if (from.status[RARE.SUBMIT] > 0) return 0; if (from.status[RARE.STARWISE] > 0) amount *= 1.3;
+    if (percent && side.rules.noPercent || side.rules.onlyTypes) return 0; if (side.rules.shrink) amount *= side.rules.shrink; const from = this.other(side); if (from.status[RARE.SUBMIT] > 0) return 0; if (from.status[RARE.STARWISE] > 0) amount *= 1.3;
     for (const e of Object.values(from.eff)) if (e.push) amount *= Math.max(0, 1 + e.push / 100);
     if (amount > 0) for (const e of Object.values(side.eff)) if (e.soak && (!e.soakOn || e.soakOn === (percent ? 'percent' : 'flat'))) {
       const cut = amount * Math.min(100, e.soak) / 100; amount -= cut; if (e.soakTo === 'heal') this.heal(side, cut); else if (e.soakTo === 'cover') side.eff.cover = { ...side.eff.cover, hp: (side.eff.cover?.hp || 0) + Math.floor(Math.min(cut, e.top || Infinity)) }; e.onSoak?.(this, side, from, cut); if (e.on === 'soak') this.spend(side, e);
@@ -118,7 +118,7 @@ class Battle {
     const d = pr(this.me, mine) - pr(this.foe, theirs) || speed(this.me) - speed(this.foe); if (d < 0 || d === 0 && this.random() < .5) order.reverse();
     this.actor = null; this.round++; for (const [s] of order) Object.assign(s, { blocked: 0, first: s === order[0][0], slot: s === this.me ? mine : theirs, taken: 0, loss: 0, gain: 0, acted: false });
     const acts = order.map(([a, b, m], i) => { a.acted = true; return this.act(a, b, m, i === 0); });
-    this.actor = null; this.endRound(order.map(o => o[0])); this.revive(this.foe);
+    this.actor = null; this.endRound(order.map(o => o[0])); this.mend(this.foe); this.revive(this.foe);
     for (const a of acts) Object.assign(a, { remain: a.side.pet.hp, gain: a.side.gain, loss: a.side.loss }); // 每条结算都带整个回合结束后的体力
     this.changedFoe = false; if (this.foe.pet.hp <= 0 && this.team.length && this.me.pets.some(p => p.hp > 0)) this.relieve(); this.me.switched = false; if (this.foe.pet.hp <= 0) this.over = 'win'; else if (!this.me.pets.some(p => p.hp > 0)) this.over = 'lose'; else if (this.boss?.limit && this.round >= this.boss.limit) { this.over = this.boss.hold ? 'win' : 'lose'; this.late = true; this.held = !!this.boss.hold; /* 坚持到最后就算过关 */ } if (this.over === 'win') this.final = { ...this.finish, full: this.me.pet.hp >= this.me.stats[0], raised: this.me.stages.some(n => n > 0) }; if (this.over && this.me.soul) this.me.pet.hp = Math.min(this.me.pet.hp, P.statsOf(this.me.pet)[0]); // 对战里临时涨的体力上限不带出去
     return acts;
@@ -131,7 +131,12 @@ class Battle {
   /** 技能的每个效果和它自己的参数。 */
   effectsOf(m) { let p = 0; return m.effects.map(id => { const n = P.effects[id]?.args ?? 0, args = m.args.slice(p, p + n); p += n; const e = effectOf(id, args); if (!e) this.missing.add(id); return [e || {}, args]; }); }
   /** 还有命的 BOSS 倒下后满体力复活，能力变化、异常和回合类效果清空。 */
-  revive(s) { if (s.pet.hp > 0 || !(s.lives > 0)) return; s.lives--; s.pet.hp = s.stats[0]; s.gain += s.stats[0]; Object.assign(s, { dead: false, status: Array(STATUS_COUNT).fill(0), stages: [0, 0, 0, 0, 0, 0], eff: s.eff.level ? { level: s.eff.level } : {} }); }
+  revive(s) {
+    if (s.pet.hp > 0 || !(s.lives > 0)) return; s.lives--; const form = this.forms.shift(); if (form) { s.rules = form.rules; s.stats[0] = form.hp; s.mended = false; }
+    s.pet.hp = s.stats[0]; s.gain += s.stats[0]; if (form || s.rules.refill) for (const m of P.movesOf(s.pet)) m.pp = P.maxPp(s.pet, m.id); Object.assign(s, { dead: false, status: Array(STATUS_COUNT).fill(0), stages: [...form && s.rules.stages || [0, 0, 0, 0, 0, 0]], eff: s.eff.level ? { level: s.eff.level } : {} });
+  }
+  /** 体力掉到一定值以下回满，一条命只有一次。 */
+  mend(s) { if (s.mended || !(s.pet.hp > 0 && s.pet.hp < s.rules.mend)) return; s.mended = true; s.gain += s.stats[0] - s.pet.hp; s.pet.hp = s.stats[0]; }
   endRound(sides) {
     this.phase = 'round'; this.refresh();
     if (sides.every(s => s.pet.hp > 0)) for (const s of sides) {
@@ -167,6 +172,7 @@ class Battle {
     if (attack) for (const e of own) { if (e.addPower) c.power += e.addPower; if (e.burnPp) { c.mult *= 1 + slot.pp * e.burnPp / 100; slot.pp = 0; } }
     // 命中率 100 的属性技能不受命中等级影响
     const sure = attack ? self.eff.sureHit || m.category === 2 && self.eff.soul?.sureSpecial : m.accuracy >= 100; out.hit = m.mustHit || !(foe.eff.firstStrike && !first) && (!!sure || this.roll(m.accuracy * stageRate(self.stages[5]) * (attack && self.status[TINDER] ? .7 : 1) + Traits.accuracy(self, foe) + Gear.accuracy(self, foe)) && !(foe.eff.soul?.haze && this.roll(50)));
+    if (attack && !m.mustHit && foe.rules.mustHitOnly) out.hit = false;
     if (out.hit && attack && !m.mustHit && foe.rules.dodge && this.roll(foe.rules.dodge)) out.hit = false;
     if (out.hit) out.hit = !this.foiled(self, foe, m, attack);
     if (out.hit) { this.fire('before', self, { m, hit: true }); this.fire('foeBefore', foe, { m, hit: true }); this.refresh(); for (const [e, args] of list) e.power?.(c, args, this); }
@@ -225,11 +231,13 @@ class Battle {
     if (!c.noWard && !Object.values(self.eff).some(e => e.noWard) && value > 0) { const w = Object.values(E).find(e => e.ward && !(e.onlyKind && e.onlyKind !== m.category) && !(e.calmOnly && out.crit) && !(e.whenFirst && !c.first) && !(e.notType && e.notType === m.type) && this.roll(e.ward)); if (w) { w.saved = this.turnId; w.onWard?.(this, foe, self, value); } if (w?.mirror) this.direct(self, value * w.mirror, true); if (E.immune || w) value = 0; } if (value > 0) for (const e of Object.values(E)) if (e.shave) value = Math.floor(e.shave(value, foe)); if (value > 0 && Object.values(E).some(e => e.convert && (!e.convertOdds || this.roll(e.convertOdds)))) { this.heal(foe, value); value = 0; } const bank = value > 0 && Object.values(E).find(e => e.toShield); if (bank) { E.shield = { ...E.shield, hp: (E.shield?.hp || 0) + Math.min(value, bank.top || Infinity) }; value = 0; } if (value > 0 && out.crit && E.e692) { this.lose(self, value); value = 0; }
     if (Object.values(self.eff).some(e => e.even)) value -= value % 2;
     if (foe.rules.order) { if (m.type === this.nextType(foe)) foe.step++; else value = 0; }
+    if (foe.rules.onlyTypes && !foe.rules.onlyTypes.includes(m.type)) value = 0; if (foe.rules.shrink) value = Math.floor(value * foe.rules.shrink);
     if (foe.rules.wane && value > 0) { if (foe.struckIn === this.round - 1) value = Math.floor(value / foe.rules.wane); foe.struckIn = this.round; }
     if (value > 0 && E.block) { value = 0; if (--E.block.count <= 0) delete E.block; }
     if (value > 0 && E.shield && !c.noShield && !Object.values(self.eff).some(e => e.noShield)) { const n = Math.min(value, E.shield.hp); value -= n; foe.blocked = (foe.blocked || 0) + n; if ((E.shield.hp -= n) <= 0) { const { gone } = E.shield; delete E.shield; gone?.(this, foe); this.fire('broken', foe); } }
     const last = value > (E.endure?.over || 0) && E.endure; if (value >= foe.pet.hp && (last || c.spare)) { value = last?.whole ? 0 : Math.max(0, foe.pet.hp - (last?.left || 1)); last?.saved?.(this, foe, self); if (last?.uses) this.spend(foe, last); } value = Gear.endure(this, foe, Traits.endure(this, foe, value));
     value = Math.min(value, foe.pet.hp); foe.pet.hp -= value; foe.taken += value; self.dealt = value; self.did += value; out.damage = c.damage = value;
+    if (foe.rules.killOver && value > foe.rules.killOver) this.lose(self, self.pet.hp);
     if (value <= 0) return; if (foe.pet.hp <= 0 && E.reborn) { delete E.reborn; foe.pet.hp = foe.stats[0]; foe.gain += foe.stats[0]; foe.status.fill(0); foe.stages = foe.stages.map(n => Math.max(0, n)); }
     foe.status[S.SLEEP] = 0; if (m.type === FIRE && foe.status[TINDER]) { foe.status[TINDER] = 0; this.inflict(foe, S.BURN); }
     if (self.status[RARE.THUNDER] > 0) this.lose(foe, value * .6);
