@@ -5,12 +5,12 @@
  * 4 终极试炼：打赢圣霆雷伊；打赢四神兽能削弱它的实力，实力越低特效越少。
  * 面板读的计数：101244 第 1 位领过圣霆雷伊、第 2 位三件套换过；101245 过了几关；101246～101248 是当前这一关的进度
  * （第二关三份累计伤害；第三关圣灵之力、三种道具的个数、上一场掉的个数，后两个按字节打包；第四关削弱了百分之几）；18282～18285 今天用掉的次数。
- * 花钻石的一键通关、买圣灵之力和圣霆之兆不做，客户端买的时候提示“已下架”；买挑战次数（兑换 10351～10354）照做。
+ * 花钻石的“至尊获得”和买挑战次数（兑换 10351～10354）照做；一键通关、买圣灵之力和圣霆之兆不做，客户端买的时候提示“已下架”。
  */
 const P = require('./pets.cjs'), L = require('./layouts.cjs'), Marks = require('./marks.cjs'), Daily = require('./daily.cjs'), Bosses = require('./bosses.cjs'), Shop = require('./shop.cjs'), Rule = require('../data/shengting.json');
 /** 客户端现成提示：“你的物品数量不够！”“已达到今天的最大次数！”“不符合条件！”“已经领取过奖励！”“你没有可出战的精灵” */
 const NO_ITEM = 14284, LIMIT = 14005, UNMET = 14502, TAKEN = 10061, NO_PET = 11001;
-const CMD = 42343, STEP = 8, ONE_STEP = 2, REFINE = 11, ALL = 2, EXCHANGE = 13, ONCE = 1, LEND = 587, PHYSICAL = 1, SPECIAL = 2, STATUS = 4, PARALYSIS = 0;
+const CMD = 42343, STEP = 8, SUPREME = 1, ONE_STEP = 2, REFINE = 11, ALL = 2, EXCHANGE = 13, ONCE = 1, LEND = 587, PHYSICAL = 1, SPECIAL = 2, STATUS = 4, PARALYSIS = 0;
 const GOT = 101244, DONE = 101245, SLOTS = [101246, 101247, 101248], USED = { 18282: 'training', 18283: 'refine', 18284: 'final', 18285: 'power' }, OK = Buffer.alloc(4);
 const clock = { now: () => Math.floor(Date.now() / 1000) }, days = () => Math.floor((clock.now() + 8 * 3600) / 86400);
 const own = p => p.shengting ??= { step: 0, damage: [0, 0, 0], force: 0, stones: [0, 0, 0], last: [0, 0, 0], weak: 0 };
@@ -86,8 +86,19 @@ function refine(p) {
 }
 /** 1104 花钻石买挑战次数用的中间道具。不归这里管的返回 null。 */
 function buy(p, product, n) {
+  const at = product - Rule.supreme.product; if (at >= 0 && at < Rule.supreme.prices.length) return buySupreme(p, at, n);
   const g = Rule.buy[product]; if (!g) return null; if (n !== 1 || day(p)[g.count] <= 0) return { code: UNMET }; if ((p.diamonds || 0) < g.price) return { code: Shop.NO_DIAMONDS };
   p.diamonds -= g.price; p.items[g.item] = (p.items[g.item] || 0) + 1; return { code: 0, price: g.price };
+}
+/** 至尊获得按过了几关分四档商品，只能买当前这一档。 */
+function buySupreme(p, at, n) {
+  const w = own(p), price = Rule.supreme.prices[at], item = Rule.supreme.item + at; if (n !== 1 || w.got || w.step !== at) return { code: w.got ? TAKEN : UNMET };
+  if ((p.diamonds || 0) < price) return { code: Shop.NO_DIAMONDS }; p.diamonds -= price; p.items[item] = 1; return { code: 0, price };
+}
+/** 8、1：用掉买到的商品直接领圣霆雷伊，三件套一起开（推断：官方页面和攻略都没写这一档给什么）。 */
+function supreme(p, nextCatchTime) {
+  const w = own(p); if (w.got) return { code: TAKEN }; const item = Rule.supreme.item + w.step; if (!p.items[item]) return { code: UNMET };
+  p.items[item]--; w.got = 1; w.power = 1; const pet = P.create(Rule.power.pet, 1, nextCatchTime()); P.learnFifth(pet); p.storage.push(pet); Marks.add(p, Rule.power.mark); return { code: 0, pet, mark: Rule.power.mark };
 }
 /** 兑换 10351～10354：用掉中间道具，今天用掉的次数减一。不归这里管的返回 null。 */
 function exchange(p, id) {
@@ -95,11 +106,12 @@ function exchange(p, id) {
   p.items[g.item]--; day(p)[g.count]--; return { code: 0 };
 }
 const commands = {
-  /** 8、2 领圣霆雷伊；11、2 全部提炼；13、1 换三件套。其余是花钻石的一键，不做。 */
+  /** 8、2 领圣霆雷伊；8、1 至尊获得；11、2 全部提炼；13、1 换三件套。其余是花钻石的一键，不做。 */
   [CMD](s, r) {
     const kind = r.u32(), op = r.u32(), p = s.player; if (s.battle) return s.error(CMD, UNMET);
-    const done = kind === STEP && op === ONE_STEP ? claim(p, () => s.store.nextCatchTime(p)) : kind === REFINE && op === ALL ? refine(p) : kind === EXCHANGE && op === ONCE ? empower(p) : null;
+    const next = () => s.store.nextCatchTime(p);
+    const done = kind === STEP && op === SUPREME ? supreme(p, next) : kind === STEP && op === ONE_STEP ? claim(p, next) : kind === REFINE && op === ALL ? refine(p) : kind === EXCHANGE && op === ONCE ? empower(p) : null;
     if (!done) return s.unknown(CMD, `${kind}/${op}`); if (done.code) return s.error(CMD, done.code); if (done.pet) Daily.record(p, Daily.KIND.PET); s.changed(); s.reply(CMD, OK); if (done.pet || done.mark) s.reply(8004, L.award(done.mark ? [[done.mark, 1]] : [], done.pet));
   },
 };
-module.exports = { Rule, NO_ITEM, LIMIT, UNMET, TAKEN, clock, value, fight, start, lend, borrowed, ended, claim, empower, refine, buy, exchange, commands };
+module.exports = { Rule, NO_ITEM, LIMIT, UNMET, TAKEN, clock, value, fight, start, lend, borrowed, ended, claim, supreme, empower, refine, buy, exchange, commands };

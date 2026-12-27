@@ -26,6 +26,7 @@
   ],
   "power": { "id": 10099, "pet": 3406, "hp": 10000, "hit": 1, "kill": 30, "first": false, "priority": 4, "item": 1713673, "need": 30, "mark": 40979 },
   "limits": { "training": 6, "refine": 3, "final": 5, "power": 5 },
+  "supreme": { "product": 250842, "item": 1713651, "prices": [998, 948, 798, 598] },
   "buy": {
     "250850": { "item": 1713659, "price": 18, "exchange": 10351, "count": "training" },
     "250854": { "item": 1713663, "price": 38, "exchange": 10352, "count": "refine" },

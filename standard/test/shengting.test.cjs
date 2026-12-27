@@ -62,3 +62,11 @@ test('花钻石：一键通关提示已下架，挑战次数买得到', t => {
   assert.equal(S.buy(p, 250850, 1).code, S.UNMET); fight(10087, false); assert.equal(S.buy(p, 250850, 1).code, 0); assert.equal(p.diamonds, 2); assert.equal(S.exchange(p, 10351).code, 0); assert.deepEqual(read(18282), [0]); assert.equal(S.buy(p, 250855, 1).code, S.UNMET);
   p.shengting.day.final = 5; assert.equal(S.buy(p, 250855, 1).code, Shop.NO_DIAMONDS);
 });
+
+test('至尊获得：按过了几关买对应那一档，直接领圣霆雷伊和三件套', t => {
+  const { p, call, code, read, sent } = setup(t); stage(p, 1); p.diamonds = 900; const buy = id => { const b = Buffer.alloc(6); b.writeUInt32BE(id, 0); b.writeUInt16BE(1, 4); return b; };
+  assert.equal(S.buy(p, 250842, 1).code, S.UNMET); assert.equal(S.buy(p, 250843, 1).code, Shop.NO_DIAMONDS); assert.equal(code(42343, 8, 1), S.UNMET);
+  p.diamonds = 1000; assert.equal(S.buy(p, 250843, 1).code, 0); assert.equal(p.diamonds, 52); assert.equal(code(42343, 8, 1), 0); assert.ok(sent.some(m => m.cmd === 8004));
+  const rei = p.storage.find(x => x.id === REI); assert.deepEqual([rei.level, rei.locked], [1, undefined]); assert.equal(p.marks.filter(m => m.id === S.Rule.power.mark).length, 1); assert.deepEqual(read(101244), [3]);
+  assert.equal(S.buy(p, 250843, 1).code, S.TAKEN);
+});

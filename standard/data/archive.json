@@ -3,6 +3,7 @@
   "key": {
     "client/Client.swf": "8c779ab7e08ba71099451cfc10b0c3cd431511ae597b5bdf273e983bf1b3ef93",
     "client/config/Server.xml": "331cd35080b18c9a89b535d9d9ee140e910f39981f6592cc90ffb6f51d6aa5f9",
+    "client/dll/PetFightDLL_201308.swf": "dfdbb637a8901e41720be5d60c6bd3055cd096e0d41e067c59f5439a6f70413d",
     "client/dll/RobotAppDLL.swf": "4f2479d02a53a17bfc92063c879f9f3b4d0ff91092d0d2b4cebede4404ed282d",
     "client/dll/RobotCoreDLL.swf": "bb71fe3cd18c2f9be791b162387aa5a10f3af26a6150b9aba4405c2a1d0605e5",
     "client/dll/TaomeeLibraryDLL.swf": "d5efef3bd99416761a99a0d247a1241cbc6f327ed65895949c3daf6d929de02d",
