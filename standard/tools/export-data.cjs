@@ -34,7 +34,7 @@ function exportPets() {
   for (const m of x.matchAll(/<Monster\s([^>]*?)(\/>|>([\s\S]*?)<\/Monster>)/g)) {
     const a = attrs(m[1]), learn = m[3]?.match(/<LearnableMoves>([\s\S]*?)<\/LearnableMoves>/)?.[1] || '';
     pets[a.ID] = { name: a.DefName, type: +a.Type, growth: +a.GrowthType, base: ['HP', 'Atk', 'Def', 'SpAtk', 'SpDef', 'Spd'].map(k => +a[k] || 1), exp: +a.YieldingExp || 0, ev: numbers(a.YieldingEV), catchRate: +a.CatchRate || 0,
-      from: +a.EvolvesFrom || 0, to: +a.EvolvesTo || 0, evolveLevel: +a.EvolvingLv || 0, evolveFlag: +a.EvolvFlag || 0, gender: +a.Gender || 0, ...(a.IsFuseMon === '1' && { fused: true }), moves: [...learn.matchAll(/<Move\s([^>]*)>/g)].map(y => { const z = attrs(y[1]); return [+z.ID, +z.LearningLv]; }) };
+      from: +a.EvolvesFrom || 0, to: +a.EvolvesTo || 0, evolveLevel: +a.EvolvingLv || 0, evolveFlag: +a.EvolvFlag || 0, gender: +a.Gender || 0, ...(a.IsFuseMon === '1' && { fused: true }), ...(a.CharacterAttrParam !== undefined && { style: +a.CharacterAttrParam }), moves: [...learn.matchAll(/<Move\s([^>]*)>/g)].map(y => { const z = attrs(y[1]); return [+z.ID, +z.LearningLv]; }) };
   }
   /** 第五技能：[技能, 学会的等级]，第一个是初始的，后面是额外的。客户端认不出（会当成普通技能丢掉）的不收。 */
   const hidden = {}; for (const m of xml('RobotCoreDLL/SkillXMLInfo_hideXmlClass.xml').matchAll(/<item\s([^>]*)>/g)) { const a = attrs(m[1]); (hidden[a.petId] ??= []).push(+a.moveId); }
