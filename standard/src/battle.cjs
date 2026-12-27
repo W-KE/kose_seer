@@ -165,8 +165,8 @@ class Battle {
   perform(self, foe, slot, first) {
     const out = { side: self, move: 0, damage: 0, crit: false, rate: 1, hit: false, times: 1 };
     if (!slot || slot.pp <= 0 || self.pet.hp <= 0 || foe.pet.hp <= 0 || CONTROL.some(i => self.status[i] > 0)) return out;
-    this.actor = self; this.refresh(); let m = this.moveOf(self, slot.id); const attack = m.category !== 4, own = Object.values(self.eff), list = own.some(e => e.plainSkill) ? [] : this.effectsOf(m); if (self.status[RARE.OVERCLOCK] > 0) slot.pp = Math.max(slot.pp, P.maxPp(self.pet, slot.id));
-    if (!m.mustHit && (own.some(e => e.sureAim && !(e.aimKind && e.aimKind !== m.category) && !(e.attackOnly && !attack) && !(e.statusOnly && attack)) || list.some(([e, a]) => e.aim?.(this, self, foe, a)))) m = { ...m, mustHit: true };
+    this.actor = self; this.refresh(); let m = this.moveOf(self, slot.id); const attack = m.category !== 4, own = Object.values(self.eff), list = own.some(e => e.plainSkill || e.plainAttack && attack) ? [] : this.effectsOf(m); if (self.status[RARE.OVERCLOCK] > 0) slot.pp = Math.max(slot.pp, P.maxPp(self.pet, slot.id));
+    if (!m.mustHit && (own.some(e => e.sureAim && !(e.aimKind && e.aimKind !== m.category) && !(e.attackOnly && !attack) && !(e.statusOnly && attack) && !(e.aimFirst && !first)) || list.some(([e, a]) => e.aim?.(this, self, foe, a)))) m = { ...m, mustHit: true };
     if (!own.some(e => e.freePp || e.freeOdds && this.roll(e.freeOdds)) && !list.some(([e, a]) => e.free?.(this, self, foe, a))) slot.pp = Math.max(0, slot.pp - (m.cost || 1)); for (const e of Object.values(foe.eff)) if (e.ppCost) slot.pp = Math.max(0, slot.pp - e.ppCost + 1); for (const e of Object.values(self.eff)) if (e.ppTimes) slot.pp = Math.max(0, slot.pp - e.ppTimes + 1); out.move = slot.id;
     const c = { b: this, self, foe, id: slot.id, m, first, power: m.power, mult: 1, flat: 0, plus: 0, crit: 0, times: 1, damage: 0, streak: self.streak?.id === slot.id ? self.streak.count : 0 };
     if (attack) for (const e of own) { if (e.addPower) c.power += e.addPower; if (e.burnPp) { c.mult *= 1 + slot.pp * e.burnPp / 100; slot.pp = 0; } }

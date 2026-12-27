@@ -48,7 +48,7 @@ const SOULS = {
 };
 const cache = new Map();
 /** 从官方说明读出来的魂印。 */
-function read(id) { if (!cache.has(id)) cache.set(id, P.souls[id] ? compile(P.souls[id].tips, P.pets[id]?.name) : null); return cache.get(id); }
+function read(id) { if (!cache.has(id)) cache.set(id, P.souls[id] ? require('./soul-hand/index.cjs').apply(id, compile(P.souls[id].tips, P.pets[id]?.name)) : null); return cache.get(id); }
 /** 按时机装到这只精灵身上。登场时的先记下，等双方都在场再做（arrive）。 */
 function install(b, side, first, soul) {
   const me = side.pet, count = side.souls ??= new Map(); side.soul = soul;
