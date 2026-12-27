@@ -78,6 +78,23 @@ function unbind(p, times) {
   for (const m of p.marks || []) if (times.includes(m.t) && m.mon === LITTER) { const worn = m.pet; Object.assign(m, { mon: 0, move: 0, pet: 0 }); Marks.refresh(p, worn); } own(p).unbound = 1;
 }
 
+/* —— 花钻石 —— */
+const Buys = Rule.diamonds, NO_DIAMONDS = 210205, usedUp = (p, key) => key === 'final' ? !!day(p).lost : (day(p)[key] || 0) > 0;
+/** 1104：只卖正做到那一关的通关，和今天用过的次数。不归这里管的返回 null。 */
+function buy(p, product, n) {
+  const at = Buys.passes.findIndex(v => v[0] === product), g = at >= 0 ? Buys.passes[at] : Buys.times.find(v => v[0] === product); if (!g) return null;
+  if (n !== 1 || !(at >= 0 ? own(p).level === at : usedUp(p, g[4]))) return { code: UNMET }; const [, item, price] = g; if ((p.diamonds || 0) < price) return { code: NO_DIAMONDS };
+  p.diamonds -= price; p.items[item] = (p.items[item] || 0) + 1; return { code: 0, price };
+}
+const spend = (p, item) => { if (!p.items[item]) return false; p.items[item]--; return true; };
+/** 1、k 一键通过第 k 关。 */
+function skip(p, k) { const g = Buys.passes[k - 1], h = own(p); if (!g || h.level !== k - 1 || !spend(p, g[1])) return UNMET; h.level = k; return 0; }
+/** 兑换 10488～10492：当天用掉的次数少记一次。不归这里管的返回 null。 */
+function exchange(p, id) {
+  const g = Buys.times.find(v => v[3] === id); if (!g) return null; const key = g[4]; if (!usedUp(p, key) || !spend(p, g[1])) return { code: UNMET };
+  if (key === 'final') delete day(p).lost; else day(p)[key]--; return { code: 0, items: [] };
+}
+
 /* —— 面板上的操作 —— */
 const amount = (p, id) => id === COINS ? p.coins : id === EXP ? p.expPool : p.items[id] || 0;
 const take = (p, id, n) => { if (id === COINS) p.coins -= n; else if (id === EXP) p.expPool -= n; else p.items[id] -= n; };
@@ -108,13 +125,13 @@ function lend(s, id) {
   if (f.code) { s.error(4517, f.code); return true; } s.changed(); s.reply(4517, OK); s.beginBattle(require('./bosses.cjs').create(f.boss), L.LENT, f.boss, [lent()]); return true;
 }
 const commands = {
-  /** 面板操作：种类，参数。4 第一关奉上，8 锁光环，9 启动，12 合成；其余是花钻石的。 */
+  /** 面板操作：种类，参数。1 一键通关，4 第一关奉上，8 锁光环，9 启动，12 合成；其余是没做的花钻石按钮。 */
   46342(s, r) {
-    const kind = r.u32(), arg = r.u32(), p = s.player; if (![4, 8, 9, 12].includes(kind)) return s.unknown(46342, kind); if (s.battle) return s.error(46342, UNMET);
-    const code = kind === 4 ? offer(p, arg) : kind === 8 ? lock(p, arg) : kind === 9 ? activate(p) : merge(p); if (code) return s.error(46342, code);
+    const kind = r.u32(), arg = r.u32(), p = s.player; if (![1, 4, 8, 9, 12].includes(kind)) return s.unknown(46342, kind); if (s.battle) return s.error(46342, UNMET);
+    const code = kind === 1 ? skip(p, arg) : kind === 4 ? offer(p, arg) : kind === 8 ? lock(p, arg) : kind === 9 ? activate(p) : merge(p); if (code) return s.error(46342, code);
     s.changed(); s.reply(46342, OK); if (kind === 4) s.coins();
   },
   /** 获得页的免费解绑：谱尼的捕获时间，再是三个刻印的获得时间。 */
   46343(s, r) { if (s.battle) return s.error(46343, UNMET); r.u32(); unbind(s.player, [r.u32(), r.u32(), r.u32()].filter(Boolean)); s.changed(); s.reply(46343, OK); },
 };
-module.exports = { Rule, NO_ITEM, LIMIT, UNMET, NO_PET, clock, value, flag, challenge, lent, lend, ended, evolve, unbind, offer, activate, lock, merge, commands };
+module.exports = { buy, skip, exchange, Rule, NO_ITEM, LIMIT, UNMET, NO_PET, clock, value, flag, challenge, lent, lend, ended, evolve, unbind, offer, activate, lock, merge, commands };

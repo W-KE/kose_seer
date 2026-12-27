@@ -29,3 +29,13 @@ test('六界神王殿：买次数和直接通过一位界王', t => {
   p.kings.times = 24; assert.equal(buy(times[0]), 0); assert.equal(call(45767, 33, 0), 0); assert.equal(p.kings.times, 23);
   assert.equal(buy(pass[0]), 0); assert.equal(call(45767, 33, 2), 0); assert.equal(p.kings.stars[2], 3); assert.ok(p.items[K.IMPRINT] > 0); assert.notEqual(call(45767, 33, 2), 0);
 });
+test('圣灵谱尼：一关关一键通过，只卖当前这一关；用过的次数买得回来', t => {
+  const { p, call, buy } = setup(t), H = require('../src/holy-puni.cjs'), d = H.Rule.diamonds;
+  assert.notEqual(buy(d.passes[1][0]), 0); assert.notEqual(buy(d.times[0][0]), 0);
+  assert.equal(buy(d.passes[0][0]), 0); assert.equal(call(46342, 1, 1), 0); assert.equal(p.holy.level, 1);
+  p.holy.day.memory = 4; assert.equal(buy(d.times[0][0]), 0); assert.equal(call(2901, 10488), 0); assert.equal(p.holy.day.memory, 3);
+  for (const k of [2, 3, 4, 5, 6]) { assert.equal(buy(d.passes[k - 1][0]), 0); assert.equal(call(46342, 1, k), 0); assert.equal(p.holy.level, k); }
+});
+test('元旦：花钻石买福气值', t => {
+  const { p, call, buy } = setup(t); assert.equal(buy(255149), 0); assert.equal(call(2901, 12247), 0); assert.equal(p.newYear.luck, 50); assert.equal(p.diamonds, 9991);
+});

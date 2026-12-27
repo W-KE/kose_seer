@@ -59,6 +59,13 @@ function evolve(p, pet, id) {
   const c = Rule.evolve[id]; if (!c) return undefined; const e = Super.entries.find(v => v.id === id), luck = c.luck || 0; if (!e.from.includes(pet.id)) return UNMET; if (have(p, BOOK) < c.books || own(p).luck < luck) return NO_ITEM;
   p.items[BOOK] -= c.books; own(p).luck -= luck; Super.transform(p, pet, e.to); return 0;
 }
+/** 花钻石直接得 50 点福气值（商品 255149，先买中间物品 1718933，再兑换 12247）；价格照官方。 */
+const LUCK = { product: 255149, item: 1718933, price: 8, exchange: 12247, gain: 50 };
+function purchase(p, product, n) {
+  if (product !== LUCK.product) return null; if (n !== 1) return { code: UNMET }; if ((p.diamonds || 0) < LUCK.price) return { code: 210205 };
+  p.diamonds -= LUCK.price; p.items[LUCK.item] = (p.items[LUCK.item] || 0) + 1; return { code: 0, price: LUCK.price };
+}
+function redeem(p, id) { if (id !== LUCK.exchange) return null; if (!p.items[LUCK.item]) return { code: NO_ITEM }; p.items[LUCK.item]--; own(p).luck += LUCK.gain; return { code: 0, items: [] }; }
 /** 回结果；得到东西就弹提示。 */
 function answer(s, cmd, { code, list, pet, boss: foe }) {
   if (code) return s.error(cmd, code); if (pet) Daily.record(s.player, Daily.KIND.PET); s.changed(); s.reply(cmd, OK); if (pet || list?.length) s.reply(8004, L.award(list, pet)); if (foe) s.beginBattle(require('./bosses.cjs').create(foe), 3, foe);
@@ -73,4 +80,4 @@ const commands = {
 };
 /** 41129 挑战：编号 14977～14980 是试炼的四只；不是的返回 null。 */
 const challenge = (p, region) => region >= FIRST_FOE && region < FIRST_FOE + Rule.trial.foes.length ? guess(p, region - FIRST_FOE + 1) : null;
-module.exports = { Rule, BOOK, TICKET, NO_ITEM, LIMIT, UNMET, TAKEN, clock, value, score, trial, ended, evolve, challenge, commands };
+module.exports = { purchase, redeem, Rule, BOOK, TICKET, NO_ITEM, LIMIT, UNMET, TAKEN, clock, value, score, trial, ended, evolve, challenge, commands };
