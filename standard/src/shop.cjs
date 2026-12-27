@@ -5,6 +5,7 @@ const { coins, diamonds, max, rooms } = require(path.join(generated, 'shop.json'
 /** 重建太空站的钻石按钮：先花钻石买一张券（中间物品），再由活动收走，见 career.cjs。商品编号、券和价格照官方商品表（导出时没收这些）；最后一个数是最多持有几张。 */
 for (const [product, mid, price, ticket] of [[246113, 1707557, 2, 1], [246114, 1707558, 5, 1], [246115, 1707559, 30, 1], [246116, 1707560, 2, 999], ...[0, 1, 2, 3].map(i => [246093 + i, 1707532 + i, 20, 999]), ...[0, 1, 2, 3].map(i => [246118 + i, 1707567 + i, 1, 999])]) diamonds[product] = { item: mid, mid, price, ticket };
 /** 一键超级极品的单价：面板按勾选项买若干个，见 one-key.cjs。 */
+for (const [product, mid, item, exchange, price, count] of require('../data/main-pets.json').diamonds.materials) diamonds[product] = { item, mid, price, exchange, ticket: 999, ...(count > 1 && { count }) };
 diamonds[241554] = { item: 1702426, mid: 1702426, price: 10, ticket: 999 };
 /** 整套（或单件）服装：直接发部件，不经过中间物品。 */
 for (const g of require('./gear-sources.cjs').shop) diamonds[g.product] = { bundle: g.items, price: g.price };

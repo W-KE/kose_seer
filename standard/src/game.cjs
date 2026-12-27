@@ -61,7 +61,7 @@ const H = {
   /** 钻石余额，单位是百分之一颗；后两个数是锁定标记和欠款。 */
   1105: s => u32(s.player.diamonds * 100, 0, 0),
   1104(s, r) {
-    const id = r.u32(), n = r.u16(), own = Shengting.buy(s.player, id, n); // 活动里买挑战次数
+    const id = r.u32(), n = r.u16(), own = Shengting.buy(s.player, id, n) ?? MainPets.buy(s.player, id, n); // 活动里买次数、一键
     if (own) { if (own.code) return s.error(1104, own.code); s.changed(); return s.reply(1104, u32(0, own.price * 100, s.player.diamonds * 100)); }
     const bundle = Shop.diamonds[id]?.bundle, fresh = bundle?.filter(i => !s.player.items[i]), code = Shop.buyWithDiamonds(s.player, id, n); if (code) return s.error(1104, code); s.changed();
     s.reply(1104, u32(0, Shop.diamonds[id].price * n * 100, s.player.diamonds * 100)); if (bundle) s.reply(8004, L.award(fresh.map(i => [i, 1]))); else if (!Shop.diamonds[id].mid) s.reply(8004, L.award([[Shop.diamonds[id].item, n]]));
@@ -152,7 +152,7 @@ const H = {
   /** 精灵进化仓：捕捉时间，第几个分支。客户端等到属性更新包才播放进化动画。 */
   2314(s, r) { const pet = s.ownPet(r.u32()), code = s.battle || !pet ? P.EVOLVE.CANNOT : Super.machine(s.player, pet, r.u32()); if (code) return s.error(2314, code); Daily.record(s.player, KIND.CARE); s.changed(); s.reply(2314, zero(4)); s.reply(2508, L.updateProp([pet])); },
   /** 官方活动面板的超进化：捕捉时间，超进化编号。客户端收到后自己重取精灵资料。 */
-  43076(s, r) { const t = r.u32(), id = r.u32(), pet = s.ownPet(t), code = s.battle || !pet ? P.EVOLVE.CANNOT : MainPets.evolve(s.player, pet, id) ?? NewYear.evolve(s.player, pet, id) ?? HolyPuni.evolve(s.player, pet, id) ?? Super.byId(s.player, pet, id); if (code) return s.error(43076, code); Daily.record(s.player, KIND.CARE); s.changed(); return u32(t, id); },
+  43076(s, r) { const t = r.u32(), id = r.u32(), pet = s.ownPet(t), code = s.battle || !pet ? P.EVOLVE.CANNOT : MainPets.evolve(s.player, pet, id) ?? NewYear.evolve(s.player, pet, id) ?? HolyPuni.evolve(s.player, pet, id) ?? MainPets.whole(s.player, pet, id) ?? Super.byId(s.player, pet, id); if (code) return s.error(43076, code); Daily.record(s.player, KIND.CARE); s.changed(); return u32(t, id); },
   /** 某个超进化做过没有：按编号查；按记录位查（1 字节）。 */
   43078: (s, r) => u32(Super.done(s.player, r.u32()) ? 1 : 0),
   46075: (s, r) => Buffer.from([s.player.bits[r.u32()] ? 1 : 0]),

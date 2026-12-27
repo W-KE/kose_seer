@@ -56,9 +56,9 @@ test('能力提升：赢一场一个圣霆之兆，每天五次，30 个换三�
   const rei = p.storage.find(x => x.id === REI); p.items[TOKEN] = 29; assert.equal(code(42343, 13, 1), S.UNMET); p.bag.unshift(rei); assert.equal(code(42343, 13, 1), S.NO_ITEM); rei.level = 100; p.items[TOKEN] = 30; assert.equal(code(42343, 13, 1), 0);
   assert.equal(p.items[TOKEN], 0); assert.equal(rei.locked, undefined); assert.equal(rei.fifth.id, 30949); assert.equal(p.marks.filter(m => m.id === 40979).length, 1); assert.deepEqual(read(101244), [3]); assert.equal(fight(10099), S.UNMET); assert.equal(code(42343, 13, 1), S.TAKEN);
 });
-test('花钻石：一键通关提示已下架，挑战次数买得到', t => {
+test('花钻石：没做的商品提示已下架，挑战次数买得到', t => {
   const { p, read, fight, call } = setup(t); stage(p, 1); p.diamonds = 20;
-  for (const product of [250846, 250847, 250856, 250858]) assert.equal(call(1104, product, 0x10000).find(m => m.cmd === 1104).result, Shop.GONE);
+  for (const product of [250856, 250858]) assert.equal(call(1104, product, 0x10000).find(m => m.cmd === 1104).result, Shop.GONE);
   assert.equal(S.buy(p, 250850, 1).code, S.UNMET); fight(10087, false); assert.equal(S.buy(p, 250850, 1).code, 0); assert.equal(p.diamonds, 2); assert.equal(S.exchange(p, 10351).code, 0); assert.deepEqual(read(18282), [0]); assert.equal(S.buy(p, 250855, 1).code, S.UNMET);
   p.shengting.day.final = 5; assert.equal(S.buy(p, 250855, 1).code, Shop.NO_DIAMONDS);
 });
@@ -69,4 +69,12 @@ test('至尊获得：按过了几关买对应那一档，直接领圣霆雷伊�
   p.diamonds = 1000; assert.equal(S.buy(p, 250843, 1).code, 0); assert.equal(p.diamonds, 52); assert.equal(code(42343, 8, 1), 0); assert.ok(sent.some(m => m.cmd === 8004));
   const rei = p.storage.find(x => x.id === REI); assert.deepEqual([rei.level, rei.locked], [1, undefined]); assert.equal(p.marks.filter(m => m.id === S.Rule.power.mark).length, 1); assert.deepEqual(read(101244), [3]);
   assert.equal(S.buy(p, 250843, 1).code, S.TAKEN);
+});
+
+test('一键：只卖正做到那一关的，买了按面板发的命令生效', t => {
+  const { p, code, read } = setup(t); p.diamonds = 2000;
+  assert.equal(S.buy(p, 250847, 1).code, S.UNMET); assert.equal(S.buy(p, 250846, 1).code, 0); assert.equal(code(42343, 9, 1), 0); assert.deepEqual(read(101245), [1]);
+  assert.equal(S.buy(p, 250851, 1).code, 0); assert.equal(code(42343, 10, 2), 0); assert.deepEqual(read(101246, 101247), [0, 3000]); assert.equal(code(42343, 10, 1), S.UNMET);
+  assert.equal(S.buy(p, 250847, 1).code, 0); assert.equal(code(42343, 9, 2), 0); assert.equal(S.buy(p, 250853, 1).code, 0); assert.equal(code(42343, 11, 1), 0); assert.ok(p.shengting.stones.some(n => n > 0));
+  assert.equal(p.diamonds, 2000 - 58 - 58 - 158 - 5);
 });

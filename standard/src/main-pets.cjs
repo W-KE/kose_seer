@@ -7,7 +7,7 @@
 const { Writer } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), Marks = require('./marks.cjs'), Super = require('./super-evolution.cjs'), Rewards = require('./rewards.cjs'), Daily = require('./daily.cjs'), { today } = require('./materials.cjs'), Rule = require('../data/main-pets.json');
 const { lines, gates: G, powers, redo, temple, custom } = Rule;
 /** 客户端现成提示：“你的物品数量不够！”“已达到今天的最大次数！”“不符合条件！”“首发精灵已拥有该专属特性！”“首发精灵已拥有该第五技能！” */
-const NO_ITEM = 14284, LIMIT = 14005, UNMET = 14502, HAS_TRAIT = 1965083, HAS_FIFTH = 1965084;
+const NO_ITEM = 14284, LIMIT = 14005, UNMET = 14502, NO_DIAMONDS = 210205, HAS_TRAIT = 1965083, HAS_FIFTH = 1965084;
 const now = () => Math.floor(Date.now() / 1000), u32 = (...v) => new Writer().u32(...v).done(), OK = Buffer.alloc(4), die = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), roll = n => Math.random() * 100 < n;
 P.wild[temple.map] ??= temple.wild;
 
@@ -90,6 +90,7 @@ function evolve(p, pet, id) {
 }
 /** 2015 年的面板：用主宠本源换超进化。返回 { code, pet }；别的兑换编号返回 null。 */
 function exchange(p, id) {
+  const times = Buys.times.find(v => v[4] === id); if (times) return { code: regain(p, times), items: [] };
   if (id === G.shards.exchange) { if (get(p, G.shards.have) < G.shards.cost) return { code: NO_ITEM }; set(p, G.shards.have, get(p, G.shards.have) - G.shards.cost); const items = [[G.shards.item, 1]]; give(p, items); return { code: 0, items }; }
   const l = lines.find(v => v.exchange === id); if (!l) return null; const pet = p.bag.find(x => x.id === l.base[2]); if (!pet) return { code: UNMET };
   const code = pay(p, l.essence, redo.evolve); if (!code) Super.transform(p, pet, l.evo); return { code, pet };
@@ -103,6 +104,28 @@ function unlock(p, pet, what, mark, price) {
 /** 完全体的能力提升面板：每天签到一次，用得到的材料换能力。首发必须是完全体。 */
 function power(p, id, n) { const v = powers[id], [what, cost] = v.cost[n - 1] || [], pet = p.bag[0]; if (!what || pet.id !== +id || what === 'mark' && opened(p, +id, 'mark')) return UNMET; return unlock(p, pet, what, lines.find(l => l.full === +id).fullMark, () => pay(p, v.item, cost)); }
 function sign(p, id) { const v = powers[id], n = get(p, v.days), gift = v.signs[n]; if (!gift || get(p, v.today)) return { code: LIMIT }; set(p, v.days, n + 1); set(p, v.today, 1); return { code: 0, list: Rewards.give(p, [[v.item, gift[0]], [gift[1], gift[2]]]) }; }
+
+/* —— 花钻石 —— */
+const Buys = Rule.diamonds, timesKey = name => name === 'redo' ? redo.count : G[name].count;
+/** 商品 → { price, mid, ok? }。先买到中间物品，客户端再发兑换或命令用掉它。 */
+const products = {};
+for (const [product, mid, price, name] of Buys.times) products[product] = { mid, price, ok: p => get(p, timesKey(name)) > 0 };
+products[Buys.relight[0]] = { mid: Buys.relight[1], price: Buys.relight[2] };
+Buys.pots.take[2].forEach((price, i) => { products[Buys.pots.take[0] + i] = { mid: Buys.pots.take[1] + i, price }; });
+products[Buys.pots.ripen[0]] = { mid: Buys.pots.ripen[1], price: Buys.pots.ripen[2] };
+for (const [product, mid, price] of [...Buys.beat, ...Object.values(Buys.whole)]) products[product] = { mid, price };
+/** 1104。不归这里管的返回 null。 */
+function buy(p, product, n) {
+  const g = products[product]; if (!g) return null; if (n !== 1 || g.ok && !g.ok(p)) return { code: UNMET }; if ((p.diamonds || 0) < g.price) return { code: NO_DIAMONDS };
+  p.diamonds -= g.price; p.items[g.mid] = (p.items[g.mid] || 0) + 1; return { code: 0, price: g.price };
+}
+/** 用掉买到的次数：当天用掉的次数减一。 */
+function regain(p, [, mid, , name]) { const id = timesKey(name); if (!get(p, id)) return UNMET; const code = pay(p, mid, 1); if (!code) set(p, id, get(p, id) - 1); return code; }
+/** 一键完全体：面板买完直接发超进化命令，手里有那张券就用券代替材料。没有券返回 null，走超进化表。 */
+function whole(p, pet, id) {
+  const g = Buys.whole[id]; if (!g || !p.items[g[1]]) return null; const e = Super.entries.find(v => v.id === id); if (!e.from.includes(pet.id)) return UNMET;
+  p.items[g[1]]--; if (e.bit) p.bits[e.bit] = 1; Super.transform(p, pet, e.to); return 0;
+}
 
 /* —— 命令 —— */
 /** 改动成功就存档并回一个空包；list 是要弹提示的奖励。 */
@@ -143,6 +166,8 @@ const commands = {
   /** 炽焰金刚完全体。1 能力提升；2 开矿（用几个锤子）；3、4 是花钻石的；5：1 签到，2 开始提炼，3 领熔岩之精，4 开始探索，5 探索到时间。 */
   43669(s, r) {
     const op = r.u32(), n = r.u32(), p = s.player, end = (code, list) => done(s, 43669, code, list); if (op === 1) return end(power(p, 2958, n));
+    if (op === 3) { const g = G.flames, bit16 = 16 << n - 1, v = get(p, g.state); if (!(n >= 1 && n <= 4) || !(v & bit16)) return end(UNMET); const code = pay(p, Buys.relight[1], 1); if (!code) set(p, g.state, v & ~bit16); return end(code); }
+    if (op === 4) { const times = Buys.times.find(v => v[3] === ['ore', 'flames', 'caves'][n - 1]); return end(times ? regain(p, times) : UNMET); }
     if (op === 2) { const g = G.ore, odds = g.odds[n - 1], code = odds ? pay(p, g.hammer, n) : UNMET; if (code) return end(code); const hit = roll(odds), list = hit ? [[g.item, 1]] : []; bit(p, g.hit, hit); give(p, list); return end(0, list); }
     if (op !== 5) return end(UNMET); if (n === 1) { const { code, list } = sign(p, 2958); return end(code, list); }
     const f = G.flames, c = G.caves; if (n === 2) { if (p.bits[f.on]) return end(UNMET); const code = spend(p, f); if (!code) { bit(p, f.on, 1); set(p, f.state, 0); } return end(code); }
@@ -152,10 +177,15 @@ const commands = {
   /** 蒙娜丽莎完全体。1 能力提升；2 签到；6 收花盆（第几个）；8 领圣洁之花；9 领晨阳之光；3、4、7 是花钻石的。 */
   47257(s, r) {
     const op = r.u32(), n = r.u32(), p = s.player, end = (code, list) => done(s, 47257, code, list); if (op === 1) return end(power(p, 2966, n)); if (op === 2) { const { code, list } = sign(p, 2966); return end(code, list); }
+    if (op === 3 || op === 4) {
+      const i = n - 1, [, mid] = op === 3 ? Buys.pots.take : Buys.pots.ripen; if (!(i >= 0 && i < 5) || potState(p, i) !== (op === 3 ? 0 : 1)) return end(UNMET); const code = pay(p, mid + (op === 3 ? i : 0), 1); if (code) return end(code);
+      if (op === 3) setPot(p, i, 1); set(p, G.pots.state + 1 + i, op === 3 ? now() : 0); return end(0);
+    }
+    if (op === 7) { const g = Buys.beat[n - 1]; if (!g) return end(UNMET); const code = pay(p, g[1], 1); if (!code) WON.flowers(p, { i: n - 1 }); return end(code); }
     if (op === 6) { const g = G.pots, i = n - 1; if (!(i >= 0 && i < 5) || potState(p, i) !== 1 || now() - get(p, g.state + n) < g.minutes[i] * 60) return end(UNMET); setPot(p, i, 3); const list = [[g.item, g.gain[i]]]; give(p, list); return end(0, list); }
     if (op === 8) { const g = G.flowers, v = get(p, g.state), row = v & 3, col = v >> 8 & 3; if (!row || !col) return end(UNMET); const code = spend(p, g); if (code) return end(code); set(p, g.state, 0); const list = [[g.item, g.grid[(row - 1) * 3 + col - 1]]]; give(p, list); return end(0, list); }
     if (op === 9) { const g = G.light, sum = get(p, g.have); if (!sum) return end(UNMET); const code = spend(p, g); if (code) return end(code); set(p, g.have, 0); const list = [[g.item, sum]]; give(p, list); return end(0, list); } return end(UNMET);
   },
 };
 for (const l of lines) { commands[l.game.cmd] = game(l); commands[l.game.open] = openFifth(l); }
-module.exports = { Rule, foes, NO_ITEM, LIMIT, UNMET, HAS_TRAIT, HAS_FIFTH, value, flag, fight, ended, stone, evolve, exchange, commands };
+module.exports = { buy, whole, Rule, foes, NO_ITEM, LIMIT, UNMET, HAS_TRAIT, HAS_FIFTH, value, flag, fight, ended, stone, evolve, exchange, commands };

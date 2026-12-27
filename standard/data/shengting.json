@@ -27,6 +27,11 @@
   "power": { "id": 10099, "pet": 3406, "hp": 10000, "hit": 1, "kill": 30, "first": false, "priority": 4, "item": 1713673, "need": 30, "mark": 40979 },
   "limits": { "training": 6, "refine": 3, "final": 5, "power": 5 },
   "supreme": { "product": 250842, "item": 1713651, "prices": [998, 948, 798, 598] },
+  "skip": {
+    "250846": { "item": 1713655, "price": 58, "step": 0 }, "250847": { "item": 1713656, "price": 158, "step": 1 },
+    "250848": { "item": 1713657, "price": 248, "step": 2 }, "250849": { "item": 1713658, "price": 398, "step": 3 },
+    "250851": { "item": 1713660, "price": 58, "step": 1 }, "250853": { "item": 1713662, "price": 5, "step": 2 }
+  },
   "buy": {
     "250850": { "item": 1713659, "price": 18, "exchange": 10351, "count": "training" },
     "250854": { "item": 1713663, "price": 38, "exchange": 10352, "count": "refine" },
