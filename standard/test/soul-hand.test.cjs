@@ -61,3 +61,10 @@ test('回命与失命：体力低时登场才有，三回合后反转体力', ()
 test('免疫与替换：异常让位给常驻效果，临时效果不会顶掉它', () => {
   const { now } = require('../src/soul-hand/kit.cjs'), side = { eff: { noStatus: { only: [1] } } }; now(side, 'noStatus', {}); assert.deepEqual(side.eff.noStatus, { only: [1] });
 });
+test('技能冷却、无效化：对手下一回合不能再用同一个技能', () => {
+  const b = fight(4305, { theirs: HIT }); b.turn(WAIT); assert.ok(b.me.taken > 0); const hit = () => b.turn(WAIT).find(a => a.side === b.foe).hit; assert.equal(hit(), false); assert.equal(hit(), true);
+});
+test('无视速度提升、先制上限', () => {
+  let b = fight(4339); b.me.stats[5] = 100; b.foe.stats[5] = 90; b.foe.stages[4] = 6; b.turn(WAIT); b.foe.stages[4] = 6; b.turn(HIT); assert.equal(b.me.first, true, '有护盾后出手顺序不看对手的速度提升');
+  b = fight(4502, { theirs: HIT }); b.foe.eff.x = { prio: 9 }; b.turn(WAIT); assert.equal(b.foe.ahead, 3, '对手先制最高按 3 算');
+});

@@ -91,10 +91,10 @@ class Battle {
   /** force 用于一次附加几种异常；bounced 表示这是被反弹回来的。官方没写明回合数的异常按 1~3 回合。控制类异常若对方本回合已经行动过，从下回合起算。 */
   inflict(side, i, turns = this.between(1, 3), force = false, bounced = false) {
     const guard = side.eff.noStatus; if (side.status[RARE.STUCK] > 0 && CONTROL.includes(i)) return false;
-    if (guard && (!guard.only || guard.only.includes(i)) && !guard.except?.includes(i) && this.warded(side, guard)) { guard.safe?.(this, side, this.other(side)); if (guard.bounce && !bounced) this.inflict(this.other(side), i, turns, force, true); return false; }
+    if (guard && (!guard.only || guard.only.includes(i)) && !guard.except?.includes(i) && this.warded(side, guard)) { guard.safe?.(this, side, this.other(side), i); if (guard.bounce && !bounced) this.inflict(this.other(side), i, turns, force, true); return false; }
     if (side.pet.hp <= 0 || side.status[i] > 0 || side.rules.immune === true || side.rules.immune?.includes(i) || i !== S.LEECHED && !force && !ATTACHED.includes(i) && [...CONTROL, ...WEAKEN, ...LESSER].some(x => side.status[x] > 0)) return false;
     if ((side !== this.actor || bounced) && this.resists(side, i)) return false;
-    if (Object.values(side.eff).some(e => e.brief)) turns = 1; side.status[i] = turns + (CONTROL.includes(i) && side.acted ? 1 : 0); return true;
+    if (Object.values(side.eff).some(e => e.brief)) turns = 1; side.status[i] = turns + (CONTROL.includes(i) && side.acted ? 1 : 0); this.fire('afflicted', side); return true;
   }
   /** 异常抗性挡下了没有。只对别人造成的异常有效。 */
   resists(side, i) { const n = side.resist.status[i]; return n > 0 && this.roll(n); }
@@ -112,9 +112,9 @@ class Battle {
     if (moveId) { mine = P.movesOf(this.me.pet).find(m => m.id === moveId && m.pp > 0); if (!mine) return null; }
     this.phase = 'begin'; this.me.wants = mine?.id; this.refresh(); for (const s of [this.me, this.foe]) { s.dawn = s.pet.hp; s.did = 0; s.slot = null; } this.fire('begin', this.me); this.fire('begin', this.foe); Gear.run('begin', this, this.me); this.phase = null; this.refresh(); const { rules } = this.foe, rush = rules.rush && this.below(this.foe, rules.rush); if (rules.freePp) for (const m of P.movesOf(this.foe.pet)) m.pp = P.moves[m.id].pp;
     const usable = P.movesOf(this.foe.pet).filter(m => m.pp > 0 && !(rush && P.moves[m.id].category === 4)), theirs = usable[Math.floor(this.random() * usable.length)] || null;
-    this.me.wants = mine?.id; this.foe.wants = theirs?.id; const speed = s => s.stats[5] * stageRate(s.stages[4]), order = [[this.me, this.foe, mine], [this.foe, this.me, theirs]], ahead = (s, m) => this.moveOf(s, m.id).priority + this.priority(s, this.moveOf(s, m.id)) + (s.eff.haste ? 100 : 0) + (s.status[RARE.OVERCLOCK] > 0 ? 1 : 0) + (s.rules.priority || 0) + (rush && s === this.foe ? 100 : 0), slowed = s => s.status[BOUND] > 0 || Object.values(s.eff).some(e => e.noPrio), has = (s, m, k) => !!m && this.effectsOf(this.moveOf(s, m.id)).some(([e]) => e[k]);
+    this.me.wants = mine?.id; this.foe.wants = theirs?.id; const speed = s => s.stats[5] * stageRate(Object.values(this.other(s).eff).some(e => e.ignoreRise) ? Math.min(0, s.stages[4]) : s.stages[4]), order = [[this.me, this.foe, mine], [this.foe, this.me, theirs]], ahead = (s, m) => this.moveOf(s, m.id).priority + this.priority(s, this.moveOf(s, m.id)) + (s.eff.haste ? 100 : 0) + (s.status[RARE.OVERCLOCK] > 0 ? 1 : 0) + (s.rules.priority || 0) + (rush && s === this.foe ? 100 : 0), slowed = s => s.status[BOUND] > 0 || Object.values(s.eff).some(e => e.noPrio), has = (s, m, k) => !!m && this.effectsOf(this.moveOf(s, m.id)).some(([e]) => e[k]);
     for (const s of [this.me, this.foe]) { s.before = s.ahead; s.ahead = 0; }
-    const pr = (s, m) => { if (!m) return -99; let v = s.ahead = ahead(s, m); const [rival, theirs2] = s === this.me ? [this.foe, theirs] : [this.me, mine]; if (slowed(s) || has(rival, theirs2, 'dull')) v = Math.min(0, v); return has(s, m, 'bold') ? Math.max(0, v) : v; };
+    const pr = (s, m) => { if (!m) return -99; let v = s.ahead = ahead(s, m); const [rival, theirs2] = s === this.me ? [this.foe, theirs] : [this.me, mine]; if (slowed(s) || has(rival, theirs2, 'dull')) v = Math.min(0, v); for (const e of Object.values(rival.eff)) if (e.foePrioCap !== undefined) v = s.ahead = Math.min(v, e.foePrioCap); return has(s, m, 'bold') ? Math.max(0, v) : v; };
     const d = pr(this.me, mine) - pr(this.foe, theirs) || speed(this.me) - speed(this.foe); if (d < 0 || d === 0 && this.random() < .5) order.reverse();
     this.actor = null; this.round++; for (const [s] of order) Object.assign(s, { blocked: 0, first: s === order[0][0], slot: s === this.me ? mine : theirs, taken: 0, loss: 0, gain: 0, acted: false });
     const acts = order.map(([a, b, m], i) => { a.acted = true; return this.act(a, b, m, i === 0); });
@@ -194,6 +194,7 @@ class Battle {
   }
   /** 技能虽然瞄准了却落空：混乱、失明、失神、对方闪避、属性技能被封。 */
   foiled(self, foe, m, attack) {
+    if (Object.values(self.eff).some(e => e.banned?.includes(self.slot?.id))) return true;
     for (const [k, e] of Object.entries(self.eff)) if (e.noPrioSkill?.includes(self.ahead)) { if (--e.left <= 0) delete self.eff[k]; return true; }
     if (!attack) {
       if (foe.eff.soul?.seal?.(self) || foe.eff.level?.seal?.(self)) return true;
@@ -217,7 +218,7 @@ class Battle {
       out.crit = !!self.eff.sureCrit || Object.values(E).some(e => e.openCrit) || Object.values(self.eff).some(e => e.critOdds && this.roll(e.critOdds)) || Object.values(self.eff).some(e => e.sure && e.not !== c.id) || !!c.sureCrit || Gear.sure(this, self, foe) || self.rules.critBelow && this.below(self, self.rules.critBelow) || this.random() < (m.crit + c.crit + plus + (self.eff.crit ? 1 : 0) + self.bead.crit + Traits.crit(self, foe) + Gear.critical(this, self, foe)) / 16;
       let power = c.power; for (const e of Object.values(self.eff)) if (e.rate && e.type === m.type) power *= e.rate;
       if (self.status[S.BURN] && !c.ignoreBurn) power /= 2; power += c.plus;
-      const same = c.stab || m.type === this.typeOf(self) ? 1.5 : 1; let v = ((self.pet.level * .4 + 2) * power * atk / def / 50 + 2) * same * out.rate * (out.crit ? 2 * (c.critMult || 1) * (1 - foe.resist.crit / 100) : 1) * c.mult * (self.eff.attackRate?.rate ?? 1);
+      const bare = Object.values(E).some(e => e.neutralFoe); if (bare) out.rate = 1; const same = !bare && (c.stab || m.type === this.typeOf(self)) ? 1.5 : 1; let v = ((self.pet.level * .4 + 2) * power * atk / def / 50 + 2) * same * out.rate * (out.crit ? 2 * (c.critMult || 1) * (1 - foe.resist.crit / 100) : 1) * c.mult * (self.eff.attackRate?.rate ?? 1);
       v *= (E.foeRate?.rate ?? 1) * (1 - Math.max(self.bead.calm, foe.bead.calm) / 100) * (1 - foe.bead.guard / 100) * Traits.rate(self, foe, m) * Gear.rate(this, self, foe, { crit: out.crit, first: c.first }); if (E[special ? 'specialGuard' : 'physicalGuard']) v /= 2; if (E.fireGuard && m.type === FIRE) v /= 2;
       if (out.crit) for (const e of Object.values(self.eff)) v *= e.critBoost ?? 1; if (self.status[RARE.RAGE] > 0) v *= 2; if (self.status[RARE.STARGIFT] > 0) v *= 1.3; if (foe.status[RARE.WARD] > 0) v *= .2;
       for (const e of Object.values(self.eff)) v *= (e.boost ?? 1) * (e.boostOdds && this.roll(e.boostOdds) ? e.boostBy : 1) * (e.boostLost ? 1 + Math.max(0, 1 - self.dawn / self.stats[0]) : 1) * (e.boostFrom ? 1 + this.between(...e.boostFrom) / 100 : 1) * (e.kindBoost === m.category ? e.kindRate : 1) * (e.typeBoost === m.type ? e.typeRate : 1); const rend = Math.max(0, ...Object.values(self.eff).map(e => e.rend || 0)); for (const e of Object.values(E)) { const t = e.takeFrom ? 1 - this.between(...e.takeFrom) / 100 : e.take?.(m, c.id, e) ?? 1; v *= t < 1 ? 1 - (1 - t) * (1 - rend / 100) : t; } if (foe.status[HEX.DOOM]) v *= 1.5; if (self.status[HEX.FRAIL]) v /= 2; v *= FAINT_RATE[Math.min(5, foe.status[FAINT])];
