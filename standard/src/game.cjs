@@ -328,7 +328,7 @@ const H = {
   41206(s, r) { const n = Math.min(r.u32(), 500); return new Writer().list(r.rest().slice(0, n), (w, id) => w.u32(Anniversary.value(s.player, id) ?? SActivity.info(s.player, id) ?? Spet.info(s.player, id) ?? 0)).done(); },
 };
 class Session {
-  constructor({ store, uid, entered, send, log }) { Object.assign(this, { store, entered, sendRaw: send, log, key: null, player: store.get(uid), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [], recruit: Newcomer.active(store.get(uid)) }); Achieve.migrate(this.player); Marks.settle(this.player); Super.catchUp(this.player); Gear.refresh(this.player); this.record(); this.news = []; }
+  constructor({ store, uid, entered, send, log }) { Object.assign(this, { store, entered, sendRaw: send, log, key: null, player: store.get(uid), wild: [], battle: null, wildIndex: -1, counts: new Map(), news: [], recruit: Newcomer.active(store.get(uid)) }); Achieve.migrate(this.player); Marks.settle(this.player); Super.catchUp(this.player); Super.gift(this.player); Gear.refresh(this.player); this.record(); this.news = []; }
   handle({ cmd, body }) {
     const fn = H[cmd], known = !!fn; this.log(known ? '收' : '未实现', cmd, body.length <= 40 ? new Reader(body).rest().join(',') : `${body.length} 字节`);
     if (!fn) { this.counts.set(cmd, (this.counts.get(cmd) || 0) + 1); return this.reply(cmd, EMPTY); }
@@ -346,7 +346,7 @@ class Session {
   }
   /** 改动一枚刻印或一只精灵的命令：结果码不为 0 就报错，否则存档。 */
   done(cmd, code, body = zero(4)) { if (this.battle) code ||= Marks.CANNOT; if (code) return this.error(cmd, code); this.changed(); return body; }
-  changed() { for (const pet of [...this.player.bag, ...this.player.reserve, ...this.player.storage]) P.learnFifth(pet); Marks.settle(this.player); if (!this.battle) Gear.refresh(this.player); Newcomer.check(this.player); this.record(); this.store.save(this.player); }
+  changed() { for (const pet of [...this.player.bag, ...this.player.reserve, ...this.player.storage]) P.learnFifth(pet); Marks.settle(this.player); const marks = Super.gift(this.player); if (marks.length) this.news.push([8004, L.award(marks)]); if (!this.battle) Gear.refresh(this.player); Newcomer.check(this.player); this.record(); this.store.save(this.player); }
   allPets() { return [...this.player.bag, ...this.player.reserve, ...this.player.storage]; }
   ownPet(t) { return this.allPets().find(p => p.catchTime === t); }
   /** 命令实现了，但这个编号没有：记日志，回空包。 */

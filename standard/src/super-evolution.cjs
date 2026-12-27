@@ -25,6 +25,28 @@ const ready = (id, r) => ![P.pets[id].to, ...(P.evolutions[P.pets[id].evolveFlag
 const branches = {};
 for (const [id, list] of Object.entries(routes)) { const b = list.filter(r => ready(id, r)).flatMap(r => r.cost.map(([item, count]) => ({ to: r.to, item, count, route: r }))); if (b.length) branches[id] = b; }
 
+const marks = require(require('node:path').join(require('./config.cjs').generated, 'marks.json')).marks;
+/**
+ * 超进化附赠专属全能刻印（自定：官方数据没写哪枚是附赠的，原来的活动大多没了）。精灵 → 刻印编号。
+ * 三主宠和圣灵谱尼有自己的拿法，markElsewhere 里的要在别的活动里自己换，都不送。
+ */
+const GIFT = {};
+const plain = s => s.replace(/[·•]/g, ''), UNIVERSAL = 3;
+for (const to of new Set(open.filter(e => !elsewhere.has(e.id)).map(e => e.to))) {
+  if (LOCKED.has(to)) continue;
+  const name = plain(P.pets[to].name), score = ([id, m]) => /超进化/.test(m.name) * 2e6 + plain(m.name).startsWith(name + '专属') * 1e6 + +id;
+  const best = Object.entries(marks).filter(([id, m]) => m.type === UNIVERSAL && m.pets?.includes(to) && !Rule.markElsewhere.includes(+id)).sort((a, b) => score(b) - score(a))[0];
+  if (best) GIFT[to] = +best[0];
+}
+/** 手里有超进化形态、还没领过的补上，每枚每个账号一次。返回 [[刻印, 1]]。 */
+function gift(player) {
+  const got = player.evoMarks ??= [], list = [];
+  for (const pet of [...player.bag, ...player.reserve || [], ...player.storage || []]) {
+    const id = GIFT[pet.id]; if (!id || got.includes(id)) continue; got.push(id);
+    if (!Marks.list(player).some(m => m.id === id)) { Marks.add(player, id); list.push([id, 1]); }
+  }
+  return list;
+}
 /** 变成新形态：等级、性格、天赋、学习力等都留着；新形态学不会的技能换成它最近学会的，技能石的技能保留。 */
 function transform(player, pet, to) {
   P.keepHp(pet, () => {
@@ -60,4 +82,4 @@ function spoils(player, boss, random = Math.random) {
 function story(player, task) { const list = Rule.stories[task], got = player.evoStories ??= []; if (!list || got.includes(+task)) return []; got.push(+task); return list; }
 /** 加这条规则之前就看完的剧情，进游戏时补发。 */
 function catchUp(player) { for (const id of Object.keys(Rule.stories)) if (player.tasks[id] === COMPLETE) for (const [item, n] of story(player, id)) player.items[item] = (player.items[item] || 0) + n; }
-module.exports = { transform, story, catchUp, STONE, Rule, entries, blocked, routes, branches, machine, byId, done, spoils };
+module.exports = { GIFT, gift, transform, story, catchUp, STONE, Rule, entries, blocked, routes, branches, machine, byId, done, spoils };

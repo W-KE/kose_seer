@@ -75,3 +75,14 @@ test('客户端补丁：只改精灵表和进化表，能超进化的精灵在�
   for (const [id, list] of Object.entries(S.branches)) { assert.equal(+flags[id], Fix.flagOf(id)); const old = P.evolutions[P.pets[id].evolveFlag] || [], rows = [...table.match(new RegExp(`<Evolve ID="${flags[id]}">(.*?)</Evolve>`))[1].matchAll(/MonTo="(\d+)"/g)].map(m => +m[1]); assert.deepEqual(rows, [...old, ...list].map(b => b.to)); }
   assert.equal((pets.match(/<Monster ID="1120"[^>]*>/)[0].match(/EvolvFlag=/g) || []).length, 1); assert.throws(() => Fix.fix(Buffer.from('not a dll at all')));
 });
+
+test('超进化送专属全能刻印：进化后发一次，已经进化的登录时补发，三主宠和别处要自己换的不送', t => {
+  const { s, p, dir } = setup(t), AZURE = 2545, GOLD = 40318, mine = () => p.marks?.filter(m => m.id === GOLD).length || 0;
+  assert.equal(S.GIFT[AZURE], GOLD); assert.equal(S.GIFT[2220], undefined); assert.ok(Object.values(S.GIFT).every(id => !Rule.markElsewhere.includes(id)));
+  const from = +Object.keys(S.branches).find(id => S.branches[id].some(b => b.to === AZURE)), pet = P.create(from, 100, 500), branch = S.branches[from].findIndex(b => b.to === AZURE), { route } = S.branches[from][branch];
+  p.bag = [pet]; for (const [id, n] of route.cost) p.items[id] = n * 2; s.changed(); assert.equal(mine(), 0);
+  assert.equal(S.machine(p, pet, (P.evolutions[P.pets[from].evolveFlag]?.length || 0) + branch + 1), 0); s.news = []; s.changed(); assert.equal(mine(), 1);
+  s.changed(); p.storage.push(P.create(AZURE, 1, 501)); s.changed(); assert.equal(mine(), 1);
+  p.marks = []; delete p.evoMarks; s.store.save(p);
+  const again = new Session({ store: new Store(dir), log() {}, send() {} }); assert.equal(again.player.marks.filter(m => m.id === GOLD).length, 1);
+});
