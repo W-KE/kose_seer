@@ -37,7 +37,7 @@ const collecting = p => energy(p).level < Rule.energy.rewards.length;
 const rare = (p, map) => Rule.energy.rare[map] && collecting(p) ? [Rule.energy.rare[map]] : [];
 /** 打赢野生精灵另给的能量，返回 [[道具, 数量]]。水之精华和电容球是本来就有的物资掉落，不在这里。 */
 function spoils(p, foe, random = Math.random) {
-  const d = Rule.energy.drops[foe]; if (!d || !collecting(p) || random() >= d[1]) return []; return Rewards.give(p, [[d[0], 1]]);
+  const d = Rule.energy.drops[foe]; if (!d || !collecting(p)) return []; const got = d.filter(([, chance]) => random() < chance).map(([item]) => [item, 1]); return got.length ? Rewards.give(p, got) : [];
 }
 /** 从第 from 位起的 count 位。 */
 const bits = (from, count = 1) => (1 << count) - 1 << from;

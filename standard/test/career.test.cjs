@@ -32,8 +32,8 @@ test('职业任务：只能做本职业的，整项做完才发奖，第二天�
   go(at(2026, 12, 28, 0)); assert.equal(read(15853), 0); assert.equal(op(9, 1), 0);
 });
 test('全民任务不分职业，一项一份奖励', t => {
-  const { op, fight, read, count } = setup(t); assert.equal(op(5, 1), 0); assert.equal(count(C.ALL), 1); assert.equal(fight(5776, true), 0); assert.equal(count(C.ALL), 2);
-  for (let i = 0; i < 4; i++) fight(5778 + i, true); assert.equal(count(C.ALL), 3); assert.equal(read(15844), 1 << 6 | 1 << 7 | 0b1111 << 9);
+  const { op, fight, read, count } = setup(t); assert.equal(op(5, 1), 0); assert.equal(count(C.ALL), 1); assert.equal(fight(5776, true), 0); assert.equal(count(C.ALL), 2); assert.equal(fight(5777, true), 0); assert.equal(count(C.ALL), 3);
+  for (let i = 0; i < 4; i++) fight(5778 + i, true); assert.equal(count(C.ALL), 4); assert.equal(read(15844), 1 << 6 | 1 << 7 | 1 << 8 | 0b1111 << 9);
 });
 test('兑换：只能换本职业的，价格和限一次，称号记下来', t => {
   const { p, op, buy, count } = setup(t); op(7, MECH); assert.equal(buy(4, 2), C.NO_ITEM); assert.equal(buy(2, 2), C.UNMET); p.items[medal(MECH)] = 15; p.items[C.ALL] = 200;
@@ -61,7 +61,7 @@ test('注入能量：四根各三个才能领，三级领完为止', t => {
 });
 test('注入能量的来源：火炎贝另掉火焰能量，闪光塔奇拉顿只在火山星稀有刷出且捉不到，领完就停', t => {
   const { p, s, over, count } = setup(t); assert.deepEqual(C.rare(p, 15), [C.Rule.energy.rare[15]]); assert.deepEqual(C.rare(p, 20), []); assert.equal(P.pets[2210].catchRate, 0);
-  s.beginBattle(P.create(2210, 5, 0), 3); over(); assert.equal(count(1700857), 1); assert.deepEqual(C.spoils(p, 38, () => 0), [[400798, 1]]); assert.deepEqual(C.spoils(p, 38, () => .99), []);
+  s.beginBattle(P.create(2210, 5, 0), 3); over(); assert.equal(count(1700857), 1); assert.equal(count(400798), 1); assert.deepEqual(C.spoils(p, 38, () => 0), [[400798, 1]]); assert.deepEqual(C.spoils(p, 38, () => .99), []);
   p.career.energy.level = 3; assert.deepEqual(C.spoils(p, 38, () => 0), []); assert.deepEqual(C.rare(p, 15), []);
 });
 /** 1104 的数量是两个字节。 */
@@ -79,4 +79,8 @@ test('钻石买勋章和能量：买几个换几个', t => {
     const before = p.diamonds; assert.equal(order(env, product, 2), 0, String(product)); assert.equal(before - p.diamonds, price * 2);
     assert.equal(code(2904, exchange, 3), C.NO_ITEM); const reply = nums(call(2904, exchange, 2).find(m => m.cmd === 2904).body); assert.deepEqual(reply.slice(5, 8), [1, item, 2]); assert.equal(count(item), 2);
   }
+});
+test('闪光塔奇拉顿真的进火山星的刷新表', t => {
+  const { p, s } = setup(t), random = Math.random; t.after(() => { Math.random = random; }); const spawned = () => { p.map = 15; Math.random = () => .9999999; s.newWild(); Math.random = random; return s.wild.filter(Boolean).map(w => w.id); };
+  assert.ok(spawned().includes(2210)); p.career = { ...p.career, energy: { poured: [0, 0, 0, 0], level: 3 } }; assert.ok(!spawned().includes(2210));
 });
