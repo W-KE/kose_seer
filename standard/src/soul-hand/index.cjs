@@ -4,7 +4,7 @@
  * 说明有歧义、缺数值、或对战里没有对应机制的段落不写，照旧不生效。
  */
 const fs = require('node:fs');
-const HAND = {}; for (const f of fs.readdirSync(__dirname).filter(n => !['index.cjs', 'kit.cjs'].includes(n)).sort()) Object.assign(HAND, require('./' + f));
+const HAND = {}; for (const f of fs.readdirSync(__dirname).filter(n => !['index.cjs', 'kit.cjs'].includes(n)).sort()) for (const [id, spec] of Object.entries(require('./' + f))) HAND[id] = { ...HAND[id], ...spec };
 /** 把认出的结果补上手写的段落；stale 记下对不上原文的键。 */
 function apply(id, soul) {
   for (const [piece, spec] of Object.entries(HAND[id] || {})) {

@@ -68,3 +68,20 @@ test('无视速度提升、先制上限', () => {
   let b = fight(4339); b.me.stats[5] = 100; b.foe.stats[5] = 90; b.foe.stages[4] = 6; b.turn(WAIT); b.foe.stages[4] = 6; b.turn(HIT); assert.equal(b.me.first, true, '有护盾后出手顺序不看对手的速度提升');
   b = fight(4502, { theirs: HIT }); b.foe.eff.x = { prio: 9 }; b.turn(WAIT); assert.equal(b.foe.ahead, 3, '对手先制最高按 3 算');
 });
+test('同一只精灵写在两个文件里的段落都生效', () => { for (const id of [4405, 4618]) assert.equal(read(id).missing.length, 0, String(id)); assert.ok(read(3082).parts.filter(p => p.group).length >= 2); });
+test('连击、次数累加、层数限制', () => {
+  let b = fight(4442); b.turn(HIT); const two = b.foe.taken; assert.equal(b.me.mem.get(b.me.pet).hits, 4); b.turn(HIT); assert.ok(b.foe.taken > two * 1.5);
+  b = fight(4484, { bag: [] }); b.foe.pets.push(pet(10, [WAIT], 7)); const spare = b.foe.pets[1], whole = spare.hp; b.turn(WAIT); assert.equal(spare.hp, whole - 100);
+});
+test('回合类的印记：窥目、爵刻、霜棘', () => {
+  let b = fight(4618); b.me.pet.hp = 1000; b.turn(HIT); assert.ok(b.me.pet.hp >= 1300 && Object.values(b.foe.eff).some(e => e.bad));
+  b = fight(4454); const n = b.me.mem.get(b.me.pet).marks; assert.ok(n >= 1); b.turn(HIT); assert.equal(b.me.mem.get(b.me.pet).marks, n - 1);
+  b = fight(4629, { theirs: KILL }); b.foe.stats[5] = 9999; b.me.pet.hp = 100; b.turn(WAIT); assert.equal(b.me.pet.hp, 1, '固有霜棘保命一次');
+});
+test('轮回：致死时保留，回合结束回到选择操作时的状态', () => {
+  const b = fight(5000, { theirs: KILL }); b.foe.stats[5] = 9999; b.me.pet.hp = 900; b.turn(HIT); assert.equal(b.me.pet.hp, 900); assert.equal(b.me.pet.moves[0].pp, 40);
+});
+test('视为额外升级、本系加成、对手回合类效果下闪避', () => {
+  let b = fight(4542); b.turn(WAIT); assert.deepEqual(b.me.stages, [0, 0, 0, 0, 0, 0]);
+  b = fight(4364, { theirs: HIT }); b.foe.eff.x = { turns: 5 }; b.foe.pet.moves.push({ id: WAIT, pp: 0 }); b.me.pet.hp = 1000; const hit = b.turn(WAIT).find(a => a.side === b.foe).hit; assert.ok(hit, '必中技能仍会命中'); assert.ok(b.me.pet.hp > 1000 - b.me.taken);
+});

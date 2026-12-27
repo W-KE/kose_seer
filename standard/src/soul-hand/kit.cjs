@@ -30,7 +30,7 @@ const addMax = (s, n) => { s.stats[0] += n; if (s.pet.hp > 0) s.pet.hp += n; };
 const heirs = (s, f) => { (s.heirs ??= []).push(f); };
 const at = time => (run, extra) => ({ time, run, ...extra });
 const only = time => (run, extra) => ({ time, run, ok: x => attack(x.m), ...extra });
-const T = Object.fromEntries(['enter', 'first', 'begin', 'round', 'used', 'before', 'struck', 'hurt', 'foeUsed', 'foeBefore', 'dead', 'kill', 'dud', 'missed', 'leave', 'broken', 'slain'].map(n => [n, at(n)]));
+const T = Object.fromEntries(['enter', 'first', 'begin', 'round', 'used', 'before', 'struck', 'hurt', 'foeUsed', 'foeBefore', 'dead', 'kill', 'dud', 'missed', 'leave', 'broken', 'slain', 'picked'].map(n => [n, at(n)]));
 Object.assign(T, { attacked: only('used'), attacking: only('before'), hit: only('foeUsed'), incoming: only('foeBefore') });
 /** 属性技能的版本。 */
 T.cast = (run, extra) => ({ time: 'used', run, ok: x => !attack(x.m), ...extra });

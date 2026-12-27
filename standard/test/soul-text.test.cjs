@@ -8,7 +8,7 @@ const fight = (tips, { theirs = WAIT, random = () => .5, boss = null, bag = [], 
 const whole = tips => { const r = compile(tips); assert.deepEqual(r.missing, [], tips); return r.parts; };
 test('覆盖率不倒退；改写表里的每一句都认得', () => {
   let full = 0, some = 0; for (const [id, s] of Object.entries(P.souls)) { if (id > 9900000 || !P.pets[id]) continue; const r = SOULS[id] ? { parts: [1], missing: [] } : read(id); if (!r.missing.length && (r.parts.length || r.gifts)) full++; else if (r.parts.length) some++; }
-  assert.ok(full >= 845, '全认 ' + full); assert.ok(some >= 400, '部分 ' + some); const bad = Object.values(REWORD).map(v => Array.isArray(v) ? v[0] : v).filter(t => compile(t).missing.length); assert.deepEqual(bad, []);
+  assert.ok(full >= 1075, '全认 ' + full); assert.ok(full + some >= 1451, '有作用 ' + (full + some)); const bad = Object.values(REWORD).map(v => Array.isArray(v) ? v[0] : v).filter(t => compile(t).missing.length); assert.deepEqual(bad, []);
 });
 test('直接加的能力值算进面板', () => { assert.deepEqual(gift('体力+40 攻击+25 速度+11'), [40, 25, 0, 0, 0, 11]); assert.deepEqual(gift('增加250点体力上限'), [250, 0, 0, 0, 0, 0]); assert.equal(gift('每回合双防+1'), null); assert.equal(gift('双防+1'), null); });
 test('一直有效的数值：条件随时变，倍数按数量算', () => {
