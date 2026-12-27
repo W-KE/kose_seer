@@ -11,7 +11,7 @@ function setup(t) {
 const words = b => Array.from({ length: b.length >> 2 }, (_, i) => b.readUInt32BE(i * 4));
 const items = [...Sources.shop, ...Sources.achieve, ...Sources.drops].flatMap(e => e.items);
 /** 这些另有来源：商城原来卖的强化腰带、新手剧情、重建太空站；其余看板上有对应的活动任务。 */
-const ELSEWHERE = [332, 354, 356, 358, 367, 377, 392, 403, 419, 423], PARTS_ELSEWHERE = [100524, 100525, 100526, 1300838, 1300949, 1300954];
+const ELSEWHERE = [332, 354, 356, 358, 367, 377, 392, 419, 423], PARTS_ELSEWHERE = [100524, 100525, 100526, 1300838, 1300949, 1300954];
 test('每套和每件单件恰好有一个去处，部件都穿得上', () => {
   const seen = new Set(); for (const id of items) { assert.ok(Clothes.isCloth(id), id); assert.ok(!seen.has(id), `${id} 放了两处`); seen.add(id); }
   for (const s of Gear.suits) assert.equal(s.cloths.every(id => seen.has(id)), !ELSEWHERE.includes(s.id), `套装 ${s.id}`);

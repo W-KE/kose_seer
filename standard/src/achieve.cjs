@@ -11,7 +11,7 @@ const all = p => [...p.bag, ...p.reserve, ...p.storage], done = (p, task) => p.t
 /** 收集过几种单属性、双属性。 */
 const typesOf = (p, n) => new Set([...Dex.kinds(p)].map(id => P.pets[id]?.type).filter(t => P.types.names[t]?.parts.length === n)).size;
 /** 有进度的条目：分支 → 当前数值。 */
-const VALUES = { 1: p => Dex.kinds(p).size, 100: p => typesOf(p, 1), 101: p => typesOf(p, 2), 102: p => all(p).filter(x => x.level >= P.MAX_LEVEL).length, [LEVEL]: p => Math.max(0, ...all(p).map(x => x.level)) };
+const VALUES = { 134: p => p.anniversary?.opened || 0, 1: p => Dex.kinds(p).size, 100: p => typesOf(p, 1), 101: p => typesOf(p, 2), 102: p => all(p).filter(x => x.level >= P.MAX_LEVEL).length, [LEVEL]: p => Math.max(0, ...all(p).map(x => x.level)) };
 /** 没有进度的条目：分支 → (玩家, 目标, 条目编号) 是否达成。目标的含义各分支不同。 */
 const AGAIN = { 319: 538, 328: 855 }, beat = (p, pet) => wins(p, pet) > 0;
 const CHECKS = {

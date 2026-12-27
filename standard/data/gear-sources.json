@@ -26,7 +26,8 @@
     {"product": 269014, "price": 60, "name": "粒子目镜", "items": [1300872]},
     {"product": 260892, "price": 298, "name": "漫游者-AS", "items": [1301039], "official": true, "listed": true},
     {"product": 260893, "price": 298, "name": "漫游者-AH", "items": [1301040], "official": true, "listed": true},
-    {"product": 260894, "price": 298, "name": "漫游者-S", "items": [1301041], "official": true, "listed": true}
+    {"product": 260894, "price": 298, "name": "漫游者-S", "items": [1301041], "official": true, "listed": true},
+    {"product": 269015, "price": 298, "name": "未来战甲", "items": [1300839, 1300840, 1300841, 1300842]}
   ],
   "achieve": [
     {"branch": 1, "rule": 4, "need": "收集精灵（四）：30 只", "items": [1300540, 1300541, 1300542, 1300543]},

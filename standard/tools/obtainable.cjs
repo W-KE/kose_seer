@@ -6,7 +6,7 @@
  */
 const fs = require('node:fs'), path = require('node:path'), { generated, root } = require('../src/config.cjs');
 /** 已经核对过的、会造出或改变精灵的源文件。bosses、gm、titan 不给玩家发，store 里那只建号时会清空，super-evolution 和 hatch 在下面按规则算。 */
-const CHECKED = ['akexiya', 'bosses', 'career', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'holy-puni', 'main-pets', 'new-year', 'newcomer', 'puni', 'sactivity', 'shengting', 'spet', 'store', 'super-evolution', 'titan', 'towers', 'trial', 'wish'];
+const CHECKED = ['akexiya', 'anniversary', 'bosses', 'career', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'holy-puni', 'main-pets', 'new-year', 'newcomer', 'puni', 'sactivity', 'shengting', 'spet', 'store', 'super-evolution', 'titan', 'towers', 'trial', 'wish'];
 /** S 级精灵关卡有面板的最后一个编号；之后的只有因子表，进不去。 */
 const LAST_PANEL = 203;
 const json = n => JSON.parse(fs.readFileSync(path.join(generated, n), 'utf8'));
@@ -50,6 +50,9 @@ function direct(R, have) {
   for (const id of R.open) { const d = R.SActivity.designs[id]; if (!d.origin) add(d.power.pet, '活动', d.name); }
   for (const j of R.career?.jobs || []) add(j.pet, '活动', `重建太空站（${j.name}兑换）`);
   add(require('../data/akexiya.json').pet, '活动', '冰之契约·阿克希亚');
+  const ten = require('../data/anniversary.json');
+  for (const id of ten.pets.list) add(id, '活动', '十周年汇总（纪念币换）');
+  for (const [id] of ten.pools.flat(2)) add(id, '活动', '十周年祈愿树');
   return out;
 }
 /** 要先有别的精灵才行的：{ need 每组至少有一只, to, how, note }。 */
