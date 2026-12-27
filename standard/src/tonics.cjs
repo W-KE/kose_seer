@@ -10,7 +10,7 @@ const EID = { STAT: 26, CRIT: 30, CALM: 47, GUARD: 203 };
 function levelUp(pet, item) {
   const t = levels[item]; if (!t) return CANNOT; if (pet.level >= P.MAX_LEVEL) return MAXED;
   const level = Math.min(P.MAX_LEVEL, t.to || pet.level + t.add); if (level <= pet.level) return CANNOT;
-  P.gainExp(pet, P.expAt(level) - P.expAt(pet.level)); return 0;
+  while (pet.level < level) P.gainExp(pet, P.expOf(pet, pet.level + 1) - P.expOf(pet)); return 0;
 }
 /** 作用相同的能量珠互相替换，不叠加；不同的可以同时生效。与怀旧版一致。 */
 const kind = item => `${beads[item].eid}:${beads[item].stat ?? ''}`;

@@ -21,8 +21,8 @@ function exchange(p, id, n) {
 }
 /** 从分配器给一只精灵加经验，最多加到满级。 */
 function feed(p, pet, amount) {
-  const n = Math.min(amount, p.expPool, Math.max(0, P.expAt(P.MAX_LEVEL) - pet.exp)); p.expPool -= n; return P.gainExp(pet, n);
+  const n = Math.min(amount, p.expPool, Math.max(0, P.expOf(pet, P.MAX_LEVEL) - pet.exp)); p.expPool -= n; return P.gainExp(pet, n);
 }
 /** 分配器四个按钮需要的经验：升 1 级、5 级、10 级、直接满级。 */
-const steps = pet => [1, 5, 10, P.MAX_LEVEL].map(n => Math.max(0, P.expAt(Math.min(P.MAX_LEVEL, pet.level + n)) - pet.exp));
+const steps = pet => [1, 5, 10, P.MAX_LEVEL].map(n => Math.max(0, P.expOf(pet, Math.min(P.MAX_LEVEL, pet.level + n)) - pet.exp));
 module.exports = { give, exchange, givePrizes, feed, steps };

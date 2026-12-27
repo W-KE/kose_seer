@@ -11,7 +11,7 @@ function effect(w, icon, status, left, { eid, args }) { w.u32(icon).u8(status, l
 /** PetInfo(data, true, true, true)；对战包里借用的精灵是 (data, false, false, false)，少“第几代”和“通用孔开没开”两项。 */
 function pet(w, p, brief) {
 // 客户端各面板一律用“nextLvExp − exp”算升级所需，所以 exp 是本级内的经验，不是累计值；lvExp 没有面板使用，填本级起点
-  const s = P.statsOf(p), base = P.expAt(p.level), next = p.level >= P.MAX_LEVEL ? 0 : P.expAt(p.level + 1) - base;
+  const s = P.statsOf(p), base = P.expOf(p), next = p.level >= P.MAX_LEVEL ? 0 : P.expOf(p, p.level + 1) - base;
   w.u32(p.id).text('', 16).u32(...(brief === LENT ? [] : [0]), p.dv, p.nature, 0, p.level, Math.max(0, p.exp - base), base, next, p.hp, s[0], s[1], s[2], s[3], s[4], s[5], ...p.ev, 0);
   for (let i = 0; i < 5; i++) { const m = P.movesOf(p)[i]; w.u32(m?.id || 0, m?.pp || 0); }
   w.u32(p.catchTime, p.map || 0, 0, p.level, ...(p.mk?.ids || [0, 0, 0]), ...(brief === LENT ? [] : [p.commonHole || 0])).u16((p.trait ? 1 : 0) + (p.beads?.length || 0)); if (p.trait) effect(w, 0, 1, 0, traits[p.trait]); for (const b of p.beads || []) effect(w, Tonics.beads[b.item].icon, 2, b.left, Tonics.beads[b.item]); Resist.write(w, p);
@@ -93,9 +93,9 @@ const award = (list, pet, id = 0) => new Writer().u32(id, pet?.id || 0, pet?.cat
 /** 孵化仓：哪些位置有东西（按位），0，再逐个写 EggVo */
 const hatchery = eggs => { const w = new Writer().u32(eggs.reduce((m, e) => m | 1 << e.pos - 1, 0), 0); for (const e of eggs) w.u32(e.item, 1, e.left, 0, 0); return w.done(); };
 /** PetUpdatePropInfo */
-const updateProp = pets => new Writer().u32(0, 0).list(pets, (w, p) => { const s = P.statsOf(p), base = P.expAt(p.level); w.u32(p.catchTime, p.id, p.level, p.exp - base, 0, base, p.level >= P.MAX_LEVEL ? 0 : P.expAt(p.level + 1) - base, ...s, ...p.ev); }).done();
+const updateProp = pets => new Writer().u32(0, 0).list(pets, (w, p) => { const s = P.statsOf(p), base = P.expOf(p); w.u32(p.catchTime, p.id, p.level, p.exp - base, 0, base, p.level >= P.MAX_LEVEL ? 0 : P.expOf(p, p.level + 1) - base, ...s, ...p.ev); }).done();
 /** UsePetItemOutOfFightInfo：能力顺序是攻、特攻、防、特防、速 */
-const cared = p => { const s = P.statsOf(p); return new Writer().u32(p.catchTime, p.id).text('', 16).u32(p.nature, p.dv, p.level, p.hp, s[0], p.exp - P.expAt(p.level), ...p.ev, s[1], s[3], s[2], s[4], s[5]).list(P.movesOf(p), (o, m) => o.u32(m.id, m.pp)).done(); };
+const cared = p => { const s = P.statsOf(p); return new Writer().u32(p.catchTime, p.id).text('', 16).u32(p.nature, p.dv, p.level, p.hp, s[0], p.exp - P.expOf(p), ...p.ev, s[1], s[3], s[2], s[4], s[5]).list(P.movesOf(p), (o, m) => o.u32(m.id, m.pp)).done(); };
 /** PetUpdateSkillInfo */
 const updateSkill = list => new Writer().list(list, (w, { pet: p, learned }) => { const on = learned.filter(l => l.active), off = learned.filter(l => !l.active); w.u32(p.catchTime, on.length, off.length, ...[...on, ...off].map(l => l.id)); }).done();
 /** AllSvrListInfo / ServerInfo */

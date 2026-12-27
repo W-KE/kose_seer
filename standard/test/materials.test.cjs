@@ -34,7 +34,7 @@ test('掉落按概率，进背包并通知客户端', t => {
 test('形态固定：照常进化，只记下固定的样子；还原后去掉', t => {
   const { p, call } = setup(t), pet = p.bag[0], c = pet.catchTime; Object.assign(pet, P.create(SEED, 17, c)); assert.equal(call(9113, c, SEED)[0].result, F.NO_ITEM);
   p.items[F.FIX] = 3; p.items[F.FREE] = 2; assert.equal(call(9113, c, FLOWER)[0].result, F.BAD_FORM); assert.deepEqual(nums(call(9113, c, SEED)[0].body), [c, SEED, 1]); assert.equal(call(9113, c, SEED)[0].result, F.BAD_FORM);
-  P.gainExp(pet, P.expAt(18)); assert.equal(pet.id, GRASS); assert.deepEqual(nums(call(9112)[0].body), [1, c, SEED]);
+  P.gainExp(pet, P.expOf(pet, 18)); assert.equal(pet.id, GRASS); assert.deepEqual(nums(call(9112)[0].body), [1, c, SEED]);
   assert.deepEqual(nums(call(9113, c, 0)[0].body), [c, 0, 0]); assert.equal(call(9113, c, 0)[0].result, F.BAD_FORM); assert.deepEqual(nums(call(9112)[0].body), [0]); assert.deepEqual([p.items[F.FIX], p.items[F.FREE]], [2, 1]);
   Object.assign(pet, P.create(FLOWER, 40, c)); assert.equal(call(9113, c, FLOWER)[0].result, F.FINAL);
 });

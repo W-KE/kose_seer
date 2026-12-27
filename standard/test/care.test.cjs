@@ -36,8 +36,8 @@ test('特性：开启、重组、指定、升星和各种拒绝', t => {
   const fused = Object.keys(P.pets).find(id => P.pets[id].fused); assert.equal(Care.use(P.create(+fused, 5, 1), OPEN), Care.FUSED);
 });
 test('降级与还原', t => {
-  const { pet, use } = setup(t, { [DOWN]: 2, [RESET]: 1 }); use(DOWN); assert.deepEqual([pet.level, pet.exp], [4, P.expAt(4)]); Object.assign(pet, P.create(2, 40, pet.catchTime, { ev: [9, 9, 0, 0, 0, 0], trait: 1024, hpUp: 5, form: 2 })); use(RESET);
-  assert.deepEqual([pet.id, pet.form, pet.level, pet.exp, pet.ev, pet.trait, pet.hpUp], [1, undefined, 1, 1, [0, 0, 0, 0, 0, 0], 1024, 5]); assert.ok(pet.moves.length && pet.moves.every(m => P.pets[1].moves.some(([id, l]) => id === m.id && l === 1))); assert.equal(pet.hp, P.statsOf(pet)[0]); assert.equal(use(DOWN).result, Care.CANNOT);
+  const { pet, use } = setup(t, { [DOWN]: 2, [RESET]: 1 }); use(DOWN); assert.deepEqual([pet.level, pet.exp], [4, P.expOf(pet, 4)]); Object.assign(pet, P.create(2, 40, pet.catchTime, { ev: [9, 9, 0, 0, 0, 0], trait: 1024, hpUp: 5, form: 2 })); use(RESET);
+  assert.deepEqual([pet.id, pet.form, pet.level, pet.exp, pet.ev, pet.trait, pet.hpUp], [1, undefined, 1, 0, [0, 0, 0, 0, 0, 0], 1024, 5]); assert.ok(pet.moves.length && pet.moves.every(m => P.pets[1].moves.some(([id, l]) => id === m.id && l === 1))); assert.equal(pet.hp, P.statsOf(pet)[0]); assert.equal(use(DOWN).result, Care.CANNOT);
 });
 test('1 级没有技能可学的精灵也至少有一个技能', () => { const id = Object.keys(P.pets).find(i => P.pets[i].moves.length && !P.pets[i].moves.some(([, l]) => l <= 1)); assert.equal(P.create(+id, 1, 1).moves.length, 1); });
 test('背包里直接用体力和活力药剂', t => { const { p, pet, use } = setup(t, { 300011: 3, 300016: 3 }); assert.equal(use(300011).result, Care.CANNOT); pet.hp = 0; assert.equal(use(300011).result, 0); assert.equal(pet.hp, Math.min(20, P.statsOf(pet)[0])); pet.moves[0].pp = 0; use(300016); assert.equal(pet.moves[0].pp, 5); assert.deepEqual([p.items[300011], p.items[300016]], [2, 2]); });

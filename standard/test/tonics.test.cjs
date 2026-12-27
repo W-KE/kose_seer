@@ -11,7 +11,7 @@ function setup(t) {
 const words = b => Array.from({ length: b.length >> 2 }, (_, i) => b.readUInt32BE(i * 4));
 test('升级秘药：升级、保留本级经验、学技能、扣一个', t => {
   const { p, pet, call } = setup(t); p.items[ONE] = 2; p.items[TWENTY] = 1; pet.exp += 7; const max = P.statsOf(pet)[0]; pet.hp = max - 3;
-  assert.equal(call(2377, ONE, pet.catchTime)[0].result, 0); assert.deepEqual([pet.level, pet.exp, p.items[ONE]], [6, P.expAt(6) + 7, 1]); assert.equal(pet.hp, P.statsOf(pet)[0] - 3);
+  assert.equal(call(2377, ONE, pet.catchTime)[0].result, 0); assert.deepEqual([pet.level, pet.exp, p.items[ONE]], [6, P.expOf(pet, 6) + 7, 1]); assert.equal(pet.hp, P.statsOf(pet)[0] - 3);
   call(2377, TWENTY, pet.catchTime); assert.equal(pet.level, 26); assert.equal(pet.moves.length, 4); assert.equal(p.items[TWENTY], 0); assert.equal(call(2377, TWENTY, pet.catchTime)[0].result, Tonics.CANNOT);
 });
 test('60 级、100 级秘药和满级的限制，用不了就不扣', t => {

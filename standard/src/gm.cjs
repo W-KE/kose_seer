@@ -58,7 +58,7 @@ class Gm {
     const ev = EV.map((k, i) => c[k] === undefined ? x.ev[i] : whole(c[k], 0, P.MAX_EV, '学习力')); if (ev.reduce((a, b) => a + b, 0) > P.MAX_EV_SUM) throw new Refused(`学习力总和不能超过 ${P.MAX_EV_SUM}`);
     const level = c.level === undefined ? x.level : whole(c.level, 1, P.MAX_LEVEL, '等级'), dv = c.dv === undefined ? x.dv : whole(c.dv, 0, 31, '天赋'), nature = c.nature === undefined ? x.nature : whole(c.nature, 0, 24, '性格'); if (c.trait && !Traits.traits[c.trait]) throw new Refused(`没有这个特性：${c.trait}`);
     const skills = c.skills?.length ? [...new Set(c.skills)] : null; if (skills && (skills.length > 4 || skills.some(id => !P.moves[id]))) throw new Refused('技能最多 4 个，而且要存在');
-    if (level !== x.level) { x.level = level; x.exp = P.expAt(level); } Object.assign(x, { ev, dv, nature }); if (c.trait) x.trait = c.trait; else if (c.trait === 0) delete x.trait;
+    if (level !== x.level) P.setLevel(x, level); Object.assign(x, { ev, dv, nature }); if (c.trait) x.trait = c.trait; else if (c.trait === 0) delete x.trait;
     if (skills) x.moves = skills.filter(id => id !== x.fifth?.id).map(id => x.moves.find(m => m.id === id) || { id, pp: P.moves[id].pp });
   }
   find(p, catchTime) { const x = this.everyone(p).find(v => v.catchTime === catchTime); if (!x) throw new Refused('精灵不存在', 404); return x; }

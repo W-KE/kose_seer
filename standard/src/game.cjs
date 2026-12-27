@@ -364,7 +364,7 @@ class Session {
   finishTask(cmd, id) {
     const t = Tasks.complete(this.player, id); if (t.code) return this.error(cmd, t.code); const list = Rewards.give(this.player, [...t.rewards, ...Super.story(this.player, id)]); let pet;
     if (t.pet) { pet = P.create(t.pet, t.petLevel, this.store.nextCatchTime(this.player)); this.player.storage.push(pet); Daily.record(this.player, KIND.PET); }
-    const up = t.level ? this.player.bag.filter(p => p.level < P.MAX_LEVEL).map(p => [p, P.gainExp(p, P.expAt(p.level + 1) - p.exp)]) : [];
+    const up = t.level ? this.player.bag.filter(p => p.level < P.MAX_LEVEL).map(p => [p, P.gainExp(p, P.expOf(p, p.level + 1) - p.exp)]) : [];
     this.changed(); if (up.length) this.grown(up); return L.taskDone(id, list, pet);
   }
   /** 发配置表里的奖励并弹提示。 */

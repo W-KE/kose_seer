@@ -5,9 +5,20 @@ const pets = load('pets'), moves = load('moves'), natures = load('natures'), typ
 /** 长效体力药剂：官方说明“接下来 3 回合内每回合恢复 70 点体力”，物品表里只写了立刻恢复的 100 点。 */
 Object.assign(items[300742], { regen: 70, turns: 3 });
 const MAX_LEVEL = 100, STATS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
-/** 官方各成长类型的经验曲线只在服务端，这里统一用等级³。 */
-const expAt = level => level ** 3;
-const levelAt = exp => { let l = 1; while (l < MAX_LEVEL && expAt(l + 1) <= exp) l++; return l; };
+/** 四种成长类型（官方表的 GrowthType）升到某级的累计经验。2～4 与 2010 年玩家实测的逐级表一致，5 差在 2 点以内。 */
+const CURVES = { 2: l => l ** 3, 3: l => (6 * l ** 3) / 5 - 15 * l * l + 100 * l - 140, 4: l => (5 * l ** 3) / 4, 5: l => l ** 3 * (l <= 15 ? (l + 1) / 3 + 24 : l <= 36 ? l + 14 : l / 2 + 32) / 50 };
+const curveOf = id => CURVES[pets[id]?.growth] ? pets[id].growth : 2;
+const total = (curve, level) => level <= 1 ? 0 : Math.floor(CURVES[curve](level));
+/** pet.exp 是按 pet.curve 那条曲线记的累计经验。进化换了成长类型，或者是按“等级³”记的老存档，就保持等级和本级进度比例换算过来。 */
+function fit(pet) {
+  const to = curveOf(pet.id), from = pet.curve ?? 2; pet.curve = to; if (from === to) return pet;
+  const span = c => total(c, pet.level + 1) - total(c, pet.level), part = pet.level >= MAX_LEVEL ? 0 : Math.max(0, Math.min(1, (pet.exp - total(from, pet.level)) / span(from)));
+  pet.exp = total(to, pet.level) + Math.min(span(to) - 1, Math.floor(part * span(to))); return pet;
+}
+/** 这只精灵升到 level 级（默认它现在的等级）要的累计经验。 */
+const expOf = (pet, level = pet.level) => total(fit(pet).curve, level);
+/** 直接设成某一级，本级进度清零。 */
+const setLevel = (pet, level) => { pet.level = level; pet.curve = curveOf(pet.id); pet.exp = total(pet.curve, level); };
 const NONE = [0, 0, 0, 0, 0, 0], BARE = [NONE, NONE];
 /** 魂印说明（官方原文）；其中直接加能力的 gift 算进能力值，其余的在 souls.cjs。 */
 const souls = load('souls');
@@ -22,7 +33,7 @@ function statsOf(pet) {
 function defaultMoves(id, level) { const all = [...pets[id].moves].sort((a, b) => a[1] - b[1]), known = [...new Set(all.filter(([, l]) => l <= level).map(([m]) => m))].slice(-4); return known.length ? known : all.slice(0, 1).map(([m]) => m); }
 function create(id, level, catchTime, extra = {}) {
   if (!pets[id]) throw new Error(`没有这只精灵：${id}`);
-  const pet = { id, catchTime, level, exp: expAt(level), nature: Math.floor(Math.random() * 25), dv: Math.floor(Math.random() * 32), ev: [0, 0, 0, 0, 0, 0], hp: 0, moves: [], ...extra };
+  const pet = { id, catchTime, level, exp: total(curveOf(id), level), curve: curveOf(id), nature: Math.floor(Math.random() * 25), dv: Math.floor(Math.random() * 32), ev: [0, 0, 0, 0, 0, 0], hp: 0, moves: [], ...extra };
   if (!pet.moves.length) pet.moves = defaultMoves(id, level).map(m => ({ id: m, pp: moves[m].pp }));
   pet.hp = statsOf(pet)[0]; return pet;
 }
@@ -39,12 +50,14 @@ function keepHp(pet, change) { const before = statsOf(pet)[0], out = change(); i
 function grow(pet) { for (;;) { const c = pets[pet.id]; if (!c.to || c.evolveFlag || !c.evolveLevel || pet.level < c.evolveLevel || !pets[c.to]) return; pet.id = c.to; } }
 /** 加经验；返回升了几级和新学会的技能。逐级升，先进化再学技能；技能不足 4 个时直接装上。早就够级的精灵也在这时补上进化。 */
 const gainExp = (pet, amount) => keepHp(pet, () => {
-  const before = pet.level, learned = []; pet.exp = Math.min(expAt(MAX_LEVEL), pet.exp + amount); const after = Math.max(before, levelAt(pet.exp));
-  while (pet.level < after) {
-    pet.level++; grow(pet);
+  const before = pet.level, learned = []; pet.exp = Math.min(expOf(pet, MAX_LEVEL), fit(pet).exp + amount);
+  /** 进化换了成长类型时，超出本级的经验原样带到新曲线上。 */
+  const evolved = () => { const spare = pet.exp - total(pet.curve, pet.level); grow(pet); const to = curveOf(pet.id); if (to !== pet.curve) { pet.curve = to; pet.exp = Math.min(total(to, MAX_LEVEL), total(to, pet.level) + spare); } };
+  while (pet.level < MAX_LEVEL && pet.exp >= total(pet.curve, pet.level + 1)) {
+    pet.level++; evolved();
     for (const [id, l] of pets[pet.id].moves) if (l === pet.level && !pet.moves.some(m => m.id === id) && !learned.some(m => m.id === id)) { const active = pet.moves.length < 4; if (active) pet.moves.push({ id, pp: moves[id].pp }); learned.push({ id, active }); }
   }
-  grow(pet); return { levels: after - before, learned };
+  evolved(); return { levels: pet.level - before, learned };
 });
 const MAX_EV = 255, MAX_EV_SUM = 510;
 /** 打败一只精灵得到的学习力，按官方表的 YieldingEV；单项和总和都有上限（总和 510 与客户端显示一致）。 */
@@ -66,4 +79,4 @@ function typeRate(attack, defend) {
   for (const x of a) for (const y of d) sum += types.chart[types.names[x]?.en]?.[types.names[y]?.en] ?? 1;
   return sum / (a.length * d.length);
 }
-module.exports = { pets, souls, moves, natures, types, effects, kinds, maps, wild, items, STATS, MAX_LEVEL, expAt, levelAt, statsOf, maxPp, movesOf, fifths, learnFifth, create, heal, keepHp, MAX_EV, MAX_EV_SUM, gainExp, gainEv, evolve, EVOLVE, evolutions, typeRate, defaultMoves };
+module.exports = { pets, souls, moves, natures, types, effects, kinds, maps, wild, items, STATS, MAX_LEVEL, expOf, fit, setLevel, statsOf, maxPp, movesOf, fifths, learnFifth, create, heal, keepHp, MAX_EV, MAX_EV_SUM, gainExp, gainEv, evolve, EVOLVE, evolutions, typeRate, defaultMoves };
