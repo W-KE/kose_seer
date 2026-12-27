@@ -63,6 +63,30 @@ function trade(p, id, op) {
   const code = what === 'mark' ? pay(p, d.item, price) : unlock(p, lead, d.item, what, price); if (!code) { if (what === 'mark') Marks.add(p, d.mark); gain(p, id, op - 1); } return { code };
 }
 const LOCK = { trait: 1, fifth: 1 }, designOf = Object.fromEntries(Object.entries(designs).map(([id, d]) => [d.pet, +id]));
+/* —— 花钻石 —— 商品、价格、兑换编号都照官方表：[商品, 价格, 中间物品, 兑换编号] */
+const NO_DIAMONDS = 210205, KINDS = ['direct', 'factor', 'times'], products = {}, exchanges = {};
+for (const [id, d] of Object.entries(designs)) {
+  d.shop.exchange.forEach(([product, price, item, exchange], i) => { if (price > 0 && exchange) exchanges[exchange] = products[product] = { id: +id, kind: KINDS[i], price, item, exchange }; });
+  for (const [product, price, item] of d.shop.sweep) if (price > 0) products[product] = { id: +id, kind: 'sweep', price, item };
+}
+const factorOf = pet => Object.values(factors).find(f => f.pet === pet);
+/** 至尊获得过、或者这只只能领一次且已经有了。 */
+const owned = (p, id) => !!own(p).direct?.[id] || !!(factorOf(designs[id].pet)?.once && p.dex?.[designs[id].pet]);
+/** 1104：扫荡券直接到手，别的先买到中间物品。不归这里管的返回 null。 */
+function buy(p, product, n) {
+  const g = products[product]; if (!g) return null; const many = g.kind === 'sweep' || g.kind === 'factor';
+  if (!(n >= 1 && n <= (many ? 999 : 1)) || g.kind === 'times' && !state(p, g.id).times || g.kind === 'direct' && owned(p, g.id)) return { code: UNMET };
+  if ((p.diamonds || 0) < g.price * n) return { code: NO_DIAMONDS }; p.diamonds -= g.price * n; p.items[g.item] = (p.items[g.item] || 0) + n; return { code: 0, price: g.price * n };
+}
+/** 至尊获得给 1 级精灵，特性、第五技能、专属刻印一起开（给什么是推断的）。不归这里管的返回 null。 */
+function exchange(p, exchangeId, nextCatchTime) {
+  const g = exchanges[exchangeId]; if (!g) return null; const d = designs[g.id], have = p.items[g.item] || 0; if (!have) return { code: NO_ITEM };
+  if (g.kind === 'times') { const s = state(p, g.id); if (!s.times) return { code: UNMET }; p.items[g.item]--; s.times--; return { code: 0, items: [] }; }
+  if (g.kind === 'factor') { p.items[g.item] = 0; p.items[d.item] = (p.items[d.item] || 0) + have; return { code: 0, items: [[d.item, have]] }; }
+  if (owned(p, g.id)) return { code: TAKEN }; p.items[g.item]--; (own(p).direct ??= {})[g.id] = 1;
+  const pet = P.create(d.pet, 1, nextCatchTime()); P.learnFifth(pet); (p.bag.length < 6 ? p.bag : p.storage).push(pet); Daily.record(p, Daily.KIND.PET);
+  if (d.mark) Marks.add(p, d.mark); for (const bit of [1, 2, 3]) gain(p, g.id, bit); return { code: 0, pet, items: d.mark ? [[d.mark, 1]] : [] };
+}
 /** 41413 因子背包：1 换精灵，每颗因子另收 100 赛尔豆，有前置形态的由首发进化而来；2 特性；3 第五技能。回 u32：特性、第五技能已经有了是 1。 */
 function compose(s, item, op) {
   const p = s.player, f = factors[item], lead = p.bag[0]; if (!f) return { code: UNMET };
@@ -89,4 +113,4 @@ const commands = {
   41283(s, r) { const { code, list } = s.battle ? { code: UNMET } : trade(s.player, r.u32(), r.u32()); if (code) return s.error(41283, code); s.changed(); s.reply(41283, OK); if (list) s.reply(8004, L.award(list)); },
   41413(s, r) { const { code, pet, fresh, had = 0 } = s.battle ? { code: UNMET } : compose(s, r.u32(), r.u32()); if (code) return s.error(41413, code); s.changed(); s.reply(41413, u32(had)); if (pet) s.coins(); if (fresh) s.reply(8004, L.award([], pet)); else if (pet) s.reply(2508, L.updateProp([pet])); },
 };
-module.exports = { designs, factors, Rule, NO_ITEM, LIMIT, UNMET, TAKEN, NO_COINS, value, info, check, boss, ended, commands };
+module.exports = { buy, exchange, products, designs, factors, Rule, NO_ITEM, LIMIT, UNMET, TAKEN, NO_COINS, value, info, check, boss, ended, commands };

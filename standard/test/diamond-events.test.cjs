@@ -39,3 +39,11 @@ test('圣灵谱尼：一关关一键通过，只卖当前这一关；用过的�
 test('元旦：花钻石买福气值', t => {
   const { p, call, buy } = setup(t); assert.equal(buy(255149), 0); assert.equal(call(2901, 12247), 0); assert.equal(p.newYear.luck, 50); assert.equal(p.diamonds, 9991);
 });
+test('S 级精灵关卡：至尊获得、买因子、买次数、买扫荡券', t => {
+  const { p, call, buy } = setup(t), S = require('../src/spet.cjs'), id = 7, d = S.designs[id], [direct, factor, times] = d.shop.exchange, [sweep] = d.shop.sweep;
+  assert.equal(buy(sweep[0]), 0); assert.equal(p.items[sweep[2]], 1);
+  const have = p.items[d.item] || 0; assert.equal(buy(factor[0]), 0); assert.equal(call(2901, factor[3]), 0); assert.equal(p.items[d.item], have + 1);
+  assert.notEqual(buy(times[0]), 0);
+  assert.equal(buy(direct[0]), 0); assert.equal(call(2901, direct[3]), 0); const pet = [...p.bag, ...p.storage].find(x => x.id === d.pet); assert.ok(pet); assert.equal(pet.locked, undefined); assert.equal(p.marks.filter(m => m.id === d.mark).length, d.mark ? 1 : 0); assert.notEqual(buy(direct[0]), 0);
+  assert.equal(p.diamonds, 9999 - sweep[1] - factor[1] - direct[1]);
+});

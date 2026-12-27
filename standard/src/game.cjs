@@ -61,7 +61,7 @@ const H = {
   /** 钻石余额，单位是百分之一颗；后两个数是锁定标记和欠款。 */
   1105: s => u32(s.player.diamonds * 100, 0, 0),
   1104(s, r) {
-    const id = r.u32(), n = r.u16(), own = Shengting.buy(s.player, id, n) ?? MainPets.buy(s.player, id, n) ?? Akexiya.buy(s.player, id, n) ?? Kings.buy(s.player, id, n) ?? HolyPuni.buy(s.player, id, n) ?? NewYear.purchase(s.player, id, n); // 活动里买次数、一键
+    const id = r.u32(), n = r.u16(), own = Shengting.buy(s.player, id, n) ?? MainPets.buy(s.player, id, n) ?? Akexiya.buy(s.player, id, n) ?? Kings.buy(s.player, id, n) ?? HolyPuni.buy(s.player, id, n) ?? NewYear.purchase(s.player, id, n) ?? Spet.buy(s.player, id, n); // 活动里买次数、一键
     if (own) { if (own.code) return s.error(1104, own.code); s.changed(); return s.reply(1104, u32(0, own.price * 100, s.player.diamonds * 100)); }
     const bundle = Shop.diamonds[id]?.bundle, fresh = bundle?.filter(i => !s.player.items[i]), code = Shop.buyWithDiamonds(s.player, id, n); if (code) return s.error(1104, code); s.changed();
     s.reply(1104, u32(0, Shop.diamonds[id].price * n * 100, s.player.diamonds * 100)); if (bundle) s.reply(8004, L.award(fresh.map(i => [i, 1]))); else if (!Shop.diamonds[id].mid) s.reply(8004, L.award([[Shop.diamonds[id].item, n]]));
@@ -375,7 +375,7 @@ class Session {
   grown(list) { this.reply(2508, L.updateProp(list.map(v => v[0]))); const learned = list.filter(v => v[1].learned.length).map(([pet, r]) => ({ pet, learned: r.learned })); if (learned.length) this.reply(2507, L.updateSkill(learned)); }
   exchange(cmd, id, n) {
     const career = this.battle ? null : Career.swap(this.player, id, n); if (career) { if (career.code) return this.error(cmd, career.code); this.changed(); if (career.items.some(([i]) => i === 1)) this.coins(); return u32(0, 0, 0, 0, 0, career.items.length, ...career.items.flat(), 0); }
-    const own = this.battle ? null : Kings.exchange(this.player, id) ?? HolyPuni.exchange(this.player, id) ?? NewYear.redeem(this.player, id) ?? Shengting.exchange(this.player, id) ?? MainPets.exchange(this.player, id) ?? Akexiya.exchange(this.player, id, () => this.store.nextCatchTime(this.player)); if (own?.code) return this.error(cmd, own.code);
+    const own = this.battle ? null : Kings.exchange(this.player, id) ?? HolyPuni.exchange(this.player, id) ?? NewYear.redeem(this.player, id) ?? Spet.exchange(this.player, id, () => this.store.nextCatchTime(this.player)) ?? Shengting.exchange(this.player, id) ?? MainPets.exchange(this.player, id) ?? Akexiya.exchange(this.player, id, () => this.store.nextCatchTime(this.player)); if (own?.code) return this.error(cmd, own.code);
     // 带上精灵，客户端会重取它的资料；背包满时它会改放进待命背包，所以不带，等玩家打开背包再刷新
     if (own) { this.changed(); const pet = this.player.bag.length < 6 && own.pet; return u32(0, 0, 0, pet ? pet.id : 0, pet ? pet.catchTime : 0, own.items?.length || 0, ...(own.items || []).flat(), 0); }
     const mid = Shop.EXCHANGES[id]; if (!mid) return this.unknown(cmd, id);
