@@ -4,7 +4,7 @@
  * 天心之契（挑战女皇攒融合进度，最后击败幻象）。过完客户端自动兑换 11770 领精灵；能力提升打三档挑战攒冰雪之心，换第五技能、特性和刻印。
  * 面板读的计数：101669 状态（位 1 得到精灵，位 2~4 三项提升做过没有），101670 过了几关，18661、18662、18664、18665 四关今天打过几次，
  * 101671 低 16 位是累积伤害、高位是扫荡之锋的形态，18663 形态开始的时刻，101672 冰雪之殇过了几轮，101673 融合进度几步，18666 能力提升今天打过几次。
- * 次数一律按北京时间每天重置。花钻石的一键通关、买次数不做。
+ * 次数一律按北京时间每天重置。花钻石的至尊获得、一键通过、买次数和买冰雪之心照做：先买到中间物品，客户端再发兑换或命令用掉它。
  */
 const P = require('./pets.cjs'), L = require('./layouts.cjs'), Marks = require('./marks.cjs'), Daily = require('./daily.cjs'), Rule = require('../data/akexiya.json');
 /** 客户端现成提示：“你的物品数量不够！”“已达到今天的最大次数！”“不符合条件！”“已经领取过奖励！”“你没有可出战的精灵”；付费项目回“该商品已下架”。 */
@@ -100,9 +100,39 @@ function ended(p, { akexiya: kind }, won, random = Math.random) {
   if ('s3' in kind && a.step === 2 && a.round === kind.s3) { a.round++; if (a.round === Rule.stage3.rounds.length) a.step = 3; }
   return [];
 }
-/** 兑换：11770 四关打完领精灵，11769 是花钻石的一键通关。返回 null 表示编号不归这里。 */
+/* —— 花钻石 —— */
+const Buys = Rule.diamonds, NO_DIAMONDS = 210205, fusionAt = k => k < 3 ? k : Rule.stage4.foe.hp.length;
+/** 商品 → { item 中间物品, price, ok 现在能不能买 }。 */
+const products = {}, sell = ([product, item, price], ok) => { products[product] = { item, price, ok }; };
+sell(Buys.all, p => !own(p).got);
+Buys.stages.forEach((g, k) => sell(g, p => open(p, k)));
+Buys.rounds.forEach((g, k) => sell(g, p => open(p, 2) && own(p).round === k));
+Buys.fusions.forEach((g, k) => sell(g, p => open(p, 3) && own(p).fusion === fusionAt(k)));
+for (const g of Buys.times) sell(g, p => used(p, g[3]) > 0);
+sell(Buys.heart, p => !!own(p).got);
+/** 1104。不归这里管的返回 null。 */
+function buy(p, product, n) {
+  const g = products[product]; if (!g) return null; if (n !== 1 || !g.ok(p)) return { code: UNMET }; if ((p.diamonds || 0) < g.price) return { code: NO_DIAMONDS };
+  p.diamonds -= g.price; p.items[g.item] = (p.items[g.item] || 0) + 1; return { code: 0, price: g.price };
+}
+const take = (p, [, item]) => { if (!p.items[item]) return false; p.items[item]--; return true; };
+/** 15、k 一键通过第 k 关；17、k 冰雪之殇第 k 阶段；18、k 天心之契第 k 场。返回结果码。 */
+function skip(p, kind, k) {
+  const i = k - 1, a = own(p), g = kind === 15 ? Buys.stages[i] : kind === 17 ? Buys.rounds[i] : Buys.fusions[i]; if (!g || !products[g[0]].ok(p) || !take(p, g)) return UNMET;
+  if (kind === 15) a.step = k; else if (kind === 17) { if (++a.round === Rule.stage3.rounds.length) a.step = 3; } else if (k === Buys.fusions.length) a.step = 4; else a.fusion++;
+  return 0;
+}
+/** 至尊获得：直接领女皇，三项提升一起开（给什么是推断的，和圣霆雷伊一样）。 */
+function direct(p, nextCatchTime) {
+  if (own(p).got || !take(p, Buys.all)) return { code: UNMET }; const pet = P.create(Rule.pet, 1, nextCatchTime()); Object.assign(own(p), { got: 1, step: 4, mark: 1 }); P.learnFifth(pet);
+  (p.bag.length < 6 ? p.bag : p.storage).push(pet); Marks.add(p, Rule.mark); Daily.record(p, Daily.KIND.PET); return { code: 0, pet, items: [[Rule.mark, 1]] };
+}
+/** 兑换：11770 四关打完领精灵，11769 至尊获得，11771～11775 当天次数，11776 冰雪之心。返回 null 表示编号不归这里。 */
 function exchange(p, id, nextCatchTime) {
-  if (id === EXCHANGE.onekey) return { code: GONE }; if (id !== EXCHANGE.reward) return null;
+  if (id === EXCHANGE.onekey) return direct(p, nextCatchTime);
+  const times = Buys.times.find(v => v[4] === id); if (times) { const key = times[3]; if (!used(p, key) || !take(p, times)) return { code: UNMET }; today(p)[key]--; return { code: 0, items: [] }; }
+  if (id === Buys.heart[3]) { if (!take(p, Buys.heart)) return { code: NO_ITEM }; p.items[Rule.item] = (p.items[Rule.item] || 0) + 1; return { code: 0, items: [[Rule.item, 1]] }; }
+  if (id !== EXCHANGE.reward) return null;
   if (own(p).got) return { code: TAKEN }; if (own(p).step < 4) return { code: UNMET };
   const pet = P.create(Rule.pet, 1, nextCatchTime()); pet.locked = { trait: 1, fifth: 1 }; own(p).got = 1;
   (p.bag.length < 6 ? p.bag : p.storage).push(pet); Daily.record(p, Daily.KIND.PET); return { code: 0, pet };
@@ -116,11 +146,11 @@ function upgrade(p, what) {
   return { code: 0 };
 }
 const commands = {
-  /** 16 抽扫荡之锋的形态，19 能力提升；15、17、18 是花钻石的一键击败。 */
+  /** 16 抽扫荡之锋的形态，19 能力提升；15、17、18 是买了一键以后发来的。 */
   42375(s, r) {
-    const kind = r.u32(), n = r.u32(), p = s.player; if (kind < 15 || kind > 19) return s.unknown(42375, kind); if (s.battle) return s.error(42375, UNMET); if (kind !== 16 && kind !== 19) return s.error(42375, GONE);
+    const kind = r.u32(), n = r.u32(), p = s.player; if (kind < 15 || kind > 19) return s.unknown(42375, kind); if (s.battle) return s.error(42375, UNMET); if (kind !== 16 && kind !== 19) { const code = skip(p, kind, n); if (code) return s.error(42375, code); s.changed(); return s.reply(42375, OK); }
     if (kind === 16) { if (!open(p, 1)) return s.error(42375, UNMET); if (expired(p)) reroll(p); s.changed(); return s.reply(42375, OK); }
     const { code, mark } = upgrade(p, UPGRADES[n - 1]); if (code) return s.error(42375, code); s.changed(); s.reply(42375, OK); if (mark) s.reply(8004, L.award([[mark, 1]]));
   },
 };
-module.exports = { Rule, FORMS, ABILITIES, UPGRADES, NO_ITEM, LIMIT, UNMET, TAKEN, NO_PET, GONE, EXCHANGE, clock, value, state, lent, challenge, ended, exchange, upgrade, commands };
+module.exports = { buy, skip, direct, Rule, FORMS, ABILITIES, UPGRADES, NO_ITEM, LIMIT, UNMET, TAKEN, NO_PET, GONE, EXCHANGE, clock, value, state, lent, challenge, ended, exchange, upgrade, commands };

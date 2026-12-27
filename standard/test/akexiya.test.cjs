@@ -60,7 +60,7 @@ test('第四关攒融合进度，输了清零，打赢幻象就过完', t => {
   days(3); for (const id of [13664, 13665, 13666]) own(id); days(4); own(13667); own(13668); assert.deepEqual(read(101670), [4]);
 });
 test('过完四关兑换阿克希亚，特性和第五技能先锁着；只给一次', t => {
-  const { p, call, code, read } = setup(t); assert.equal(code(2901, A.EXCHANGE.reward, 1), A.UNMET); at(p, 4); assert.equal(code(2901, A.EXCHANGE.onekey, 1), A.GONE);
+  const { p, call, code, read } = setup(t); assert.equal(code(2901, A.EXCHANGE.reward, 1), A.UNMET); at(p, 4); assert.equal(code(2901, A.EXCHANGE.onekey, 1), A.UNMET, '没买券');
   const [r] = call(2901, A.EXCHANGE.reward, 1), pet = p.bag.find(x => x.id === PET); assert.equal(r.result || 0, 0); assert.ok(pet); assert.deepEqual(pet.locked, { trait: 1, fifth: 1 }); assert.equal(nums(r.body)[3], PET);
   assert.ok(!P.movesOf(pet).some(m => m.id === 32452)); assert.deepEqual(read(101669), [1]); assert.equal(code(2901, A.EXCHANGE.reward, 1), A.TAKEN);
 });
@@ -73,8 +73,8 @@ test('能力提升：阿克希亚首发打三档，攒冰雪之心换三项', t 
   assert.equal(code(42375, 19, 2), 0); assert.deepEqual(read(101669), [7]); assert.equal(code(42375, 19, 3), 0); assert.ok(P.movesOf(p.bag[0]).some(m => m.id === 32452)); assert.equal(p.bag[0].locked, undefined); assert.deepEqual(read(101669), [15]); assert.equal(p.items[HEART], 0);
   assert.ok(Marks.isMark(41353));
 });
-test('花钻石的一键击败一律下架', t => {
-  const { code } = setup(t); for (const kind of [15, 17, 18]) assert.equal(code(42375, kind, 1), A.GONE);
+test('没买一键就发击败命令，回不符合条件', t => {
+  const { code } = setup(t); for (const kind of [15, 17, 18]) assert.equal(code(42375, kind, 1), A.UNMET);
 });
 const battle = (pet, seed = 0) => { pet.hpUp = 100000; pet.hp = P.statsOf(pet)[0]; const foe = { pet: 3516, level: 100, hp: 100000, moves: [31526], coins: 0, exp: 0 }; return new Battle({ userId: 1, bag: [pet], enemy: Bosses.create(foe), boss: foe, random: () => seed }); };
 test('特性“希”：受到的伤害逐回合多减，最多减半；锁着时没有', () => {

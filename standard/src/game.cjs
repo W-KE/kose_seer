@@ -61,7 +61,7 @@ const H = {
   /** 钻石余额，单位是百分之一颗；后两个数是锁定标记和欠款。 */
   1105: s => u32(s.player.diamonds * 100, 0, 0),
   1104(s, r) {
-    const id = r.u32(), n = r.u16(), own = Shengting.buy(s.player, id, n) ?? MainPets.buy(s.player, id, n); // 活动里买次数、一键
+    const id = r.u32(), n = r.u16(), own = Shengting.buy(s.player, id, n) ?? MainPets.buy(s.player, id, n) ?? Akexiya.buy(s.player, id, n) ?? Kings.buy(s.player, id, n); // 活动里买次数、一键
     if (own) { if (own.code) return s.error(1104, own.code); s.changed(); return s.reply(1104, u32(0, own.price * 100, s.player.diamonds * 100)); }
     const bundle = Shop.diamonds[id]?.bundle, fresh = bundle?.filter(i => !s.player.items[i]), code = Shop.buyWithDiamonds(s.player, id, n); if (code) return s.error(1104, code); s.changed();
     s.reply(1104, u32(0, Shop.diamonds[id].price * n * 100, s.player.diamonds * 100)); if (bundle) s.reply(8004, L.award(fresh.map(i => [i, 1]))); else if (!Shop.diamonds[id].mid) s.reply(8004, L.award([[Shop.diamonds[id].item, n]]));
