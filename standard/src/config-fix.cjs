@@ -3,14 +3,13 @@
  * 改客户端的场景图标配置。resource/xml/prexml.swf 其实是 ZIP，里面的 mapobject_config.xml 写着每个场景图标点了做什么。
  * 精灵中心的“三主宠进阶”和另外两张地图的“三主宠超进化”只剩一句“请前往微端”并跳到官网，但官方原来的面板还在归档里，这里重新接上。
  * 暗黑武斗场在贾斯汀太空站补一个入口（原来的太空站整个换掉了，见 open-events.json 的 maps）。
- * 融合转生仓（精灵中心）和三主宠的三关考验（元素神殿）面板都在，入口被官方拆了，各补一个场景图标；精灵收集计划的入口在老实验室，那张地图已经走不进去，也补在精灵中心。归档里的原文件不动。
+ * 三主宠的三关考验（元素神殿）面板都在，入口被官方拆了，补场景图标；精灵收集计划的入口在老实验室，那张地图已经走不进去，也补在精灵中心。归档里的原文件不动。
  */
 const zlib = require('node:zlib');
 const FILE = '/resource/xml/prexml.swf', ENTRY = 'mapobject_config.xml';
 /** 官方拆掉的入口，用现成的图补成场景图标：名字，提示，点了做什么，用哪张图，排在哪个图标前面，坐标，大小。登录时图标加载拥挤，排在前面的偶尔会挤掉后面的，所以都排在官方的三主宠图标之后。 */
 const APP = 'type="module">app/', TIP = '进阶：等级、学习力、天赋考验';
 const ADDED = [
-  ['petFusionMachine', '融合转生仓', 'type="funcWithController">com.robot.app.control.SpriteFusionController:show', 'soulBead/icon/1000003', 'flashSpriteEvoNPC" x="302"', 400, 290, 1.5],
   ['petCollectPlan', '精灵收集计划', APP + 'PetCollectionPanel', 'pet/head/71', 'flashSpriteEvoNPC" x="302"', 560, 385, .6],
   ['grassMainPet', '蒙娜丽莎' + TIP, APP + 'GrassMainPetUpgradePanel', 'pet/head/2189', 'KingKongIcon" x="647"', 360, 425, .6],
   ['riverMainPet', '利爪鲁斯王' + TIP, APP + 'RiverMainPetUpgradePanel', 'pet/head/2220', 'KingKongIcon" x="647"', 450, 425, .6],
