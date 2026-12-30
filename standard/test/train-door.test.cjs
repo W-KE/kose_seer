@@ -105,15 +105,18 @@ function readZipEntry(zip, wanted) {
   for (let i = 0; i < count; i++) { const n = zip.readUInt16LE(p + 28), size = 46 + n + zip.readUInt16LE(p + 30) + zip.readUInt16LE(p + 32), name = zip.subarray(p + 46, p + 46 + n).toString(), local = zip.readUInt32LE(p + 42), from = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28), comp = zip.readUInt16LE(p + 10); const data = zip.subarray(from, from + zip.readUInt32LE(p + 20)); if (name === wanted) return (comp ? zlib.inflateRawSync(data) : data).toString('utf8'); p += size; }
   return null;
 }
-test('入口：地图 503 放行、场景提示拿掉、贾斯汀太空站和作战实验室各补一个图标', { skip: !fs.existsSync(path.join(require('../src/config.cjs').client, 'dll')) }, () => {
-  assert.ok(Open.maps.includes(503)); assert.ok(Open.scenes.includes(503));
+test('入口：地图 503 放行、场景提示拿掉、贾斯汀太空站补去 503 的图标，并放行被标为已结束的原面板', { skip: !fs.existsSync(path.join(require('../src/config.cjs').client, 'dll')) }, () => {
+  assert.ok(Open.maps.includes(503)); assert.ok(Open.scenes.includes(503)); assert.ok(Open.panels.includes('TrainDoorEnterPanel'), 'TrainDoorEnterPanel 在 ModulesToRemoveXMLInfo 的已结束名单里，要放行');
   const xml = '<map id="102" replaceMapId="1147"/><map id="503" name="作战实验室" replaceMapId="1147"/><map id="110" name="暗黑武斗场" replaceMapId="1147"/>'; assert.equal(Gate.mapXml(xml), '<map id="102" replaceMapId="1147"/><map id="503" name="作战实验室"/><map id="110" name="暗黑武斗场"/>');
   const dir = path.join(require('../src/config.cjs').client); const raw = fs.readFileSync(path.join(dir, Config.FILE.replace(/^\//, ''))), fixed = Config.fix(raw), before = readZipEntry(raw, Config.ENTRY), after = readZipEntry(fixed, Config.ENTRY);
-  assert.ok(before.includes('<map id="503">') && before.includes('mecha_ares_alliance_training" x="227"') && before.includes('texingqianghuamianban" x="280"'));
-  assert.ok(after.includes('<object name="trainDoorEntry" tip="训练师之门" type="map">503</object>')); assert.ok(after.includes('<object name="trainDoorGate" tip="训练师之门" type="module">app/TrainDoorEnterPanel</object>'));
-  assert.ok(after.includes('<object name="trainDoorEntry" x="320" y="400"')); assert.ok(after.includes('<object name="trainDoorGate" x="360" y="330"'));
-  assert.equal(Config.ALIASES['/resource/forApp/mapobj/trainDoorEntry.swf'], '/resource/pet/head/983.swf'); assert.equal(Config.ALIASES['/resource/forApp/mapobj/trainDoorGate.swf'], '/resource/pet/head/1383.swf');
-  const rawCore = fs.readFileSync(path.join(dir, 'dll/RobotCoreDLL.swf')), mapXml = s => [...require('../src/abc.cjs').tags(require('../src/abc.cjs').open(s).body)].filter(t => t.code === 87 && t.data.includes('<map id="503"') && t.data.includes('replaceMapId')).map(t => t.data.toString('utf8', 6)).join('\n');
+  assert.ok(before.includes('texingqianghuamianban" x="280"') && before.includes('mecha_ares_alliance_training" x="227"'));
+  assert.ok(after.includes('<object name="trainDoorEntry" tip="训练师之门" type="map">503</object>')); assert.ok(!after.includes('trainDoorGate'), '503 里用官方原版的 door_1 / onTrainDoor 装置，不另加图标');
+  assert.ok(after.includes('<object name="trainDoorEntry" x="320" y="400"'));
+  assert.equal(Config.ALIASES['/resource/forApp/mapobj/trainDoorEntry.swf'], '/resource/pet/head/983.swf');
+  const Abc = require('../src/abc.cjs'), rawCore = fs.readFileSync(path.join(dir, 'dll/RobotCoreDLL.swf')), bodyText = s => [...Abc.tags(Abc.open(s).body)].filter(t => t.code === 87 || t.code === 82).map(t => t.data.toString('utf8')).join('\n');
+  assert.ok(/name="door_1" hit="comp_1" fun="onTrainDoor"/.test(bodyText(rawCore))); assert.ok(/fun="onTrainDoor"\s+des="训练师之门"/.test(bodyText(rawCore))); assert.ok(bodyText(rawCore).includes('moduleName="app/TrainDoorEnterPanel"'));
+  assert.ok(!bodyText(Gate.panels(rawCore)).includes('moduleName="app/TrainDoorEnterPanel"'), '放行后 503 原版 onTrainDoor 打开面板不会再被“活动已结束”拦下');
+  const mapXml = s => [...Abc.tags(Abc.open(s).body)].filter(t => t.code === 87 && t.data.includes('<map id="503"') && t.data.includes('replaceMapId')).map(t => t.data.toString('utf8', 6)).join('\n');
   assert.ok(mapXml(rawCore).includes('replaceMapId')); assert.ok(!mapXml(Gate.maps(rawCore)).includes('<map id="503" name="作战实验室" x="480" y="405" super="102" sound="BGM_002" replaceMapId')); assert.ok(mapXml(Gate.maps(rawCore)).includes('replaceMapId="1147"'), '别的地图重定向不动');
 });
 test('场景补丁把 503 的“已消失在时空中”提示也拿掉', { skip: !fs.existsSync(path.join(require('../src/config.cjs').client, 'dll')) }, () => {

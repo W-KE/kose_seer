@@ -3,7 +3,7 @@
  * 改客户端的场景图标配置。resource/xml/prexml.swf 其实是 ZIP，里面的 mapobject_config.xml 写着每个场景图标点了做什么。
  * 精灵中心的“三主宠进阶”和另外两张地图的“三主宠超进化”只剩一句“请前往微端”并跳到官网，但官方原来的面板还在归档里，这里重新接上。
  * 暗黑武斗场在贾斯汀太空站补一个入口（原来的太空站整个换掉了，见 open-events.json 的 maps）。
- * 训练师之门的老地图 503 放行后，在贾斯汀太空站补一个去 503 的入口，并在作战实验室里补一个打开 TrainDoorEnterPanel 的装置。
+ * 训练师之门的老地图 503 放行后，在贾斯汀太空站补一个去 503 的入口；503 里的原版装置（MapConfig 的 door_1 / onTrainDoor）仍会自己打开 TrainDoorEnterPanel。
  * 三主宠的三关考验（元素神殿）面板都在，入口被官方拆了，补场景图标。精灵收集计划不补图标：从船长室的卫兵进得去。归档里的原文件不动。
  */
 const zlib = require('node:zlib');
@@ -16,7 +16,6 @@ const ADDED = [
   ['fireMainPet', '炽焰金刚' + TIP, APP + 'FireMainPetUpgradePanel', 'pet/head/2221', 'KingKongIcon" x="647"', 540, 425, .6],
   ['darkArenaGate', '暗黑武斗场', 'type="map">110', 'pet/head/169', 'texingqianghuamianban" x="280"', 150, 355, .9],
   ['trainDoorEntry', '训练师之门', 'type="map">503', 'pet/head/983', 'texingqianghuamianban" x="280"', 320, 400, .9],
-  ['trainDoorGate', '训练师之门', APP + 'TrainDoorEnterPanel', 'pet/head/1383', 'mecha_ares_alliance_training" x="227"', 360, 330, 1],
 ];
 const OBJECT = '<object name="', DEFINED = OBJECT + 'threePetUpgrade" tip=';
 /** 重建太空站（职业任务）和它的注入能量面板：按钮图 careerTaskBtn.swf 还在归档里，摆它的地图配置已经删掉，两个入口都补在传送舱。职业任务点了走官方控制器，没看过前置剧情的先看剧情。
