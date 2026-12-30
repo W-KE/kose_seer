@@ -9,7 +9,7 @@ refuse(Check.report(`归档和这版服务端对不上（需要归档 ${Check.lo
 if (!Check.fresh(config.generated)) { console.log('归档或导出脚本有变化，重新导出数据'); require('../tools/export-data.cjs').run(); }
 const patches = require('./patches.cjs');
 refuse(Check.report('客户端补丁打不上：', Check.unpatched(config.client, patches, fixed), '这些文件不改的话，对应的功能会出错。'));
-const { Session } = require('./game.cjs'), { Store } = require('./store.cjs'), BlankClip = require('./blank-clip.cjs'), Font = require('./font.cjs'), { Accounts, Refused, SESSION_TTL } = require('./accounts.cjs'), Gm = require('./gm.cjs');
+const { Session } = require('./game.cjs'), { Store } = require('./store.cjs'), BlankClip = require('./blank-clip.cjs'), Font = require('./font.cjs'), LegacyPanel = require('./legacy-panel.cjs'), { Accounts, Refused, SESSION_TTL } = require('./accounts.cjs'), Gm = require('./gm.cjs');
 const store = new Store(), accounts = new Accounts(), online = new Map(), gm = new Gm.Gm({ accounts, store, online }), ruffle = path.dirname(require.resolve('@ruffle-rs/ruffle')), missing = new Set();
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm', '.swf': 'application/x-shockwave-flash', '.xml': 'text/xml', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml' };
 /** host 是浏览器访问用的地址，游戏连接走同一个地址。 */
@@ -59,6 +59,8 @@ const server = http.createServer((q, s) => {
   if (p === '/notice' || p === '/cdn') return send(200, MIME['.txt'], '');
   if (p === '/font') return fs.readFile(config.font, (e, d) => e ? (log('缺字体', config.font, '（用 SEER_STANDARD_FONT 指定一个中文字体）'), send(404, MIME['.txt'], '')) : send(200, 'font/ttf', Font.prepare(d)));
   if (OrderFix.FILES.test(p)) return fs.readFile(path.join(config.client, p), 'utf8', (e, d) => e ? send(404, MIME['.txt'], '') : send(200, MIME['.json'], OrderFix.reorder(d)));
+  if (p === LegacyPanel.FILE) return send(200, MIME['.swf'], LegacyPanel.swf());
+  if (p === LegacyPanel.DATA) return fs.readFile(LegacyPanel.JSON_FILE, 'utf8', (e, d) => e ? send(404, MIME['.txt'], '') : send(200, MIME['.json'], d));
   if (p === BlankClip.FILE) return send(200, MIME['.swf'], BlankClip.build());
   if (patches.PATCHES[p]) return send(200, MIME['.swf'], library(p));
   // 官方版本清单放在归档的 _archive 目录

@@ -1,0 +1,12 @@
+{
+  "source": "绝版地图与任务面板的入口列表。地图编号要是已经放行的老地图（open-events.json 的 maps），面板名要存在对应模块。",
+  "sections": [
+    {
+      "title": "绝版地图",
+      "items": [
+        { "name": "训练师之门", "desc": "作战实验室（503）：16 个属性门与迷之门", "map": 503, "panel": "TrainDoorEnterPanel" },
+        { "name": "暗黑武斗场", "desc": "十一扇门、广场和暗黑迷宫（110）", "map": 110 }
+      ]
+    }
+  ]
+}
