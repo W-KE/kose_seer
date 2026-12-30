@@ -1,7 +1,7 @@
 'use strict';
 const { randomInt } = require('node:crypto'), { Writer, Reader } = require('./bytes.cjs'), L = require('./layouts.cjs'), P = require('./pets.cjs'), { Battle } = require('./battle.cjs'), Shop = require('./shop.cjs'), Tonics = require('./tonics.cjs'), Forms = require('./forms.cjs'), Care = require('./care.cjs'), OneKey = require('./one-key.cjs'), Bosses = require('./bosses.cjs'), Hatch = require('./hatch.cjs'), Clothes = require('./clothes.cjs'), Rewards = require('./rewards.cjs'), Tasks = require('./tasks.cjs'), Story = require('./story.cjs'), Daily = require('./daily.cjs'), Home = require('./home.cjs'), Materials = require('./materials.cjs'), { now } = require('./store.cjs'), config = require('./config.cjs');
 const Muse = require('./muse.cjs');
-const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Spet = require('./spet.cjs'), Trial = require('./trial.cjs'), SActivity = require('./sactivity.cjs'), NewYear = require('./new-year.cjs'), Akexiya = require('./akexiya.cjs'), Puni = require('./puni.cjs'), HolyPuni = require('./holy-puni.cjs'), Shengting = require('./shengting.cjs'), Towers = require('./towers.cjs'), Wish = require('./wish.cjs'), Titan = require('./titan.cjs'), Kings = require('./kings.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs'), Gear = require('./gear.cjs'), Dark = require('./dark.cjs'), Anniversary = require('./anniversary.cjs'), Career = require('./career.cjs'), GearSources = require('./gear-sources.cjs');
+const { sessionKey } = require('./cipher.cjs'), wild = P.wild, Dex = require('./dex.cjs'), Achieve = require('./achieve.cjs'), Marks = require('./marks.cjs'), Spet = require('./spet.cjs'), Trial = require('./trial.cjs'), SActivity = require('./sactivity.cjs'), NewYear = require('./new-year.cjs'), Akexiya = require('./akexiya.cjs'), Puni = require('./puni.cjs'), HolyPuni = require('./holy-puni.cjs'), Shengting = require('./shengting.cjs'), Towers = require('./towers.cjs'), Wish = require('./wish.cjs'), Titan = require('./titan.cjs'), Kings = require('./kings.cjs'), Resist = require('./resist.cjs'), Stones = require('./stones.cjs'), Super = require('./super-evolution.cjs'), MainPets = require('./main-pets.cjs'), Fusion = require('./fusion.cjs'), Newcomer = require('./newcomer.cjs'), Gear = require('./gear.cjs'), Dark = require('./dark.cjs'), Anniversary = require('./anniversary.cjs'), Career = require('./career.cjs'), GearSources = require('./gear-sources.cjs'), TrainDoor = require('./train-door.cjs');
 /** 告知最新赛尔豆数，客户端自己弹“获得多少” */
 const CHANGE_COINS = 11187;
 /** 部分主线看完后的抽奖面板：奖品只在官方服务端，这里报 4 次机会都用完，免得点了没反应。 */
@@ -23,7 +23,7 @@ const H = {
   2051: s => L.simple(s.player), 2052: s => L.more(s.player),
   1020: () => null, 1022: () => null, 2441: (s, r) => u32(s.player.id, r.u32()),
   2001(s, r) {
-    const type = r.u32(), map = r.u32(), x = r.u32(), y = r.u32(), p = s.player; s.home = false; if (type === 0 && P.maps[map]) { p.map = map; s.newWild(); }
+    const type = r.u32(), map = r.u32(), x = r.u32(), y = r.u32(), p = s.player; s.home = false; if (type === 0 && P.maps[map]) { p.map = map; s.newWild(); } if (map !== TrainDoor.MAP) s.trainDoor = null;
     p.x = x || P.maps[map]?.x || 480; p.y = y || P.maps[map]?.y || 300; s.changed();
     s.reply(2001, L.person(new Writer(), p, map, p.x, p.y).done()); if (s.recruit && !Newcomer.active(p)) { s.recruit = false; s.coins(); } // 剧情里得的赛尔豆结业后再告诉客户端，免得提示框挡住指引
   },
@@ -322,7 +322,7 @@ const H = {
   /** 分配学习力点数：捕捉时间，体、攻、防、特攻、特防、速各加多少。 */
   45720(s, r) { const pet = s.ownPet(r.u32()), code = s.battle ? Newcomer.LOCKED : Newcomer.train(s.player, pet, r.rest()); if (code) return s.error(45720, code); s.changed(); return zero(4); },
   /* —— 三主宠与融合，规则见 main-pets.cjs、fusion.cjs —— */
-  ...MainPets.commands, ...Fusion.commands, ...Spet.commands, ...Trial.commands, ...NewYear.commands, ...Muse.commands, ...Akexiya.commands, ...Shengting.commands, ...Dark.commands, ...Towers.commands, ...Wish.commands, ...Kings.commands, ...HolyPuni.commands, ...SActivity.commands, ...Career.commands, ...Anniversary.commands,
+  ...MainPets.commands, ...Fusion.commands, ...Spet.commands, ...Trial.commands, ...NewYear.commands, ...Muse.commands, ...Akexiya.commands, ...Shengting.commands, ...Dark.commands, ...Towers.commands, ...Wish.commands, ...Kings.commands, ...HolyPuni.commands, ...SActivity.commands, ...Career.commands, ...Anniversary.commands, ...TrainDoor.commands,
   /** 好几个玩法共用的两个命令，第一个数是哪个玩法；没列出的归精灵王的试炼。 */
   42395(s, r) { const [kind, a, b] = new Reader(r.b).rest(); if (Towers.has(kind)) return Towers.act(s, kind, a, b); if (kind === Titan.KIND) return Titan.act(s, kind, a, b); if (kind === 109 && Wish.goods[a]) return Wish.buy(s, a); return Trial.commands[42395](s, r); },
   42396(s, r) { const [kind, floor, step] = new Reader(r.b).rest(); return kind === Titan.KIND ? Titan.start(s, floor, step) : Towers.has(kind) ? Towers.start(s, kind, floor) : Trial.commands[42396](s, r); },
@@ -431,7 +431,7 @@ class Session {
     if (b.boss?.shengting) loot.push(...Shengting.ended(p, b.boss, reward, b)); if (b.boss?.akexiya) loot.push(...Akexiya.ended(p, b.boss, reward)); if (b.boss?.gate) loot.push(...MainPets.ended(p, b.boss, reward)); if (b.boss?.spet) loot.push(...Spet.ended(p, b.boss, reward, b)); if (b.boss?.sact) loot.push(...SActivity.ended(p, b.boss, reward, b)); if (reward && b.boss?.trial) Daily.record(p, KIND.TRIAL); if (b.boss?.trial) loot.push(...Trial.ended(p, b.boss, reward, this.allPets().some(x => x.id === b.boss.pet))); if (b.boss?.newYear) loot.push(...NewYear.ended(p, b.boss, reward)); if (b.boss?.career) loot.push(...Career.ended(p, b.boss, reward));
     if (b.boss?.puni) loot.push(...Puni.ended(p, b.boss, reward));
     const holy = b.boss?.holy && HolyPuni.ended(p, b.boss, reward, b); if (holy) loot.push(...holy.items);
-    if (b.boss?.titan) loot.push(...Titan.ended(p, b.boss, !!winner, b)); if (b.boss?.king) loot.push(...Kings.ended(p, b.boss, reward, b));
+    if (b.boss?.titan) loot.push(...Titan.ended(p, b.boss, !!winner, b)); if (b.boss?.king) loot.push(...Kings.ended(p, b.boss, reward, b)); if (b.boss?.trainDoor) loot.push(...TrainDoor.ended(this, b.boss, reward));
     const tower = b.boss?.tower && Towers.ended(p, b.boss, reward, b.round, () => this.store.nextCatchTime(p)); if (tower) loot.push(...tower.list.filter(([id]) => id !== 1)); /* 赛尔豆由下面的余额通知来弹 */
     if (reward && !b.boss) loot.push(...Career.spoils(p, b.foe.pet.id));
     if (reward && (!b.boss || b.boss.map)) loot.push(...Super.spoils(p, !!b.boss));

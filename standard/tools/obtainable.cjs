@@ -6,7 +6,7 @@
  */
 const fs = require('node:fs'), path = require('node:path'), { generated, root } = require('../src/config.cjs');
 /** 已经核对过的、会造出或改变精灵的源文件。bosses、gm、titan 不给玩家发，store 里那只建号时会清空，super-evolution 和 hatch 在下面按规则算。 */
-const CHECKED = ['akexiya', 'anniversary', 'bosses', 'career', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'holy-puni', 'main-pets', 'new-year', 'newcomer', 'puni', 'sactivity', 'shengting', 'spet', 'store', 'super-evolution', 'titan', 'towers', 'trial', 'wish'];
+const CHECKED = ['akexiya', 'anniversary', 'bosses', 'career', 'collect', 'dex', 'fusion', 'game', 'gm', 'hatch', 'holy-puni', 'main-pets', 'new-year', 'newcomer', 'puni', 'sactivity', 'shengting', 'spet', 'store', 'super-evolution', 'titan', 'towers', 'train-door', 'trial', 'wish'];
 /** S 级精灵关卡有面板的最后一个编号；之后的只有因子表，进不去。 */
 const LAST_PANEL = 203;
 const json = n => JSON.parse(fs.readFileSync(path.join(generated, n), 'utf8'));
@@ -15,12 +15,13 @@ function load() {
   const P = require('../src/pets.cjs'), Main = require('../data/main-pets.json'); require('../src/main-pets.cjs'); // 后者会补上元素神殿的野生精灵
   const year = fs.existsSync(path.join(root, 'src/new-year.cjs')) ? require('../data/new-year.json') : null;
   const career = fs.existsSync(path.join(root, 'src/career.cjs')) ? require('../data/career.json') : null;
-  return { P, Main, year, career, Super: require('../src/super-evolution.cjs'), Spet: json('spet.json'), Trial: json('trial.json'), SActivity: json('sactivity.json'), open: require('../data/sactivity.json').open, Towers: json('towers.json'), Wish: json('wish.json'), Tasks: json('tasks.json'), extra: require('../data/tasks.json'), Story: json('story.json'), book: json('book.json'), essences: json('essences.json'), shop: json('shop.json'), care: json('care.json'), Achieve: json('achieve.json'), Daily: json('daily.json'), bosses: require('../data/bosses.json').bosses, Collect: require('../src/collect.cjs').GROUPS, Newcomer: require('../data/newcomer.json'), Materials: require('../src/materials.cjs'), dark: require('../src/dark.cjs').all };
+  return { P, Main, year, career, Super: require('../src/super-evolution.cjs'), Spet: json('spet.json'), Trial: json('trial.json'), SActivity: json('sactivity.json'), open: require('../data/sactivity.json').open, Towers: json('towers.json'), Wish: json('wish.json'), Tasks: json('tasks.json'), extra: require('../data/tasks.json'), Story: json('story.json'), book: json('book.json'), essences: json('essences.json'), shop: json('shop.json'), care: json('care.json'), Achieve: json('achieve.json'), Daily: json('daily.json'), bosses: require('../data/bosses.json').bosses, Collect: require('../src/collect.cjs').GROUPS, Newcomer: require('../data/newcomer.json'), Materials: require('../src/materials.cjs'), dark: require('../src/dark.cjs').all, TrainDoor: require('../data/train-door.json') };
 }
 /** 道具 → 最多能攒到几个；能反复得到的是 Infinity。只管精元、因子、进化材料这些会变成精灵的。 */
 function items(R) {
   const n = new Map(), add = (id, c = 1) => n.set(+id, (n.get(+id) || 0) + c), often = id => add(id, Infinity), prizes = l => { for (const [k, id, c = 1] of l) if (k === 1) add(id, c); };
   for (const b of [...R.bosses, ...R.dark]) if (b.essence) add(b.essence);
+  for (const g of R.TrainDoor.gates) add(g.essence); add(R.TrainDoor.mystery.essence);
   add(require('../data/puni.json').essence);
   for (const [id, t] of Object.entries(R.Tasks)) for (const [i, c] of t.rewards || R.extra.rewards[id]?.rewards || []) add(i, t.type ? Infinity : c);
   for (const c of [...Object.values(R.Story.chapters), ...Object.values(R.Story.lines)]) for (const s of [...c.stories, ...c.gifts.filter(Boolean)]) prizes(s.prizes);
@@ -39,7 +40,7 @@ function items(R) {
 function direct(R, have) {
   const { P } = R, out = [], add = (id, how, note) => { if (P.pets[id]) out.push([+id, how, note]); };
   for (const [map, list] of Object.entries(P.wild)) for (const [id] of list) add(id, '野外', P.maps[map]?.name || `地图 ${map}`);
-  const from = new Map([[require('../data/puni.json').essence, '谱尼真身'], ...R.bosses.map(b => [b.essence, b.name]), ...R.dark.map(b => [b.essence, `暗黑武斗场的${b.name}`])]); for (const [item, e] of Object.entries(R.essences)) if (have.get(+item)) add(e.pet, 'BOSS', `战胜${from.get(+item) || ''}得精元孵化`);
+  const from = new Map([[require('../data/puni.json').essence, '谱尼真身'], ...R.bosses.map(b => [b.essence, b.name]), ...R.dark.map(b => [b.essence, `暗黑武斗场的${b.name}`]), ...R.TrainDoor.gates.map(g => [g.essence, `训练师之门${g.name}系擂主`]), [R.TrainDoor.mystery.essence, '训练师之门迷之门弗洛斯']]); for (const [item, e] of Object.entries(R.essences)) if (have.get(+item)) add(e.pet, 'BOSS', `战胜${from.get(+item) || ''}得精元孵化`);
   for (const [id, r] of Object.entries(R.extra.rewards)) if (r.pet) add(r.pet, '任务', R.Tasks[id]?.name || id);
   for (const g of Object.values(R.Newcomer.gifts)) for (const w of ['bag', 'reserve', 'storage']) for (const [id] of g[w] || []) add(id, '新手剧情', '');
   for (const s of Object.values(R.Trial.swaps)) if (s.pet && have.get(s.item) >= s.price) add(s.pet, '精灵王试炼', '王者晶石换');

@@ -25,14 +25,14 @@ test('每天二十次；不在武斗场不能开门', t => {
 test('广场上的卡特斯走场景挑战', t => {
   const { s, p, call, finish } = setup(t); call(2411, 0, 1); assert.equal(s.battle.foe.pet.id, 169); finish(true); assert.equal(p.items[400109], 1);
 });
-test('地图表里只放开武斗场的重定向', () => {
-  const xml = '<map id="102" replaceMapId="1147"/><map id="110" name="暗黑武斗场" sound="x" replaceMapId="1147">'; assert.equal(Gate.mapXml(xml), '<map id="102" replaceMapId="1147"/><map id="110" name="暗黑武斗场" sound="x">'); assert.throws(() => Gate.mapXml('<map id="102"/>'), /110/);
+test('地图表里只放开武斗场和训练师之门（503）的重定向', () => {
+  const xml = '<map id="102" replaceMapId="1147"/><map id="110" name="暗黑武斗场" sound="x" replaceMapId="1147"><map id="503" name="作战实验室" replaceMapId="1147"/>'; assert.equal(Gate.mapXml(xml), '<map id="102" replaceMapId="1147"/><map id="110" name="暗黑武斗场" sound="x"><map id="503" name="作战实验室"/>'); assert.throws(() => Gate.mapXml('<map id="102"/>'), /110/);
 });
 test('武斗场的两个场景不再弹“已消失在时空中”，别的场景不动', { skip: !fs.existsSync(path.join(require('../src/config.cjs').client, 'dll')) }, () => {
   const Abc = require('../src/abc.cjs'), raw = fs.readFileSync(path.join(require('../src/config.cjs').client, 'dll/RobotAppDLL.swf')), calls = buf => {
     const out = {}; for (const t of Abc.tags(Abc.open(buf).body)) { if (t.code !== 82) continue; let q = 4; while (t.data[q++]); const data = t.data.subarray(q), abc = Abc.parse(data), at = abc.strings.findIndex(v => v?.startsWith('精灵太空站已消失')); if (at < 0) continue; for (const c of abc.classes) { const m = abc.bodies.get(c.methods.init); if (/^MapProcess_/.test(c.name) && m && data.subarray(m.start, m.end).includes(Buffer.from([0x2c, ...Abc.u30(at)]))) out[c.name] = 1; } } return Object.keys(out);
   };
-  const before = calls(raw), after = calls(Gate.scenes(raw)); assert.ok(before.includes('MapProcess_110') && before.includes('MapProcess_10030')); assert.deepEqual(before.filter(n => !after.includes(n)).sort(), ['MapProcess_10030', 'MapProcess_110']);
+  const before = calls(raw), after = calls(Gate.scenes(raw)); assert.ok(before.includes('MapProcess_110') && before.includes('MapProcess_10030') && before.includes('MapProcess_503')); assert.deepEqual(before.filter(n => !after.includes(n)).sort(), ['MapProcess_10030', 'MapProcess_110', 'MapProcess_503']);
 });
 /** 不带任何附加效果的必中技能打一下。 */
 function arena(name, random = () => .5) {
